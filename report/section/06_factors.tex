@@ -1,21 +1,47 @@
-\section{Factors to study}
+\section{Factors to study}\label{sec:factors}
 
-Factors are the parameters that we change on purpose. We chose them because each one is either a design decision (engines, cores, job slots, bandwidth and FIFO size) or a workload condition that the designer cannot control. All other parameters stay at their baseline values. In the tables below, the bold level of each factor is its baseline level.
+Factors are the parameters that we change on purpose. Each one is a design decision (engines, cores, job slots,
+bandwidth, FIFO size and the deadline policy), a workload condition that the designer cannot control (the demand and
+the network depth), or a modelling assumption (the service-time distribution). All other parameters stay at their
+baseline values.
+
+\textbf{Primary factors} are the demand and the four hardware resources: the job slots, the tensor cores, the DMA engines
+and the bandwidth they share. Objectives 2 and 3 depend on them together, so they are combined in a factorial design
+that measures their effects and their interactions. \textbf{Secondary factors} are varied
+one at a time around the baseline, for the what-if analysis of objective 4.
+
+In the tables below, the bold level of each factor is its baseline level. The last column gives a planning prediction
+for each level, with the other factors at their baseline values. The predictions come from the closed-network model and
+a pilot simulation (Section 7.1); Phase 2 measures them.
 
 \subsection{Primary factors}
 
 \begin{table}[H]
 \centering
-\caption{Primary factors}
-\small
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}p{1.4cm}>{\raggedright\arraybackslash}p{3.4cm}Y}
+\caption{Primary factors}\label{tab:primary}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.08\textwidth}>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}X@{}}
 \toprule
-\textbf{Factor} & \textbf{Symbol} & \textbf{Levels} & \textbf{Why it matters} \\
+\textbf{Factor} & \textbf{Symbol} & \textbf{Levels} & \textbf{Why it matters}\\
 \midrule
-Arrival rate & $\lambda$ (/ms) & 0.1 (light), \textbf{0.2} (baseline), 0.3 (heavy) & It sets the demand intensity. At 0.3 the job slots saturate and about 31\% of requests are lost. \\
-Number of job slots & $N$ & 1 (no pipelining), 4, \textbf{10}, 16 & It is the main loss mechanism. With $N = 1$ the accelerator runs one job at a time, so this level measures the gain from running jobs in parallel. \\
-Input DMA engines at a fixed $B$ & $c_{in}$ & 1, \textbf{2}, 4 & The engines share the same bandwidth, so each transfer gets slower as engines are added. \\
-Memory bandwidth & $B$ (GB/s) & 0.5, \textbf{1}, 2 & At 0.5 GB/s the input DMA runs at $\rho = 0.80$; at 2 GB/s the compute units dominate. \\
+Arrival rate & $\lambda$ (/ms) & 0.1 (light), \textbf{0.2} (baseline), 0.3 (heavy) &
+  It sets the demand intensity. About 0.2\%, 8.6\% and 27\% of the requests are lost. At 0.3, 8 of the 10 slots are
+  busy on average.\\
+Number of job slots & $N$ & 1 (no pipelining), 4, \textbf{10}, 16 &
+  It is the main loss mechanism: about 83\%, 44\%, 8.6\% and 1.8\% of the requests are lost. With $N = 1$ the
+  accelerator runs one job at a time, so this level measures the gain from running jobs in parallel. More slots also
+  admit more jobs, so the 95th-percentile latency rises (about 101~ms at $N = 10$, 113~ms at $N = 16$).\\
+Number of tensor cores & $c_T$ & 1, \textbf{2}, 3 &
+  The tensor engine has the highest demand per job. With one core it saturates ($\rho_T \approx 0.98$) and about
+  35\% of the requests are lost. With three cores about 5\% are lost and the 95th-percentile latency falls to about
+  91~ms.\\
+Input DMA engines at a fixed $B$ & $c_{in}$ & 1, \textbf{2}, 4 &
+  The engines share the same bandwidth, so each transfer gets slower as engines are added (2.1, 4.1 and 8.1~ms).
+  One engine gives the shortest latency but drops twice as many stale real-time requests (about 1\% against
+  0.5\%). Four engines drop fewer (0.2\%) but add about 4~ms to the mean latency.\\
+Memory bandwidth & $B$ (GB/s) & 0.5, \textbf{1}, 2 &
+  At 0.5 GB/s a transfer takes 8.1~ms and the input DMA is offered a load of $\rho_{in} = 0.81$. About 10\% of the requests are
+  dropped as stale and about 15\% are lost in total. At 2 GB/s about 8.6\% are still lost, because the job slots, not
+  the DMA, limit the baseline.\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -24,24 +50,40 @@ Memory bandwidth & $B$ (GB/s) & 0.5, \textbf{1}, 2 & At 0.5 GB/s the input DMA r
 
 \begin{table}[H]
 \centering
-\caption{Secondary factors}
-\small
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}p{1.4cm}>{\raggedright\arraybackslash}p{3.4cm}Y}
+\caption{Secondary factors}\label{tab:secondary}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.08\textwidth}>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}X@{}}
 \toprule
-\textbf{Factor} & \textbf{Symbol} & \textbf{Levels} & \textbf{Why it matters} \\
+\textbf{Factor} & \textbf{Symbol} & \textbf{Levels} & \textbf{Why it matters}\\
 \midrule
-Number of tensor cores & $c_T$ & 1, \textbf{2}, 3 & With one core, the tensor engine runs at $\rho \approx 0.87$ and the lost fraction jumps to about 42\%. \\
-SFU FIFO capacity & $K_S$ & 2, \textbf{4}, $\infty$ & It sets the trade-off between approximate operations and waiting at the SFU. \\
-Deadline policy & $(\tau_d,\ p_{rt})$ & Off, \textbf{(10 ms, 0.5)}, (5 ms, 1.0) & It shows how strict the real-time clients are. \\
-Network depth & $\delta_{back}$ & 0.5 (2 layer groups), \textbf{0.75} (4 layer groups), 0.875 (8 layer groups) & Deeper networks load every unit and hold job slots longer. \\
-Service-time distribution & -- & \textbf{Exponential}, deterministic & It shows how much the exponential assumption matters, because the operations of one network are close to deterministic on real hardware. \\
+SFU FIFO capacity & $K_S$ & 2, \textbf{4}, $\infty$ &
+  It sets the trade-off between approximate operations and waiting at the SFU. About 15\%, 3\% and 0\% of the SFU
+  operations are approximated, which degrades about 18\%, 4\% and 0\% of the results. An approximation shortens the
+  slot holding time, so fewer requests are lost with a small FIFO (7.8\%, 8.6\% and 9.1\%).\\
+Deadline policy & $(\tau_d,\ p_{rt})$ & Off, \textbf{(10 ms, 0.5)}, (5 ms, 1.0) &
+  It shows how strict the real-time clients are: none, about 0.5\% and 3.5\% of the requests are dropped as stale.\\
+Network depth & $\delta_{back}$ & 0.5 (2 layer groups), \textbf{0.75} (4 layer groups), 0.875 (8 layer groups) &
+  Deeper networks load every unit and hold job slots longer. About 0.7\%, 8.6\% and 42\% of the requests are lost,
+  and the mean latency is about 19, 39 and 81~ms.\\
+Service-time distribution & -- & \textbf{Exponential}, deterministic &
+  It shows how much the exponential assumption matters, because the operations of one network are close to
+  deterministic on real hardware. With deterministic service about 5.8\% are lost instead of 8.6\%, and the
+  95th-percentile latency falls from about 101 to 89~ms. The spread that remains comes from the random number of
+  layer groups.\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 Step 8 (Phase 2) will choose the experiment design:
 \begin{itemize}
-  \item one-factor-at-a-time sweeps;
-  \item a $2^k r$ factorial design over the primary factors, to rank their effects and interactions (in particular the interaction $c_{in} \times B$);
-  \item the number of replications and the confidence level.
+  \item a $2^k r$ factorial design over the five primary factors ($k = 5$, 32 configurations), with two levels of each
+        chosen from the tables above, to rank their effects and interactions. Two interactions are expected:
+        $c_{in} \times B$, because the transfer time $\tau_{DMA} + c_{in} D_{in}/B$ depends on both, and $N \times c_T$,
+        because more slots alone lower the losses but raise the 95th-percentile latency, while more cores shorten the
+        slot holding time;
+  \item one-factor-at-a-time sweeps over the secondary factors;
+  \item finer sweeps for objectives 2 and 3: $\lambda$ from 0.05 to 0.35~/ms in steps of 0.05, to find where each
+        resource saturates, and a search over $N$, $c_T$ and $c_{in}$ near the predicted answer ($N$ = 10 to 12 with
+        $c_T = 3$) for the smallest configuration that meets both targets of Table~\ref{tab:requirements};
+  \item the number of replications and the confidence level (starting point: 20 replications with 95\% confidence
+        intervals, Section 8).
 \end{itemize}

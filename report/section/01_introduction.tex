@@ -1,8 +1,22 @@
 \section{Introduction}
 
-This report is the Phase 1 specification for the assignment \textit{``The Queuing Systems-based Performance Evaluation Project''}. It covers steps 1--7 of the performance-evaluation process \cite{Jain}: the goals and the system, the services and their outcomes, the performance metrics, the system and workload parameters, the factors to study, the evaluation technique, and the workload. Steps 8--10 (experiment design, data analysis and presentation) and the implementation on the lecturer's \texttt{bkitevsim} framework \cite{Spec} belong to Phase 2.
+This report is the Phase 1 specification for the assignmentThe Queuing Systems-based Performance Evaluation Project. 
 
-The system under study is an edge AI inference accelerator: a neural processing unit (NPU) on a PCIe card that runs inference for several applications at once. We model it as an open queueing network with feedback in which all six single-queue models required by the assignment (M/M/1, M/M/1/K, M/M/$\infty$, M/M/$n$/$n$, M/M/$c$ and M/M/$c$/$K$) appear as real parts of the accelerator.
+It covers steps 1 to step 7 of the performance-evaluation process \cite{Jain}: 
+
+\begin{itemize}
+\item the goals and the system,
+\item the services and their outcomes,
+\item the performance metrics,
+\item the system and workload parameters,
+\item the factors to study,
+\item the evaluation technique, and
+\item the workload.
+\end{itemize}
+
+Steps 8--10 (experiment design, data analysis and presentation) and the implementation on the lecturer's \texttt{bkitevsim} framework \cite{Spec} belong to Phase 2.
+
+The system under study is an edge AI inference accelerator: a neural processing unit (NPU) on a PCIe card that runs inference for several applications at once. We model it as an open queueing network with feedback in which all six single-queue models required by the assignment (M/M/1, M/M/1/K, M/M/$\infty$, M/M/$n$/$n$, M/M/$c$ and M/M/$c$/$K$) appear as architectural parts of the accelerator.
 
 \subsection{Team work declaration}
 
