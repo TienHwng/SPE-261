@@ -1,0 +1,8 @@
+# latex junks
+*.toc
+*.aux
+*.log
+*.out
+*.lot
+*.lof 
+*.json
