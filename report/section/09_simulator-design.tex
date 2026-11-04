@@ -1,0 +1,147 @@
+\section{Preliminary simulator design}
+
+This section is preliminary: the final class and event design is part of Phase 2.
+
+\paragraph{Code structure.} The teacher's release of \texttt{bkitevsim} is kept exactly as published. No released file
+is edited: not \texttt{bkitevsim/} (core, dispatchers and queues), not \texttt{apps/}, not \texttt{scenarios/} and not
+the \texttt{Makefile}. The problems found in the framework (listed below) are handled by configuration and by how our
+model uses the API, never by changing the framework. Our code is added as new files in the same layout:
+{\small
+\begin{verbatim}
+hk261_spe_BKsyspeEvsim/               teacher's release, existing files unchanged
+|-- bkitevsim/                        core, dispatchers, queues: used as released
+|-- apps/
+|   |-- synchronous_sequential_app.py    (teacher)
+|   |-- distributed_sequential_app.py    (teacher)
+|   `-- ai_accelerator_app.py            NEW: entry point (options, run, report)
+|-- scenarios/
+|   |-- coroutine_network_sim.py         (teacher)
+|   `-- ai_accelerator/                  NEW: the model (LPs, job record, workloads)
+`-- Makefile                          unchanged
+\end{verbatim}
+}
+\noindent The model runs with the teacher's existing Makefile target:
+{\small
+\begin{verbatim}
+make run-apps EXAMPLE=apps.ai_accelerator_app
+\end{verbatim}
+}
+\noindent We checked this layout on a copy of the release: a stub model placed this way ran through that target,
+and every released file stayed byte-identical.
+
+\paragraph{Mapping to the reference design.} Table~\ref{tab:refdesign} maps the reference design of the assignment
+(its Figures 2 and 3) onto our model.
+
+\begin{table}[H]
+\centering
+\caption{Mapping to the reference design of the assignment}\label{tab:refdesign}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.38\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Reference element} & \textbf{In our model}\\
+\midrule
+Arrival event (\texttt{mean\_interarrivaltime}) & \texttt{RequestSource}: interarrival time $1/\lambda$, or the
+  arrival pattern of W4 and W5\\
+Server: parameters \texttt{mean\_servicetime} and \texttt{maxServer}; operations \texttt{arrival()},
+  \texttt{schedule()}, \texttt{run()}, \texttt{beginService()} and \texttt{endService()} &
+  \texttt{InputDMA}, \texttt{TensorEngine}, \texttt{VectorUnit}, \texttt{SpecialFunctionUnit} and \texttt{OutputDMA},
+  plus the \texttt{SlotManager} (job slots: \texttt{maxServer} $= N$ and no queue; inter-layer stage: unlimited
+  servers). Each keeps the five operations. A finite queue adds its capacity $K$ as a parameter.\\
+Processing event (\texttt{create()}) & Events are created with \texttt{create\_event()}; the \texttt{Sink} writes the
+  per-request records and the log\\
+Configuration and setup: options parser, Make build system & \texttt{SimulationOptions} with our parameters in
+  \texttt{model\_params}; the teacher's \texttt{Makefile}\\
+Application layer: process or user model & The eight LPs of Table~\ref{tab:lps}\\
+Core: dispatcher, event processing, priority queue & The framework's \texttt{BkSysCoEventLoop} and its LadderQueue,
+  unchanged\\
+Infrastructure: state management, communication layer & Each LP's state is a \texttt{BkSysLogicalProcessState}
+  subclass; LPs talk only through \texttt{send\_event()}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Each node becomes one logical process (LP) on \texttt{bkitevsim}. The LPs communicate only through timestamped
+\texttt{Event}s that the dispatcher delivers, so simulated time never depends on wall-clock time. All LPs derive from
+\texttt{BkSysCoLogicalProcess} (constraint 1 below). Their logic is event-driven in \texttt{handle\_event()}, as in the
+framework's own examples, and \texttt{coroutine\_run()} only schedules the first events, such as the first
+\texttt{ARRIVAL}. Inside a station, an \texttt{ARRIVAL} calls \texttt{arrival()}, which admits, queues or rejects the
+job; \texttt{run()} then starts service if a server is free, with \texttt{schedule()} picking the next job FCFS and
+\texttt{beginService()} scheduling its \texttt{SERVICE\_END}. A \texttt{SERVICE\_END} calls \texttt{endService()},
+which frees the server and routes the job on.
+
+\begin{table}[H]
+\centering
+\caption{Logical processes of the simulator}\label{tab:lps}
+\small
+\begin{tabularx}{\textwidth}{@{}r>{\raggedright\arraybackslash}p{0.25\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.3\textwidth}@{}}
+\toprule
+\textbf{Id} & \textbf{LP} & \textbf{Main state} & \textbf{Events handled}\\
+\midrule
+0 & \texttt{RequestSource} & Next arrival time, workload profile and random generator & \texttt{ARRIVAL}
+  (self-scheduled)\\
+1 & \texttt{InputDMA} & Staging ring (capacity $K_{in}$), busy engines, pending slot requests (job id $\to$
+  \texttt{BkSysFuture}) & \texttt{ARRIVAL}, \texttt{SERVICE\_END}, \texttt{DEADLINE\_CHECK}, \texttt{SLOT\_GRANT},
+  \texttt{SLOT\_DENY}\\
+2 & \texttt{TensorEngine} & Queue and $c_T$ tensor cores & \texttt{ARRIVAL}, \texttt{SERVICE\_END}\\
+3 & \texttt{VectorUnit} & Queue and server & \texttt{ARRIVAL}, \texttt{SERVICE\_END}\\
+4 & \texttt{SpecialFunctionUnit} & FIFO (capacity $K_S$) and server & \texttt{ARRIVAL}, \texttt{SERVICE\_END}\\
+5 & \texttt{SlotManager} & Free-slot count and the jobs in the inter-layer stage & \texttt{SLOT\_REQUEST},
+  \texttt{ARRIVAL}, \texttt{INTER\_LAYER\_END}, \texttt{SLOT\_RELEASE}\\
+6 & \texttt{OutputDMA} & Queue and engine & \texttt{ARRIVAL}, \texttt{SERVICE\_END}\\
+7 & \texttt{Sink} & Per-request records & \texttt{EXIT}, \texttt{LOST}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Asynchronous communication.}
+\begin{enumerate}
+  \item When a DMA engine finishes a transfer, the \texttt{InputDMA} creates a \texttt{BkSysFuture} for that job,
+        stores it under the job id, attaches the continuation with \texttt{add\_done\_callback()}, sends
+        \texttt{SLOT\_REQUEST} to the \texttt{SlotManager} and returns at once. The other DMA engine keeps working;
+        nothing blocks.
+  \item The \texttt{SlotManager} answers with a \texttt{SLOT\_GRANT} or \texttt{SLOT\_DENY} event that carries the job
+        id. The \texttt{InputDMA}'s \texttt{handle\_event()} resolves the matching future with \texttt{set\_result()},
+        and the continuation runs at the same simulated time: it sends the job to its first unit, or reports it lost.
+  \item When the \texttt{OutputDMA} finishes, it sends \texttt{SLOT\_RELEASE} to the \texttt{SlotManager} and
+        \texttt{EXIT} to the \texttt{Sink}.
+\end{enumerate}
+This non-blocking request and response is the assignment's asyncio \texttt{Future} pattern, kept under the control of
+the simulation clock. We tested it on the released framework with two slot requests in flight at once and an answer
+that arrives later in simulated time. The \texttt{InputDMA} schedules \texttt{DEADLINE\_CHECK} itself at the arrival
+time plus $\tau_d$, in simulated time.
+
+\paragraph{Framework constraints.} We ran the released \texttt{bkitevsim} (its sample apps and small test models) to see
+how it executes. These findings shape the implementation:
+\begin{enumerate}
+  \item \textbf{One kind of LP per run.} If any LP is a \texttt{BkSysCoLogicalProcess}, \texttt{Simulation} runs every
+        LP on \texttt{BkSysCoEventLoop} and ignores the \texttt{dispatcher} option. That loop needs
+        \texttt{coroutine\_run()} on every LP, so a plain \texttt{BkSysLogicalProcess} stops the run with an
+        \texttt{AttributeError}, and the loop never calls \texttt{initialize()}.
+  \item \textbf{Never await a plain future across simulated time.} While a coroutine awaits a future that the loop
+        does not manage, the loop still counts the LP as ready and never advances time, so the run hangs. Futures are
+        therefore resolved by events and continued with done-callbacks, as above.
+  \item \textbf{No \texttt{wait\_for()} timeouts and no \texttt{wait\_for\_multiple()}.} Their timeouts are wall-clock
+        seconds, and an event that arrives while an LP waits is delivered to it twice. Deadlines are
+        \texttt{DEADLINE\_CHECK} events in simulated time.
+  \item \textbf{Bucket width.} The LadderQueue puts an event in bucket $\lfloor t/\texttt{bucket\_width}\rfloor \bmod
+        1\,024$ and always serves the lowest bucket number. When the pending events straddle a multiple of
+        $1\,024 \times \texttt{bucket\_width}$, they come out of time order. We use \texttt{bucket\_width} $\ge$ run
+        length / 1\,024 (128~ms) and the monotone-time check of Section 7.2.
+  \item \textbf{Simultaneous events} are delivered in the order in which they were scheduled. The model must not depend
+        on the order of events with equal timestamps.
+  \item \textbf{End of the run.} Events after \texttt{end\_time} are never delivered, and the coroutine loop does not
+        call \texttt{finalize()}. Requests still inside at $T_{end}$ are counted as \emph{unfinished} from the LP
+        states after \texttt{run()} returns.
+  \item \textbf{Service times.} Every service time is a completion event scheduled at the current time plus $S$, so
+        every event an LP sends has a timestamp at or after the current simulated time.
+\end{enumerate}
+
+\paragraph{Job record.} Each event carries a job record, and all metrics are computed from these records. A record
+holds:
+\begin{itemize}
+  \item the request id, the class, the real-time flag and the arrival time;
+  \item the join, start and end times at each node;
+  \item the visit counts and the number of layer groups;
+  \item the assigned job slot;
+  \item the outcome (done, rejected, dropped, no slot, or unfinished at $T_{end}$), plus the counts of approximate and
+        late operations.
+\end{itemize}

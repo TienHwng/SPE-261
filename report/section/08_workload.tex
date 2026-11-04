@@ -1,0 +1,64 @@
+\section{Workload}
+
+The workload is the stream of requests and their content: the arrival times, the request class (data sizes and work), the routing decisions and the service times. It is generated synthetically from the distributions in the parameter section. Three request classes describe different kinds of networks.
+
+\begin{table}[H]
+\centering
+\caption{Request classes}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3cm}rrrrrrY}
+\toprule
+\textbf{Class} & \textbf{$D_{in}$} & \textbf{$D_{out}$} & \textbf{$w_T$} & \textbf{Work per job} & \textbf{$1/\mu_{in}$} & \textbf{$1/\mu_T$} & \textbf{Expected bottleneck} \\
+\midrule
+C1 baseline (for example, a detection CNN) & 2 MB & 0.2 MB & 0.14 GOP & $\approx$ 0.66 GOP & 4.1 ms & 1.6 ms & Job slots and tensor engine \\
+C2 memory-intensive (for example, high-resolution images) & 8 MB & 0.4 MB & 0.07 GOP & $\approx$ 0.33 GOP & 16.1 ms & 0.9 ms & Input DMA \\
+C3 compute-intensive (for example, a larger transformer) & 2 MB & 0.2 MB & 0.42 GOP & $\approx$ 1.97 GOP & 4.1 ms & 4.4 ms & Tensor engine \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+In this table, $D_{in}$ is the input size, $D_{out}$ is the output size, $w_T$ is the work per tensor operation, and $1/\mu_{in}$ is the input DMA service time with $c_{in} = 2$. These classes are controlled synthetic examples, not measured profiles of particular networks. Each workload has a purpose, as Table~\ref{tab:workloads} shows.
+
+\begin{table}[H]
+\centering
+\caption{Workloads}\label{tab:workloads}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.04\textwidth}>{\raggedright\arraybackslash}p{0.14\textwidth}>{\raggedright\arraybackslash}p{0.25\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Id} & \textbf{Workload} & \textbf{Arrival process} & \textbf{Purpose}\\
+\midrule
+W1 & Baseline steady state & Poisson, $\lambda = 0.2$~/ms, class C1 &
+  It is the reference operating point; it is compared with the analytical results.\\
+W2 & Memory-intensive & Poisson, $\lambda = 0.1$~/ms, class C2 &
+  It is the memory-bound case: the input DMA runs at $\rho \approx 0.80$ while the compute units are lightly loaded.
+  One C2 transfer (16.1~ms) takes longer than $\tau_d$, so the deadline dominates. About 15\% of the requests are
+  dropped as stale, the staging ring never fills, and $W_{sys} \approx 46$~ms. With the deadline off the ring
+  overflows instead ($P_{rej} \approx 0.6\%$, $W_{sys} \approx 65$~ms).\\
+W3 & Compute-intensive & Poisson, $\lambda = 0.08$~/ms, class C3 &
+  It is the compute-bound case: the tensor engine runs at $\rho \approx 0.79$ ($P_{block} \approx 5\%$,
+  $W_{sys} \approx 66$~ms).\\
+W4 & Periodic arrivals & Deterministic interarrival time of 5~ms (the same mean rate as W1), class C1 &
+  The requests are evenly spaced, so it shows how much of the queueing in W1 comes from random arrivals.\\
+W5 & Burst (transient) & Poisson with a piecewise-constant rate: 0.1~/ms (0--2\,000~ms), then 0.35~/ms
+  (2\,000--3\,000~ms), then 0.1~/ms (3\,000--5\,000~ms), class C1 &
+  It models a sudden surge of requests and shows how losses and queues build up and drain. The run starts empty, and
+  no warm-up is removed. Arrivals stop at 5\,000~ms, and the window ends at $T_{end} = 5\,100$~ms.\\
+W6 & Validation workloads & Poisson into each node alone; the whole accelerator with $K_{in} = K_S = \infty$, the
+  deadline switched off, and $N = \infty$ or $N = 10$ &
+  It gives an exact comparison with the M/M/1, M/M/1/$K$, M/M/$c$, M/M/$c$/$K$, M/M/$\infty$, Erlang-B, Jackson and
+  closed-network results.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Run length.} The run lengths below are initial values, which will be tuned in step 8:
+\begin{itemize}
+  \item The steady-state workloads (W1--W4 and W6) run for 120\,000 simulated ms per replication, which is about
+        24\,000 requests in W1. The first 20\,000~ms are discarded as warm-up.
+  \item The transient workload (W5) runs from 0 to 5\,100~ms, starting with an empty accelerator.
+  \item Each replication uses an independent random seed. The starting point is 20 replications with 95\% confidence
+        intervals.
+  \item The event queue of \texttt{bkitevsim} is a LadderQueue with 1\,024 buckets, which wraps around after
+        1\,024 bucket widths of simulated time. The bucket width (\texttt{bucket\_width}) must therefore be at
+        least the run length divided by 1\,024: 128~ms for the 120\,000-ms runs (Section 9).
+\end{itemize}

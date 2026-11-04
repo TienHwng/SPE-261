@@ -16,25 +16,19 @@
 
 \paragraph{The study has five objectives:} 
 \begin{enumerate}
-  \item \textbf{Measure the baseline:} under workload W1, the waiting times, the latency
-    (mean and 95th percentile), the throughput, the utilisation of every resource
-    (including the job slots), and the lost fraction broken down by cause (rejected,
-    dropped as stale, no free slot).
-  \item \textbf{Find the bottleneck:} as the arrival rate $\lambda$ grows, the resource that
-    first limits the throughput, either by saturating or by starting to lose requests,
-    and the value of $\lambda$ at which this happens.
-  \item \textbf{Size the accelerator:} at the baseline demand $\lambda = 0.2$~/ms, the
-    smallest number of job slots $N$, for each value of $c_T$ and $c_{\mathrm{in}}$, that
-    keeps the lost fraction below 5\% and the 95th-percentile latency below
-    $T_{\mathrm{req}} = 100$~ms.
-  \item \textbf{Do what-if analysis:} quantify the effect of the demand, the workload type
-    and arrival pattern, the network depth, the memory bandwidth, the SFU FIFO size, the
-    DMA parallelism, the deadline policy and the service-time distribution.
-  \item \textbf{Validate the model:} reproduce the closed-form results of the six required
-    single-queue models (M/M/1, M/M/1/$K$, M/M/$\infty$, M/M/$n$/$n$, M/M/$c$ and
-    M/M/$c$/$K$) and the exact product-form results of the whole accelerator in its
-    validation configuration ($K_{\mathrm{in}} = K_S = \infty$, deadline off), then
-    measure how far the approximations are from the full model.
+  \item \textbf{Measure the baseline:} measure the waiting times, the latency (mean and 95th percentile), the
+        throughput, the utilisation, and the fraction of requests that are lost together with the reason for each
+        loss.
+  \item \textbf{Find the bottleneck:} find the resource that saturates first as demand grows, and the arrival rate at
+        which it saturates.
+  \item \textbf{Size the accelerator:} find the smallest $N$, $c_T$ and $c_{in}$ that keep the lost fraction below
+        5\% and the 95th-percentile latency below $T_{req} = 100$~ms (Section 5.6).
+  \item \textbf{Do what-if analysis:} predict the effect of the demand, the workload type, the network depth, the
+        memory bandwidth, the FIFO size and the DMA parallelism.
+  \item \textbf{Validate the model:} reproduce the closed-form results of the six required single-queue models
+        (M/M/1, M/M/1/$K$, M/M/$c$, M/M/$c$/$K$, M/M/$\infty$ and M/M/$n$/$n$) and the exact product-form results of
+        the whole accelerator in its validation configuration (Section 7.2), then measure how far the approximations
+        are from the full model.
 \end{enumerate}
 
 \subsection{System components}
