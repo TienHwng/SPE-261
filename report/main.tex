@@ -1,0 +1,117 @@
+\documentclass[a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{a4wide,amssymb,latexsym,array,fancyhdr}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{lastpage}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{tabularx}
+\usepackage{caption}
+\usepackage{multirow}
+\usepackage[hmargin=2cm]{geometry}
+\usepackage{hyperref}
+\hypersetup{urlcolor=blue,linkcolor=black,citecolor=black,colorlinks=true}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\renewcommand{\arraystretch}{1.2}
+\setlength{\emergencystretch}{1em}
+
+\setlength{\headheight}{40pt}
+\pagestyle{fancy}
+\fancyhead{}
+\fancyhead[L]{
+ \begin{tabular}{rl}
+    \begin{picture}(25,15)(0,0)
+    \put(0,-8){\includegraphics[width=8mm, height=8mm]{hcmut.png}}
+   \end{picture}&
+	\begin{tabular}{l}
+		\textbf{\ttfamily HO CHI MINH CITY UNIVERSITY OF TECHNOLOGY}\\
+		\textbf{\ttfamily Faculty of Computer Science and Engineering}
+	\end{tabular}
+ \end{tabular}
+}
+\fancyfoot{}
+\fancyfoot[L]{\scriptsize \ttfamily Assignment for SYSTEM PERFORMANCE EVALUATION - Semester 261 - 2026}
+\fancyfoot[R]{\scriptsize \ttfamily Page {\thepage}/\pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\footrulewidth}{0.3pt}
+
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{3}
+
+\graphicspath{{images/}}
+
+\begin{document}
+
+\begin{titlepage}
+\begin{center}
+VIETNAM NATIONAL UNIVERSITY, HO CHI MINH CITY\\
+HO CHI MINH CITY UNIVERSITY OF TECHNOLOGY\\
+Faculty of Computer Science and Engineering
+\end{center}
+
+\vspace{1cm}
+
+\begin{center}
+\includegraphics[width=3cm]{hcmut.png}
+\end{center}
+
+\vspace{1cm}
+
+\begin{center}
+\begin{tabular}{c}
+	\multicolumn{1}{l}{\textbf{{\Large SYSTEM PERFORMANCE EVALUATION}}}\\
+	~~\\
+	\hline
+	\\
+	\multicolumn{1}{l}{\textbf{{\large Assignment, Phase 1: Specification}}}\\
+	\\
+	\textbf{{\LARGE Performance Evaluation of an Edge AI}}\\
+	\textbf{{\LARGE Inference Accelerator as a Queueing Network}}\\
+	\\
+	\hline
+\end{tabular}
+\end{center}
+
+\vspace{3cm}
+
+% TODO: fill in the group name and the students.
+\begin{table}[h]
+\begin{tabular}{rrl}
+\hspace{5 cm} & Lecturer: & Nguyen Phuong Duy\\
+& Group: & \texttt{<GroupName>} \\
+& Students: & \texttt{<Name>} - \texttt{<Id>} (Designer)\\
+& & \texttt{<Name>} - \texttt{<Id>} (Developer)\\
+& & \texttt{<Name>} - \texttt{<Id>} (Examiner)\\
+\end{tabular}
+\end{table}
+
+\begin{center}
+{\footnotesize HO CHI MINH CITY, November 2026}
+\end{center}
+\end{titlepage}
+
+\thispagestyle{empty}
+
+\newpage
+\tableofcontents
+
+\newpage
+\listoffigures
+\listoftables
+
+\newpage
+\input{section/introduction}
+\input{section/goals-system}
+\input{section/services-outcomes}
+\input{section/metrics}
+\input{section/parameters}
+\input{section/factors}
+\input{section/evaluation-technique}
+\input{section/workload}
+\input{section/simulator-design}
+\input{section/references}
+
+\end{document}

@@ -1,0 +1,48 @@
+\section{Evaluation technique}
+
+\subsection{Choice of technique}
+
+\textbf{Analytical models} give exact results for each node on its own, and an approximation (a Jackson network plus Erlang-B) for the whole accelerator. They are cheap, so they serve as the \textbf{validation reference}.
+
+\textbf{Discrete-event simulation (DES)} on the \texttt{bkitevsim} framework handles what the formulas cannot handle: stale drops, finite FIFOs inside a network with feedback, a job slot held across several layer groups, periodic and bursty arrivals, deterministic service, and the percentile and requirement-miss metrics. Only the \texttt{bkitevsim} dispatcher moves simulated time; wall-clock time is never used to model service.
+
+Table~\ref{tab:technique} compares the three techniques by Jain's criteria \cite{Jain}.
+
+\begin{table}[H]
+\centering
+\caption{Comparison of the evaluation techniques}
+\label{tab:technique}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3cm}YYY}
+\toprule
+\textbf{Criterion} & \textbf{Analytical modelling} & \textbf{Simulation} & \textbf{Measurement} \\
+\midrule
+Stage & Any & Any & It needs the chip or an FPGA prototype. \\
+Time required & Small & Medium & It varies, and it is long. \\
+Tools & Analysts & \texttt{bkitevsim} (Python) & Hardware counters and profilers \\
+Accuracy & Low with deadlines, finite FIFOs and feedback & Moderate to high & It varies. \\
+Trade-off evaluation & Easy & Moderate & Hard \\
+Cost & Small & Medium & High \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Verification and validation}
+\label{sec:vv}
+
+Verification and validation are kept separate.
+
+\paragraph{Verification} asks whether the model is built right. It uses the following checks:
+\begin{itemize}
+  \item event traces for single jobs;
+  \item a \textbf{minimum-latency check}: one job alone, with deterministic service and with routing fixed to T $\to$ V $\to$ L for one layer group, must take exactly $4.1 + 1.6 + 0.8 + 3.0 + 0.3 = 9.8$~ms;
+  \item Little's law, flow conservation and the resource limits, which are checked in every run;
+  \item component tests on simple cases ($c = 1$, $K = 1$, $N = 1$ and fixed routing);
+  \item fixed random seeds for reproducibility.
+\end{itemize}
+
+\paragraph{Validation} asks whether it is the right model. The simulation output is compared with analytical results:
+\begin{itemize}
+  \item Each node is run \textbf{alone} with Poisson input and compared with its exact formula: M/M/1, M/M/1/K, M/M/$c$, M/M/$c$/$K$, M/M/$\infty$ and Erlang-B.
+  \item The \textbf{whole network} is run with $K_{in} = K_S = \infty$ and the deadline switched off, and it is compared with the Jackson and Erlang-B approximation.
+  \item At very light load, the mean latency must approach the no-queueing value $1/\mu_{in} + \sum_i V_i/\mu_i + 1/\mu_{out} \approx 29.3$~ms.
+\end{itemize}

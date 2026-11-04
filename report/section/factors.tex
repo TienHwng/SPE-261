@@ -1,0 +1,47 @@
+\section{Factors to study}
+
+Factors are the parameters that we change on purpose. We chose them because each one is either a design decision (engines, cores, job slots, bandwidth and FIFO size) or a workload condition that the designer cannot control. All other parameters stay at their baseline values. In the tables below, the bold level of each factor is its baseline level.
+
+\subsection{Primary factors}
+
+\begin{table}[H]
+\centering
+\caption{Primary factors}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}p{1.4cm}>{\raggedright\arraybackslash}p{3.4cm}Y}
+\toprule
+\textbf{Factor} & \textbf{Symbol} & \textbf{Levels} & \textbf{Why it matters} \\
+\midrule
+Arrival rate & $\lambda$ (/ms) & 0.1 (light), \textbf{0.2} (baseline), 0.3 (heavy) & It sets the demand intensity. At 0.3 the job slots saturate and about 31\% of requests are lost. \\
+Number of job slots & $N$ & 1 (no pipelining), 4, \textbf{10}, 16 & It is the main loss mechanism. With $N = 1$ the accelerator runs one job at a time, so this level measures the gain from running jobs in parallel. \\
+Input DMA engines at a fixed $B$ & $c_{in}$ & 1, \textbf{2}, 4 & The engines share the same bandwidth, so each transfer gets slower as engines are added. \\
+Memory bandwidth & $B$ (GB/s) & 0.5, \textbf{1}, 2 & At 0.5 GB/s the input DMA runs at $\rho = 0.80$; at 2 GB/s the compute units dominate. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Secondary factors}
+
+\begin{table}[H]
+\centering
+\caption{Secondary factors}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}p{1.4cm}>{\raggedright\arraybackslash}p{3.4cm}Y}
+\toprule
+\textbf{Factor} & \textbf{Symbol} & \textbf{Levels} & \textbf{Why it matters} \\
+\midrule
+Number of tensor cores & $c_T$ & 1, \textbf{2}, 3 & With one core, the tensor engine runs at $\rho \approx 0.87$ and the lost fraction jumps to about 42\%. \\
+SFU FIFO capacity & $K_S$ & 2, \textbf{4}, $\infty$ & It sets the trade-off between approximate operations and waiting at the SFU. \\
+Deadline policy & $(\tau_d,\ p_{rt})$ & Off, \textbf{(10 ms, 0.5)}, (5 ms, 1.0) & It shows how strict the real-time clients are. \\
+Network depth & $\delta_{back}$ & 0.5 (2 layer groups), \textbf{0.75} (4 layer groups), 0.875 (8 layer groups) & Deeper networks load every unit and hold job slots longer. \\
+Service-time distribution & -- & \textbf{Exponential}, deterministic & It shows how much the exponential assumption matters, because the operations of one network are close to deterministic on real hardware. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Step 8 (Phase 2) will choose the experiment design:
+\begin{itemize}
+  \item one-factor-at-a-time sweeps;
+  \item a $2^k r$ factorial design over the primary factors, to rank their effects and interactions (in particular the interaction $c_{in} \times B$);
+  \item the number of replications and the confidence level.
+\end{itemize}
