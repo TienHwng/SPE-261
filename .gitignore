@@ -6,3 +6,5 @@
 *.lot
 *.lof 
 *.json
+*.fls
+*.fdb_latexmk
