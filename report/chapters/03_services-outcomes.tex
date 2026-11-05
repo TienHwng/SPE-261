@@ -11,7 +11,7 @@
 \midrule
 S1. Input transfer & Input DMA & Copy the request's input tensor from host memory to the card. \\
 S2. Slot allocation & Slot gate and job-slot pool & Reserve a job slot (SRAM partition and descriptor) for the job's whole stay. \\
-S3. Tensor compute & Tensor engine & Run one GEMM or convolution operation; a job may visits the tensor engine several times. \\
+S3. Tensor compute & Tensor engine & Run one GEMM or convolution operation; a job may visit the tensor engine several times. \\
 S4. Vector and special functions & Vector unit and SFU & Run one element-wise, pooling, activation, softmax or normalisation operation. \\
 S5. Inter-layer stage & Inter-layer engine & Re-quantise, re-lay-out and prefetch the weights between layer groups. \\
 S6. Output and completion & Output DMA and done sink & Copy the result back, release the job slot and end the request. \\

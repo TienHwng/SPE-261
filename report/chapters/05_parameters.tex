@@ -120,9 +120,9 @@ mix of networks in the workload, so they are workload parameters, not properties
 \end{tabular}
 \end{table}
 
-A typical layer group starts with a tensor operation, followed by an activation on the vector unit, then go to a softmax or normalization function on the SFU.
+A typical layer group starts with a tensor operation, followed by an activation on the vector unit or a softmax or normalisation on the SFU\@.
 
-After the inter-layer stage, the job starts another layer with probability $\delta_{back} = 0.75$, otherwise it goes to the output DMA with probability $\delta_{out} = 0.25$. On average a
+After the inter-layer stage, the job starts another layer group with probability $\delta_{back} = 0.75$, otherwise it goes to the output DMA with probability $\delta_{out} = 0.25$. On average a
 job has $1/\delta_{out} = 4$ layer groups.
 
 \subsection{Deadline policy for stale real-time requests}

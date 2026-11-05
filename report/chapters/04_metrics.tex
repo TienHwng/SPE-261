@@ -17,9 +17,11 @@ Mean queue length & $L_{q,i}$ & The time-average number of jobs waiting. \\
 Utilisation & $\rho_i$ & The fraction of time that each server is busy. \\
 Throughput & $X_i$ & The number of completed services per ms. \\
 Late-service probability & $P_{late,i}$ & $P(W_{q,i} \ge W^{*})$; for the input DMA it is $P(W_{q,in} \ge \tau_d)$. \\
+Approximate-op probability (SFU) & $P_{skip}$ & The fraction of arrivals at the SFU that find its FIFO full. \\
 Reject probability (input DMA) & $P_{rej}$ & The fraction of arrivals that find $K_{in}$ requests present. \\
 Drop probability (input DMA) & $P_{drop}$ & The fraction of arrivals that are dropped as stale after waiting $\tau_d$. \\
 No-slot probability & $P_{block}$ & The fraction of transferred jobs that find no free job slot. \\
+Mean busy slots & $\bar{N}_{busy}$ & The time-average number of held job slots; the job-slot utilisation is $\bar{N}_{busy}/N$. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -37,15 +39,17 @@ System throughput & $X$ & The number of requests completed per second. \\
 Lost fraction & $P_{loss}$ & $(\text{rejected} + \text{dropped} + \text{no slot}) / \text{arrived}$. \\
 End-to-end latency & $W_{sys}$, $W_{sys}^{95}$ & The mean and the 95th percentile of the time from arrival to done, over completed requests only. \\
 Total queueing time & $W_{q,sys}$ & The sum of all queue waits of one job. \\
+Requirement-miss probability & $P_{req}$ & $P(\text{latency} > T_{req})$. \\
 Degraded-result probability & $P_{degr}$ & The fraction of completed jobs with at least one approximate op. \\
+Unfinished fraction & $P_{unf}$ & The fraction of admitted requests that are still inside at $T_{end}$ (workload W5 only). \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 % In the mixed-class workload (W7), every system-wide metric is also reported for each request class, to show how one kind of network affects the others.
 
-When a service is done correctly, the metrics measure \textbf{speed}: the waiting times and the latency, the throughputs, and the utilisations. When it is done incorrectly, they measure \textbf{reliability}: $P_{late,i}$, $P_{skip}$, $f_{idle}$, $P_{req}$ and $P_{degr}$. When it is not done, they measure \textbf{availability}: $P_{rej}$, $P_{drop}$, $P_{block}$, $P_{loss}$ and $P_{unf}$.
+When a service is done correctly, the metrics measure \textbf{speed}: the waiting times and the latency, the throughputs, and the utilisations. When it is done incorrectly, they measure \textbf{reliability}: $P_{late,i}$, $P_{skip}$, $P_{req}$ and $P_{degr}$. When it is not done, they measure \textbf{availability}: $P_{rej}$, $P_{drop}$, $P_{block}$, $P_{loss}$ and $P_{unf}$.
 
-The throughputs are higher-is-better (HB), the utilisations are nominal-is-best (NB), and all other metrics are lower-is-better (LB). Every outcome has at least one metric. The mean numbers $L_{q,i}$, $L_i$ and $L_{sys}$ follow from the waiting times by Little's law, so they are used only to check the simulation (Section 7.2).
+The throughputs are higher-is-better (HB), the utilisations are nominal-is-best (NB), and all other metrics are lower-is-better (LB). The mean queue length $L_{q,i}$ follows from $W_{q,i}$ by Little's law, so it is used only to check the simulation (Section 7.2).
 
 The main metrics for decisions are $P_{loss}$, $W_{sys}^{95}$, $X$, and the utilisation of the bottleneck resource.

@@ -14,7 +14,7 @@
 
 \subsubsection{How the system works:} The input DMA copies the request's input to the card. The job then takes a free job slot and keeps it until its result has left the card. The network runs layer group by layer group, where a layer group is a fused block of layers. In each layer group the job visits the tensor engine, the vector unit and the SFU in an order and a number of times set by the routing matrix, and then the inter-layer engine prepares the next layer group. After the last layer group, the output DMA writes the result back and the job slot is freed.
 
-\subsubsection{The study has five objectives:} 
+\subsubsection{The study has five objectives:}
 \begin{enumerate}
   \item \textbf{Measure the baseline:} measure the waiting times, the latency (mean and 95th percentile), the
         throughput, the utilisation, and the fraction of requests that are lost together with the reason for each
@@ -22,10 +22,10 @@
   \item \textbf{Find the bottleneck:} find the resource that saturates first as demand grows, and the arrival rate at
         which it saturates.
   \item \textbf{Size the accelerator:} find the smallest $N$, $c_T$ and $c_{in}$ that keep the lost fraction below
-        5\% and the 95th-percentile latency below $T_{req} = 100$~ms (Section 5.6).
-  \item \textbf{Analyse the sensitivity:} predict the effect of the demand, the workload type, the network depth, the
+        5\% and the 95th-percentile latency below $T_{req} = 100$~ms (Section 5.5).
+  \item \textbf{Analyse the sensitivity:} measure the effect of the demand, the workload type, the network depth, the
         memory bandwidth, the FIFO size and the DMA parallelism, and check how much the conclusions depend on the
-        modelling assumptions, in particular the exponential service time and the random network depth.
+        modelling assumptions (Section 7.2).
   \item \textbf{Validate the model:} reproduce the closed-form results of the six required single-queue models
         (M/M/1, M/M/1/$K$, M/M/$c$, M/M/$c$/$K$, M/M/$\infty$ and M/M/$n$/$n$) and the exact product-form results of
         the whole accelerator in its validation configuration (Section 7.2), then measure how far the approximations
@@ -122,11 +122,11 @@ Output and loss & The output DMA, the release of the job slot, and the counting 
 \textbf{Assumption} & \textbf{Reason} & \textbf{How its effect is checked} \\
 \midrule
 Poisson arrivals in the baseline & Many independent applications send requests, and their superposition is close to Poisson. & Periodic (W4) and bursty (W5) workloads. \\
-Exponential, independent service times & Each station becomes a classical queue with exact results, which are needed for validation. & Deterministic service as a secondary factor. \\
+Exponential, independent service times & Each station becomes a classical queue with exact results, which are needed for validation. & Compared with deterministic service in the validation (Section 7.2). \\
 FCFS at every station & It is the simplest fair order, and it is the order assumed by the exact formulas. & Not varied. \\
-Markovian routing ($q$, $\Delta$), shared by all request classes & It describes the average operation mix of the workload and keeps the network solvable. Classes differ only in their data sizes and work. & Mixed-class workload (W7) and the minimum-latency check with fixed routing. \\
-Geometric number of layer groups & It follows from Markovian routing ($\delta_{back}$); it stands for a mix of networks of different depths. & Fixed depth as a secondary factor. \\
-Static bandwidth split at the input DMA & Each engine has its own share $B/c_{in}$ of the link, so the transfer time does not depend on how many engines are busy, as an M/M/$c$/$K$ queue requires. & $c_{in}$ and $B$ as primary factors. \\
+Markovian routing ($q$, $\Delta$), shared by all request classes & It describes the average operation mix of the workload and keeps the network solvable. Classes differ only in their data sizes and work. & Mixed-class workload (W7) and the run with fixed routing (Section 7.2). \\
+Geometric number of layer groups & It follows from Markovian routing ($\delta_{back}$); it stands for a mix of networks of different depths. & Compared with a fixed depth in the validation (Section 7.2). \\
+Static bandwidth split at the input DMA & Each engine has its own share $B/c_{in}$ of the link, so the transfer time does not depend on how many engines are busy, as an M/M/$c$/$K$ queue requires. & $c_{in}$ and $B$ as factors (Section 6). \\
 Slot grant and SFU bypass take no time & Both are short control actions compared with the service times. & Not varied. \\
 Unlimited queues at the tensor engine, the vector unit and the output DMA & Waiting operations live in their job's slot, so these queues hold at most $N$ jobs. & Bounded by $N$ in every run. \\
 No blocking between units & A unit never waits for space downstream, because only the SFU has a finite FIFO and it bypasses instead of blocking. & Not varied. \\
