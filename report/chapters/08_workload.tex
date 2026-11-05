@@ -1,6 +1,6 @@
 \section{Workload}
 
-The workload is the stream of requests and their content: the arrival times, the request class (data sizes and work), the routing decisions and the service times. It is generated synthetically from the distributions in the parameter section. Three request classes describe different kinds of networks.
+The workload is the list of service requests that the accelerator receives: the arrival times, the request class (data sizes and work), the routing decisions and the service times. It should be close to the use of the system in real life. For simulation, the slides suggest a trace of requests measured on a real system, but no real accelerator is available, so the workload is generated synthetically from the distributions in the parameter section. To keep it representative of a multi-tenant card, three request classes describe different kinds of networks, and several workloads combine them.
 
 \begin{table}[H]
 \centering
@@ -28,43 +28,35 @@ In this table, $D_{in}$ is the input size, $D_{out}$ is the output size, $w_T$ i
 \textbf{Id} & \textbf{Workload} & \textbf{Arrival process} & \textbf{Purpose}\\
 \midrule
 W1 & Baseline steady state & Poisson, $\lambda = 0.2$~/ms, class C1 &
-  It is the reference operating point; it is compared with the analytical results.\\
+  The reference operating point.\\
 W2 & Memory-intensive & Poisson, $\lambda = 0.1$~/ms, class C2 &
-  It is the memory-bound case: the input DMA runs at $\rho \approx 0.80$ while the compute units are lightly loaded.
-  One C2 transfer (16.1~ms) takes longer than $\tau_d$, so the deadline dominates. About 15\% of the requests are
-  dropped as stale, the staging ring almost never fills, and $W_{sys} \approx 46$~ms. With the deadline off the ring
-  overflows instead ($P_{rej} \approx 0.6\%$, $W_{sys} \approx 65$~ms).\\
+  The memory-bound case: the input DMA is the bottleneck while the compute units are lightly loaded. One C2 transfer
+  takes longer than $\tau_d$, so the deadline policy matters.\\
 W3 & Compute-intensive & Poisson, $\lambda = 0.08$~/ms, class C3 &
-  It is the compute-bound case: the tensor engine runs at $\rho \approx 0.79$ ($P_{block} \approx 5\%$,
-  $W_{sys} \approx 66$~ms).\\
+  The compute-bound case: the tensor engine is the bottleneck.\\
 W4 & Periodic arrivals & Deterministic interarrival time of 5~ms (the same mean rate as W1), class C1 &
   The requests are evenly spaced, so it shows how much of the queueing in W1 comes from random arrivals.\\
 W5 & Burst (transient) & Poisson with a piecewise-constant rate: 0.1~/ms (0--2\,000~ms), then 0.35~/ms
   (2\,000--3\,000~ms), then 0.1~/ms (3\,000--5\,000~ms), class C1 &
-  It models a sudden surge of requests and shows how losses and queues build up and drain. The run starts empty, and
-  no warm-up is removed. Arrivals stop at 5\,000~ms, and the window ends at $T_{end} = 5\,100$~ms.\\
+  A sudden surge of requests: it shows how losses and queues build up and drain. Arrivals stop at 5\,000~ms, and the
+  run ends at $T_{end} = 5\,100$~ms.\\
 W6 & Validation workloads & Poisson into each node alone; the whole accelerator with $K_{in} = K_S = \infty$, the
-  deadline switched off, and $N = \infty$ or $N = 10$ &
-  It gives an exact comparison with the M/M/1, M/M/1/$K$, M/M/$c$, M/M/$c$/$K$, M/M/$\infty$, Erlang-B, Jackson and
-  closed-network results.\\
+  deadline switched off, and $N = \infty$ &
+  Comparison with the exact results of the six single queues and of the open Jackson network (Section 7.2).\\
 W7 & Mixed tenants & Poisson, $\lambda = 0.15$~/ms, class mix C1 60\%, C2 30\%, C3 10\% &
-  It is the multi-tenant case: several kinds of networks share the card at the same time. The offered loads are
-  $\rho_{in} \approx 0.58$ and $\rho_T \approx 0.59$, and the slot pool is offered at least 3.8 Erlangs. It shows
-  how the long C2 transfers delay the other classes at the shared input DMA, and how the long C3 operations delay
-  them at the tensor engine. Each node then serves a mixture of service times, so this workload is evaluated by
-  simulation only, and its metrics are reported per class.\\
+  The multi-tenant case: it shows how the long C2 transfers and the long C3 operations delay the other classes. It is
+  evaluated by simulation only, and its metrics are reported per class.\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\subsection{Run length.} The run lengths below are initial values, which will be tuned in step 8:
+\subsection{Run length.} The values below are initial values, which will be tuned in Step 8:
 \begin{itemize}
-  \item The steady-state workloads (W1--W4, W6 and W7) run for 120\,000 simulated ms per replication, which is about
-        24\,000 requests in W1. The first 20\,000~ms are discarded as warm-up.
-  \item The transient workload (W5) runs from 0 to 5\,100~ms, starting with an empty accelerator.
-  \item Each replication uses an independent random seed. The starting point is 20 replications with 95\% confidence
-        intervals.
-  \item The event queue of \texttt{bkitevsim} is a LadderQueue with 1\,024 buckets, which wraps around after
-        1\,024 bucket widths of simulated time. The bucket width (\texttt{bucket\_width}) must therefore be at
-        least the run length divided by 1\,024: 128~ms for the 120\,000-ms runs (Section 9).
+  \item The steady-state workloads (W1--W4, W6 and W7) need transient removal: the first part of each run is deleted
+        as warm-up (initial data deletion). The initial values are 120\,000 simulated ms per replication, of which the
+        first 20\,000~ms are deleted.
+  \item The burst workload (W5) is a terminating simulation: it starts with an empty accelerator, runs from 0 to
+        5\,100~ms, and nothing is deleted.
+  \item The results are computed from independent replications, each with an independent random seed. The starting
+        point is 20 replications with 95\% confidence intervals.
 \end{itemize}

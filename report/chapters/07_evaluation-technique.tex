@@ -2,42 +2,32 @@
 
 \subsection{Choice of technique}
 
-\textbf{Discrete-event simulation} is the primary evaluation technique. In the complete accelerator the finite waiting
-areas, the deadline drop and the job slot held across several stations make the stations depend on each other, so the
-exact results of the separate queues no longer hold. Analytical models are used as the reference that the simulation is
-validated against, and for choosing the factor levels.
+\textbf{Discrete-event simulation} is the primary evaluation technique. We compare the three techniques of the slides
+(analytical modelling, simulation and measurement) by the criteria of Table~\ref{tab:techniques} and by the level of
+accuracy that the study needs. Each station alone is a classical single queue with an exact formula, but in the complete
+accelerator the finite waiting areas, the deadline drop and the job slot held across several stations make the stations
+depend on each other. The accelerator is then not a Jackson (product-form) network, and the analytical results are only
+approximations.
 
-\textbf{Analytical models} give exact results for each node on its own, and for the whole accelerator in its validation
-configuration (Section 7.2). In the other configurations they are approximations, but they are cheap to compute. Two
-whole-system models are used:
-\begin{itemize}
-  \item \textbf{Jackson network plus Erlang-B (open model).} Each unit is an independent M/M/$c$, M/M/1, M/M/1/$K$ or
-        M/M/$\infty$ queue, and the slot pool is an Erlang loss system with the mean holding time $H$. $H$ and the
-        admitted rate depend on each other, so they are solved together. The holding time is a sum of many stages, so
-        it is not exponential. With Poisson arrivals the Erlang-B loss probability depends on the holding time only
-        through its mean (insensitivity), so the M/M/$n$/$n$ formula still applies as long as $H$ does not depend on
-        the number of busy slots. In the full model it does, because more busy slots mean longer queues at the units;
-        the closed-network model below captures this.
-  \item \textbf{Closed-network model (flow-equivalent server).} A job can queue at a unit only while it holds a slot,
-        so the jobs inside the card form a closed network of at most $N$ jobs. Mean value
-        analysis~\cite{reiser1980} gives its throughput $X(n)$ when $n$ slots are busy. The slot pool then becomes a
-        birth--death process with arrival rate $\lambda_{slot}$ and departure rate $X(n)$. The open model ignores this % chktex 8
-        limit.
-\end{itemize}
-A pilot run of a small independent simulation of the same model measured their accuracy. The closed-network model is
-within about one percentage point of the simulated lost fraction at the baseline, and it is exact in the validation
-configuration. The open model overestimates the losses near saturation: with one tensor core it predicts 42\% lost
-and $\rho_T = 0.87$ instead of 35\% and 0.98. Both models use a pessimistic formula for stale drops, because they
-ignore that dropped requests shorten the input queue. When $\rho_{in} \ge 0.8$ ($B = 0.5$~GB/s, workload W2) only the
-simulation is reliable.
+\textbf{Measurement} is not possible: it needs a prototype of the accelerator (the chip or an FPGA board), and we do not
+have one.
 
-\textbf{Discrete-event simulation (DES)} on the \texttt{bkitevsim} framework handles what the formulas cannot handle:
-stale drops, finite FIFOs inside a network with feedback, a job slot held across several layer groups, periodic and
-bursty arrivals, deterministic service, a fixed network depth, a mix of request classes with different service
-times, and the percentile and requirement-miss metrics. Only the \texttt{bkitevsim}
-dispatcher moves simulated time; wall-clock time is never used to model service.
+\textbf{Analytical modelling} gives the best insight and is cheap to compute. It is exact for each node on its own and
+for the whole accelerator in its validation configuration, where it is a Jackson network (Section 7.2). In the other
+configurations it is an approximation.
 
-Table~\ref{tab:techniques} compares the three techniques by Jain's criteria~\cite{jain1991}.
+\textbf{Discrete-event simulation (DES)} on the \texttt{bkitevsim} framework does not need these restrictive
+assumptions. It handles the stale drops, the finite FIFOs inside a network with feedback, the job slot held across
+several layer groups, non-Poisson arrivals, a mix of request classes and the percentile metrics, and it can search the
+space of parameter values. Only the \texttt{bkitevsim} dispatcher moves simulated time; wall-clock time is never used to
+model service.
+
+The techniques are used sequentially: simple analytical models first give the range of the parameters (Table 5.7),
+which is used to choose the factor levels, and simulation then studies the performance in that range. Since all
+evaluation results are suspect until they are validated, the analytical results are also the reference for validating
+the simulation (Section 7.2).
+
+Table~\ref{tab:techniques} compares the three techniques by the selection criteria of the slides~\cite{jain1991}.
 
 \begin{table}[H]
 \centering
@@ -46,12 +36,11 @@ Table~\ref{tab:techniques} compares the three techniques by Jain's criteria~\cit
 \toprule
 \textbf{Criterion} & \textbf{Analytical modelling} & \textbf{Simulation} & \textbf{Measurement}\\
 \midrule
-Stage & Any & Any & It needs the chip or an FPGA prototype.\\
-Time required & Small & Medium & It varies, and it is long.\\
-Tools & Analysts & \texttt{bkitevsim} (Python) & Hardware counters and profilers\\
-Accuracy & Exact for single nodes and for the validation configuration; approximate with deadlines, finite FIFOs and the
-  slot limit & Moderate to high & It varies.\\
-Trade-off evaluation & Easy & Moderate & Hard\\
+Stage & Any & Any & Post-prototype\\
+Time required & Small & Medium & Varies\\
+Tools & Analysts & Computer languages (\texttt{bkitevsim}, Python) & Instrumentation\\
+Accuracy & Low & Moderate & Varies\\
+Trade-off evaluation & Easy & Moderate & Difficult\\
 Cost & Small & Medium & High\\
 Saleability & Low & Medium & High\\
 \bottomrule
@@ -60,41 +49,54 @@ Saleability & Low & Medium & High\\
 
 \subsection{Verification and validation}
 
-Verification and validation are kept separate.
+Verification and validation are kept separate. Verification is ``debugging'': it checks that the model is implemented
+correctly. Validation checks that the assumptions of the model are representative of the real system.
 
-\subsubsection{Verification} asks whether the model is built right. It uses the following checks:
+\subsubsection{Verification} asks whether the model is correctly implemented. It uses the following techniques:
 \begin{itemize}
-  \item Event traces for single jobs;
-  \item \textbf{Minimum-latency check}: one job alone, with deterministic service and with routing fixed to
-        T $\to$ V $\to$ L for one layer group, must take exactly $4.1 + 1.6 + 0.8 + 3.0 + 0.3 = 9.8$~ms;
-  \item Little's law, flow conservation and the resource limits, which are checked in every run;
-  \item \textbf{Monotone time}: the timestamps of the processed events never decrease. A small monitor in our model code
-        checks this in every LP without changing the framework. It also catches the event-queue problem described in
-        Section 9;
-  \item \textbf{Outcome accounting}: every request ends in exactly one outcome (done, rejected, dropped, no slot or
+  \item \textbf{Top-down modular design}: each station is a separate LP with a fixed interface, and each one is tested
+        on its own before the network is assembled;
+  \item \textbf{Anti-bugging}: self-checks in every run. Each row of $q$ and $\Delta$ sums to 1, jobs left = generated
+        $-$ completed $-$ lost, every request ends in exactly one outcome (done, rejected, dropped, no slot or
         unfinished), and the number of busy slots never exceeds $N$;
-  \item Component tests on simple cases ($c = 1$, $K = 1$, $N = 1$ and fixed routing);
-  \item Fixed random seeds for reproducibility.
+  \item \textbf{Run simplified cases}: one job only, and $c = 1$, $K = 1$, $N = 1$;
+  \item \textbf{Deterministic models}: one job alone, with deterministic service and with routing fixed to
+        T $\to$ V $\to$ L for one layer group, must take exactly $4.1 + 1.6 + 0.8 + 3.0 + 0.3 = 9.8$~ms;
+  \item \textbf{Trace}: a time-ordered list of the events of single jobs, in which the timestamps never decrease;
+  \item \textbf{Consistency tests}: Little's law and flow conservation are checked in every run;
+  \item \textbf{Degeneracy tests}: at extreme values the model must behave as expected, for example no approximate
+        operations with $K_S = \infty$ and no stale drops with the deadline off;
+  \item \textbf{Continuity test}: a small change in $\lambda$ must give a small change in the outputs;
+  \item \textbf{Seed independence}: different random seeds must give statistically similar results, and a fixed seed
+        must reproduce the same run.
 \end{itemize}
 
-\subsubsection{Validation} asks whether it is the right model. The simulation output is compared with analytical results:
+\subsubsection{Validation} asks whether the model represents the real system. Three aspects are validated, by comparison
+with theoretical results and with expert intuition:
 \begin{itemize}
-  \item Each node is run alone with Poisson input and compared with its exact formula: M/M/1, M/M/1/$K$,
-        M/M/$c$, M/M/$c$/$K$, M/M/$\infty$ and Erlang-B.
-  \item The whole accelerator is run in its validation configuration: $K_{in} = K_S = \infty$ and the deadline
-        switched off. In this configuration it has an exact product-form solution. The jobs reach the slot gate as a
-        Poisson stream (Burke's theorem~\cite{burke1956}). The network inside the card is a Jackson network whose
-        arrival rate depends on the number of jobs inside, and is zero when all $N$ slots are
-        busy~\cite{jackson1963}.
+  \item \textbf{Assumptions.} The main assumptions of Table 2.3 are replaced one at a time by an alternative, and the
+        decision metrics are compared:
         \begin{itemize}
-          \item With $N = \infty$ it is an open Jackson network with feedback, so the utilisation, the mean number in
-                node and the mean response time of every node are exact.
-          \item With $N = 10$ (and 4) the closed-network model of Section 7.1 is exact for the no-slot probability,
-                the busy slots, the throughput and the utilisations. In the pilot run (4 replications) the no-slot
-                probability was $9.28\% \pm 0.16\%$ simulated against $9.20\%$ exact.
+          \item exponential service times against deterministic service times, because the operations of one network
+                are close to deterministic on real hardware;
+          \item a geometric number of layer groups against a fixed depth of 4 layer groups, because one real network
+                has a fixed depth (Section 5.5);
+          \item Poisson arrivals against periodic (W4) and bursty (W5) arrivals.
         \end{itemize}
-  \item In the operating configurations (finite $K_S$, deadline on) the formulas are only approximations. The
+        If the conclusions do not change, the assumption is acceptable.
+  \item \textbf{Input parameter values and distributions.} The baseline values of Table 5.3 are derived from the system
+        parameters of Table 5.1 (bandwidth, tensor-core performance and setup times). No real chip is available, so they
+        cannot be compared with measurements; this is a limitation of the study.
+  \item \textbf{Output values.} The simulation output is compared with theoretical results:
+        \begin{itemize}
+          \item each node is run alone with Poisson input and compared with its exact formula: M/M/1, M/M/1/$K$,
+                M/M/$c$, M/M/$c$/$K$, M/M/$\infty$ and M/M/$n$/$n$ (Erlang-B);
+          \item the whole accelerator is run in its validation configuration ($K_{in} = K_S = \infty$, deadline off,
+                $N = \infty$). It is then an open Jackson network with feedback~\cite{jackson1963}, so the
+                utilisation, the mean number in node and the mean response time of every node are exact;
+          \item by expert intuition, at very light load the mean latency must approach the no-queueing value
+                $1/\mu_{in} + \sum_i V_i/\mu_i + 1/\mu_{out} \approx 29.3$~ms.
+        \end{itemize}
+        In the operating configurations (finite $K_S$, deadline on) the formulas are only approximations, so the
         simulation is compared with them to measure their error, not to accept or reject the model.
-  \item At very light load, the mean latency must approach the no-queueing value
-        $1/\mu_{in} + \sum_i V_i/\mu_i + 1/\mu_{out} \approx 29.3$~ms.
 \end{itemize}
