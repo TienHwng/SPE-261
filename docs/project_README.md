@@ -1,6 +1,6 @@
 # SPE-261: Edge AI Inference Accelerator as a Queueing Network
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/205Asura/SPE-261/blob/main/SPE_AI_Accelerator_Design.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/205Asura/SPE-261/blob/main/docs/design/SPE_AI_Accelerator_Design.ipynb)
 
 This is our assignment for **System Performance Evaluation** (HCMUT, HK261), *The Queuing Systems-based Performance Evaluation Project*. We model an edge AI inference accelerator (an NPU on a PCIe card) as an open queueing network. We will evaluate it with a simulator built on the lecturer's `bkitevsim` framework.
 
