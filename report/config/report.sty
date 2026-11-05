@@ -75,7 +75,7 @@
   a4paper,
   left=2cm, right=2cm,                     % the report's tables are sized for 17 cm
   top=3.5cm, bottom=2.5cm,                 % distance from paper edge to body
-  headheight=28pt,                         % room for the logo in the header
+  headheight=30pt,                         % room for the logo + 2-line header
   marginparwidth=2cm, marginparsep=2.5mm,  % width of draft-mode margin notes
   % bindingoffset=1cm,                     % extra inner margin for binding
 ]{geometry}
@@ -334,6 +334,7 @@
   \newcommand*{\abbreviationsname}{Danh mục từ viết tắt}
   \newcommand*{\rpt@txt@instructor}{Giảng viên hướng dẫn}
   \newcommand*{\rpt@txt@lecturer}{Giảng viên}
+  \newcommand*{\rpt@txt@assignmentfor}{Bài tập lớn môn}
   \newcommand*{\rpt@txt@students}{Sinh viên}
   \newcommand*{\rpt@txt@studentname}{Họ và tên}
   \newcommand*{\rpt@txt@studentid}{MSSV}
@@ -354,6 +355,7 @@
   \newcommand*{\abbreviationsname}{List of Abbreviations}
   \newcommand*{\rpt@txt@instructor}{Instructor}
   \newcommand*{\rpt@txt@lecturer}{Lecturer}
+  \newcommand*{\rpt@txt@assignmentfor}{Assignment for}
   \newcommand*{\rpt@txt@students}{Students}
   \newcommand*{\rpt@txt@studentname}{Student's Name}
   \newcommand*{\rpt@txt@studentid}{Student ID}
@@ -374,19 +376,30 @@
 \RequirePackage{fancyhdr}
 \pagestyle{fancy}
 \fancyhf{}
+% Group's layout: logo, then the header text and the faculty on two lines;
+% footer "Assignment for COURSE -- Semester 261 -- 2026" and "Page x/y".
+% The faculty line is left out when \faculty is empty.
+\newcommand{\rpt@headerlines}{%
+  \ifx\rpt@faculty\@empty
+    \textbf{\ttfamily\rpt@headertext}%
+  \else
+    {\renewcommand{\arraystretch}{1.2}%
+     \begin{tabular}[c]{@{}l@{}}
+       \textbf{\ttfamily\rpt@headertext}\\
+       \textbf{\ttfamily\rpt@faculty}
+     \end{tabular}}%
+  \fi}
 \fancyhead[L]{%
   \ifx\rpt@logo\@empty\else
+    % 9 mm: the logo file has ~7% blank margin (8 mm in the original).
     \raisebox{\dimexpr-0.5\height+0.5ex\relax}{%
-      \includegraphics[height=8mm]{\rpt@logo}}%
-    \hspace{0.5em}%
+      \includegraphics[height=9mm]{\rpt@logo}}%
+    \hspace{1.5em}%
   \fi
-  \textbf{\ttfamily\rpt@headertext}}
-% Right header: number and title of the current section.
-\fancyhead[R]{\footnotesize\ttfamily\nouppercase{\leftmark}}
-\renewcommand{\sectionmark}[1]{%
-  \markboth{\ifnum\c@secnumdepth>\z@\thesection\quad\fi#1}{}}
+  \rpt@headerlines}
 \fancyfoot[L]{\scriptsize\ttfamily
-  \rpt@course, \rpt@txt@semester\ \rpt@semester}
+  \rpt@txt@assignmentfor\ \MakeUppercase{\rpt@course}
+  -- \rpt@txt@semester\ \rpt@semester\ -- \number\year}
 \fancyfoot[R]{\scriptsize\ttfamily
   \rpt@txt@page\ \thepage/\pageref*{LastPage}}
 \renewcommand{\headrulewidth}{0.3pt}
