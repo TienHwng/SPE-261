@@ -62,7 +62,7 @@ Saleability & Low & Medium & High\\
 
 Verification and validation are kept separate.
 
-\paragraph{Verification} asks whether the model is built right. It uses the following checks:
+\subsubsection{Verification} asks whether the model is built right. It uses the following checks:
 \begin{itemize}
   \item Event traces for single jobs;
   \item \textbf{Minimum-latency check}: one job alone, with deterministic service and with routing fixed to
@@ -77,7 +77,7 @@ Verification and validation are kept separate.
   \item Fixed random seeds for reproducibility.
 \end{itemize}
 
-\paragraph{Validation} asks whether it is the right model. The simulation output is compared with analytical results:
+\subsubsection{Validation} asks whether it is the right model. The simulation output is compared with analytical results:
 \begin{itemize}
   \item Each node is run alone with Poisson input and compared with its exact formula: M/M/1, M/M/1/$K$,
         M/M/$c$, M/M/$c$/$K$, M/M/$\infty$ and Erlang-B.

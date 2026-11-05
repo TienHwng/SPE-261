@@ -2,7 +2,7 @@
 
 \subsection{Goals}
 
-\paragraph{The system} is an edge AI inference accelerator: an NPU chip on a PCIe card that runs neural-network inference for several applications at once. It contains the following parts:
+\subsubsection{The system} is an edge AI inference accelerator: an NPU chip on a PCIe card that runs neural-network inference for several applications at once. It contains the following parts:
 
 \begin{itemize}
   \item An \textbf{input DMA} with 2 engines that copy each request's input tensor from host memory into a 16-entry staging ring on the card;
@@ -12,9 +12,9 @@
   \item An \textbf{output DMA} that copies the result back to host memory.
 \end{itemize}
 
-\paragraph{How the system works:} The input DMA copies the request's input to the card. The job then takes a free job slot and keeps it until its result has left the card. The network runs layer group by layer group, where a layer group is a fused block of layers. In each layer group the job visits the tensor engine, the vector unit and the SFU in an order and a number of times set by the routing (on average 1.17, 0.78 and 0.40 visits per layer group, so the SFU is not used in every layer group), and then the inter-layer engine prepares the next layer group. After the last layer group, the output DMA writes the result back and the job slot is freed.
+\subsubsection{How the system works:} The input DMA copies the request's input to the card. The job then takes a free job slot and keeps it until its result has left the card. The network runs layer group by layer group, where a layer group is a fused block of layers. In each layer group the job visits the tensor engine, the vector unit and the SFU in an order and a number of times set by the routing (on average 1.17, 0.78 and 0.40 visits per layer group, so the SFU is not used in every layer group), and then the inter-layer engine prepares the next layer group. After the last layer group, the output DMA writes the result back and the job slot is freed.
 
-\paragraph{The study has five objectives:} 
+\subsubsection{The study has five objectives:} 
 \begin{enumerate}
   \item \textbf{Measure the baseline:} measure the waiting times, the latency (mean and 95th percentile), the
         throughput, the utilisation, and the fraction of requests that are lost together with the reason for each
@@ -69,9 +69,9 @@ Figure~\ref{fig:arch} shows the system as an open queueing network.
 
 Together these nodes form an open queueing network with feedback: jobs revisit the units within a layer group and come back for every layer group. All six single-queue models required by the assignment appear as real parts of the accelerator.
 
-\paragraph{Job flow.} A request goes through the input DMA and the slot gate to the first unit, which is chosen by $q=(q_T,q_V,q_S)$. It then moves between the units according to $\Delta$ and reaches the inter-layer stage. From there it either starts the next layer group (with probability $\delta_{back}$) or goes to the output DMA and is done.
+\subsubsection{Job flow.} A request goes through the input DMA and the slot gate to the first unit, which is chosen by $q=(q_T,q_V,q_S)$. It then moves between the units according to $\Delta$ and reaches the inter-layer stage. From there it either starts the next layer group (with probability $\delta_{back}$) or goes to the output DMA and is done.
 
-\paragraph{Lost requests.} A request is lost in three cases:
+\subsubsection{Lost requests.} A request is lost in three cases:
 \begin{itemize}
   \item \textbf{Rejected:} the staging ring is full when the request arrives;
   \item \textbf{Dropped as stale:} it is a real-time request that waited longer than $\tau_d$ for the input DMA, so its result would come too late;
@@ -80,7 +80,7 @@ Together these nodes form an open queueing network with feedback: jobs revisit t
 
 \subsection{System scope}
 
-\paragraph{Boundary.} The system starts when a request reaches the input DMA\@. It ends when the output DMA has written the result back, or when the request is lost.
+\subsubsection{Boundary.} The system starts when a request reaches the input DMA\@. It ends when the output DMA has written the result back, or when the request is lost.
 
 \begin{table}[H]
 \centering
@@ -100,7 +100,7 @@ Output and loss & The output DMA, the release of the job slot, and the counting 
 \end{tabularx}
 \end{table}
 
-\paragraph{Out of scope.} The following are not modelled:
+\subsubsection{Out of scope.} The following are not modelled:
 \begin{itemize}
   \item Training, and the accuracy of the results;
   \item The exact sequence of operations of each individual network; the routing describes only its average frequencies;
@@ -111,7 +111,7 @@ Output and loss & The output DMA, the release of the job slot, and the counting 
   \item Hardware faults and lost messages between units.
 \end{itemize}
 
-\paragraph{Modelling assumptions.} Table~\ref{tab:assumptions} lists the simplifications of the model, why each one is made, and how the study checks its effect.
+\subsubsection{Modelling assumptions.} Table~\ref{tab:assumptions} lists the simplifications of the model, why each one is made, and how the study checks its effect.
 
 \begin{table}[H]
 \centering
