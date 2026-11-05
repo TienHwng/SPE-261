@@ -333,6 +333,8 @@
   \newcommand*{\declarationname}{Lời cam đoan}
   \newcommand*{\abbreviationsname}{Danh mục từ viết tắt}
   \newcommand*{\rpt@txt@instructor}{Giảng viên hướng dẫn}
+  \newcommand*{\rpt@txt@lecturer}{Giảng viên}
+  \newcommand*{\rpt@txt@students}{Sinh viên}
   \newcommand*{\rpt@txt@studentname}{Họ và tên}
   \newcommand*{\rpt@txt@studentid}{MSSV}
   \newcommand*{\rpt@txt@no}{STT}
@@ -351,6 +353,8 @@
   \newcommand*{\declarationname}{Declaration}
   \newcommand*{\abbreviationsname}{List of Abbreviations}
   \newcommand*{\rpt@txt@instructor}{Instructor}
+  \newcommand*{\rpt@txt@lecturer}{Lecturer}
+  \newcommand*{\rpt@txt@students}{Students}
   \newcommand*{\rpt@txt@studentname}{Student's Name}
   \newcommand*{\rpt@txt@studentid}{Student ID}
   \newcommand*{\rpt@txt@no}{No.}
@@ -460,21 +464,34 @@
   \end{center}
   \endgroup}
 
-% Cover line "Class: L01 -- Group: 5"; each part only if it is set.
-\newcommand{\rpt@classgroup}{%
-  \ifx\rpt@classcode\@empty
-    \ifx\rpt@group\@empty\else
-      \textbf{\rpt@txt@group:} \rpt@group\par
-    \fi
-  \else
-    \textbf{\rpt@txt@class:} \rpt@classcode
-    \ifx\rpt@group\@empty\else
-      \quad--\quad\textbf{\rpt@txt@group:} \rpt@group
-    \fi\par
-  \fi}
-
-\newcommand{\rpt@coverrule}{%
-  {\color{secondary}\rule{0.9\linewidth}{0.2mm}}\par}
+% Cover block "Lecturer / Class / Group / Students", in the group's layout:
+% a 5 cm indent, then label | name | student ID. The rows are collected in
+% \rpt@coverrows before the tabular starts, so that rows can be skipped
+% without \if...\fi crossing the & and \\ of the table.
+\newcommand*{\rpt@coverrows}{}
+\newcommand{\rpt@coverrow}[3]{% label, name, ID
+  \xdef\rpt@coverrows{\unexpanded\expandafter{\rpt@coverrows}%
+    \unexpanded{#1} & \unexpanded{#2} & \unexpanded{#3}\noexpand\\}}
+\newcommand{\rpt@coverinfo}{%
+  \begingroup
+  \gdef\rpt@coverrows{}%
+  \ifx\rpt@instructor\@empty\else
+    \rpt@coverrow{\rpt@txt@lecturer:}{\rpt@instructor}{}\fi
+  \ifx\rpt@classcode\@empty\else
+    \rpt@coverrow{\rpt@txt@class:}{\rpt@classcode}{}\fi
+  \ifx\rpt@group\@empty\else
+    \rpt@coverrow{\rpt@txt@group:}{\rpt@group}{}\fi
+  % "Students:" only on the first member's row.
+  \def\rpt@label{\rpt@txt@students:}%
+  \def\rpt@member##1##2##3##4{%
+    \expandafter\rpt@coverrow\expandafter{\rpt@label}{##1}{##2}%
+    \def\rpt@label{}}%
+  \rpt@members
+  \noindent
+  \begin{tabular}{@{\hspace{\dimexpr 5cm+3\tabcolsep\relax}}rll}
+    \rpt@coverrows
+  \end{tabular}%
+  \endgroup}
 
 % Full-page background image, centred, aspect ratio kept.
 \newcommand{\rpt@coverbgpicture}{%
@@ -490,36 +507,53 @@
   % The cover and the next page are both "page 1"; skipping the cover's
   % PDF anchor avoids hyperref's duplicate "page.1" destination warning.
   \hypersetup{pageanchor=false}%
+  % Tables on the cover keep the normal row height, whatever main.tex sets.
+  \renewcommand{\arraystretch}{1}%
   \ifx\rpt@coverbackground\@empty\else
     \AddToShipoutPictureBG*{\rpt@coverbgpicture}%
   \fi
+  % The report type row is built here for the same reason as \rpt@coverrows.
+  \ifx\rpt@reporttype\@empty
+    \def\rpt@typerow{}%
+  \else
+    \def\rpt@typerow{%
+      \multicolumn{1}{l}{\textbf{\large\rpt@reporttype}}\\ \\}%
+  \fi
   \begin{titlepage}
-    \centering
-    {\large\bfseries \rpt@university\par \rpt@school\par
-      \ifx\rpt@faculty\@empty\else \rpt@faculty\par\fi}
-    \vspace{1.5\baselineskip}
+    \begin{center}
+      \rpt@university\\
+      \rpt@school
+      \ifx\rpt@faculty\@empty\else\\ \rpt@faculty\fi
+    \end{center}
+    \vspace{1cm}
     \ifx\rpt@logo\@empty\else
-      \includegraphics[width=6cm]{\rpt@logo}\par
-      \vspace{1.5\baselineskip}
+      \begin{center}
+        % 3.4 cm: the logo file has ~7% blank margin, so this matches the
+        % 3 cm tightly cropped logo of the original cover.
+        \includegraphics[width=3.4cm]{\rpt@logo}
+      \end{center}
+      \vspace{1cm}
     \fi
-    {\huge\bfseries \rpt@course\par}
-    \ifx\rpt@reporttype\@empty\else
-      \vspace{0.75\baselineskip}
-      {\Large\bfseries \rpt@reporttype\par}
-    \fi
-    \vspace{\baselineskip}
-    \rpt@coverrule
-    \vspace{0.5\baselineskip}
-    {\Huge\bfseries\itshape\color{primary} \@title\par}
-    \vspace{0.75\baselineskip}
-    \rpt@coverrule
-    \vspace{\baselineskip}
-    \textbf{\rpt@txt@instructor:} \rpt@instructor\par
-    \rpt@classgroup
-    \vspace{0.5cm}
-    \printstudenttable\par
-    \vspace{1.25cm}
-    \rpt@city, \@date.\par
+    % Course, report type and title between two rules, as wide as the title.
+    \begin{center}
+      \begin{tabular}{c}
+        \multicolumn{1}{l}{\textbf{\Large\MakeUppercase{\rpt@course}}}\\
+        ~\\
+        \hline
+        \\
+        \rpt@typerow
+        {\LARGE\bfseries
+          \begin{tabular}{@{}c@{}}\@title\end{tabular}}\\
+        \\
+        \hline
+      \end{tabular}
+    \end{center}
+    \vspace{1cm}
+    \rpt@coverinfo
+    \vfill
+    \begin{center}
+      {\footnotesize\MakeUppercase{\rpt@city}, \@date}
+    \end{center}
   \end{titlepage}
   \endgroup}
 
