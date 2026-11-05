@@ -12,7 +12,7 @@
   \item An \textbf{output DMA} that copies the result back to host memory.
 \end{itemize}
 
-\subsubsection{How the system works:} The input DMA copies the request's input to the card. The job then takes a free job slot and keeps it until its result has left the card. The network runs layer group by layer group, where a layer group is a fused block of layers. In each layer group the job visits the tensor engine, the vector unit and the SFU in an order and a number of times set by the routing (on average 1.17, 0.78 and 0.40 visits per layer group, so the SFU is not used in every layer group), and then the inter-layer engine prepares the next layer group. After the last layer group, the output DMA writes the result back and the job slot is freed.
+\subsubsection{How the system works:} The input DMA copies the request's input to the card. The job then takes a free job slot and keeps it until its result has left the card. The network runs layer group by layer group, where a layer group is a fused block of layers. In each layer group, the job visits the tensor engine, the vector unit, and the SFU in an order and for several times set by the routing (on average 1.17, 0.78, and 0.40 visits per layer group, so the SFU is not used in every layer group), and then the inter-layer engine prepares the next layer group. After the last layer group, the output DMA writes the result back, and the job slot is freed.
 
 \subsubsection{The study has five objectives:} 
 \begin{enumerate}
