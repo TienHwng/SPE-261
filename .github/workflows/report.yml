@@ -1,0 +1,79 @@
+# Check and build the LaTeX report in report/ on GitHub.
+#   lint     -> ChkTeX with report/.chktexrc; any warning fails the check
+#   build    -> report/main.pdf, downloadable from the run page ("Artifacts")
+#   push to main -> the PDF also replaces the asset of the "latest" release:
+#     https://github.com/<owner>/<repo>/releases/download/latest/main.pdf
+#   push a tag v* -> the PDF is attached to a release for that tag,
+#     e.g.  git tag v1.0-phase1 && git push origin v1.0-phase1
+# Runs only when something under report/ (or this file) changes.
+# The jobs run in parallel, so a lint warning never blocks the PDF.
+name: Report PDF
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths:
+      - "report/**"
+      - ".github/workflows/report.yml"
+  pull_request:
+    paths:
+      - "report/**"
+      - ".github/workflows/report.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write   # needed to update the releases
+
+# Two quick pushes to main must not upload to "latest" at the same time.
+concurrency:
+  group: report-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # chktex exits with a non-zero code when it reports a warning.
+      - uses: xu-cheng/texlive-action@v3
+        with:
+          run: |
+            cd report
+            chktex -q -l .chktexrc main.tex
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Full TeX Live + latexmk; report/.latexmkrc puts main.pdf next to
+      # main.tex and everything else in report/build/.
+      - uses: xu-cheng/latex-action@v4
+        with:
+          working_directory: report
+          root_file: main.tex
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: report-pdf
+          path: report/main.pdf
+
+      # A fixed link to the newest PDF of main: move the "latest" tag to this
+      # commit and replace the release asset.
+      - name: Update the "latest" release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git tag -f latest
+          git push -f origin refs/tags/latest
+          gh release view latest > /dev/null 2>&1 ||
+            gh release create latest --prerelease --title "Latest report PDF" \
+              --notes "Built automatically from the newest commit on main."
+          gh release upload latest report/main.pdf --clobber
+
+      - if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v3
+        with:
+          files: report/main.pdf
