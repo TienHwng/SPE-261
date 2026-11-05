@@ -2,14 +2,14 @@
 
 \subsection{Goals}
 
-\paragraph{The system:} edge AI inference accelerator: an NPU chip on a PCIe card that runs neural-network inference for several applications at once. It contains the following parts:
+\paragraph{The system} is an edge AI inference accelerator: an NPU chip on a PCIe card that runs neural-network inference for several applications at once. It contains the following parts:
 
 \begin{itemize}
-  \item an \textbf{input DMA} with 2 engines that copy each request's input tensor from host memory into a 16-entry staging ring on the card;
-  \item a \textbf{job-slot pool} of 10 job slots, where a job slot is a private SRAM partition plus a job descriptor, and a job needs one job slot to run;
-  \item an \textbf{NPU compute cluster} with a \textbf{tensor engine} (2 tensor cores for matrix multiplication and convolution), a \textbf{vector unit} (element-wise operations, pooling and activations) and a \textbf{special-function unit (SFU)} (softmax, normalisation and GELU) with a 4-entry FIFO;
-  \item an \textbf{inter-layer engine} in every job slot, which prepares the next layer group;
-  \item an \textbf{output DMA} that copies the result back to host memory.
+  \item An \textbf{input DMA} with 2 engines that copy each request's input tensor from host memory into a 16-entry staging ring on the card;
+  \item A \textbf{job-slot pool} of 10 job slots, where a job slot is a private SRAM partition plus a job descriptor, and a job needs one job slot to run;
+  \item An \textbf{NPU compute cluster} with a \textbf{tensor engine} (2 tensor cores for matrix multiplication and convolution), a \textbf{vector unit} (element-wise operations, pooling and activations) and a \textbf{special-function unit (SFU)} (softmax, normalisation and GELU) with a 4-entry FIFO;
+  \item An \textbf{inter-layer engine} in every job slot, which prepares the next layer group;
+  \item An \textbf{output DMA} that copies the result back to host memory.
 \end{itemize}
 
 \paragraph{How the system works:} The input DMA copies the request's input to the card. The job then takes a free job slot and keeps it until its result has left the card. The network runs layer group by layer group, where a layer group is a fused block of layers. In each layer group the job visits the tensor engine, the vector unit and the SFU, and then the inter-layer engine prepares the next layer group. After the last layer group, the output DMA writes the result back and the job slot is freed.
@@ -23,7 +23,7 @@
         which it saturates.
   \item \textbf{Size the accelerator:} find the smallest $N$, $c_T$ and $c_{in}$ that keep the lost fraction below
         5\% and the 95th-percentile latency below $T_{req} = 100$~ms (Section 5.6).
-  \item \textbf{Do what-if analysis:} predict the effect of the demand, the workload type, the network depth, the
+  \item \textbf{Analyse the sensitivity:} predict the effect of the demand, the workload type, the network depth, the
         memory bandwidth, the FIFO size and the DMA parallelism.
   \item \textbf{Validate the model:} reproduce the closed-form results of the six required single-queue models
         (M/M/1, M/M/1/$K$, M/M/$c$, M/M/$c$/$K$, M/M/$\infty$ and M/M/$n$/$n$) and the exact product-form results of
@@ -72,9 +72,9 @@ Together these nodes form an \textbf{open queueing network with feedback}: jobs 
 
 \paragraph{Lost requests.} A request is lost in three cases:
 \begin{itemize}
-  \item the staging ring is full when the request arrives (\textit{rejected});
-  \item it is a real-time request that waited longer than $\tau_d$ for the input DMA, so its result would come too late (\textit{dropped as stale});
-  \item no job slot is free when its input transfer ends (\textit{no slot}). The card answers BUSY at once, so the host can send the request to another accelerator or to the CPU.
+  \item The staging ring is full when the request arrives (\textit{rejected});
+  \item It is a real-time request that waited longer than $\tau_d$ for the input DMA, so its result would come too late (\textit{dropped as stale});
+  \item No job slot is free when its input transfer ends (\textit{no slot}). The card answers BUSY at once, so the host can send the request to another accelerator or to the CPU.
 \end{itemize}
 
 \subsection{System scope}
@@ -101,9 +101,9 @@ Output and loss & The output DMA, the release of the job slot, and the counting 
 
 \paragraph{Out of scope.} The following are not modelled:
 \begin{itemize}
-  \item training, and the accuracy of the results;
-  \item clock-cycle timing, caches and memory-bus arbitration;
-  \item power and thermal effects;
-  \item the latency of the host OS, of PCIe and of the network;
-  \item blocking backpressure between units.
+  \item Training, and the accuracy of the results;
+  \item Clock-cycle timing, caches and memory-bus arbitration;
+  \item Power and thermal effects;
+  \item The latency of the host OS, of PCIe and of the network;
+  \item Blocking backpressure between units.
 \end{itemize}

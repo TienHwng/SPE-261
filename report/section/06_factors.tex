@@ -8,7 +8,7 @@ baseline values.
 \textbf{Primary factors} are the demand and the four hardware resources: the job slots, the tensor cores, the DMA engines
 and the bandwidth they share. Objectives 2 and 3 depend on them together, so they are combined in a factorial design
 that measures their effects and their interactions. \textbf{Secondary factors} are varied
-one at a time around the baseline, for the what-if analysis of objective 4.
+one at a time around the baseline, for the sensitivity analysis of objective 4.
 
 In the tables below, the bold level of each factor is its baseline level. The last column gives a planning prediction
 for each level, with the other factors at their baseline values. The predictions come from the closed-network model and
@@ -75,15 +75,15 @@ Service-time distribution & -- & \textbf{Exponential}, deterministic &
 
 Step 8 (Phase 2) will choose the experiment design:
 \begin{itemize}
-  \item a $2^k r$ factorial design over the five primary factors ($k = 5$, 32 configurations), with two levels of each
+  \item A $2^k r$ factorial design over the five primary factors ($k = 5$, 32 configurations), with two levels of each
         chosen from the tables above, to rank their effects and interactions. Two interactions are expected:
         $c_{in} \times B$, because the transfer time $\tau_{DMA} + c_{in} D_{in}/B$ depends on both, and $N \times c_T$,
         because more slots alone lower the losses but raise the 95th-percentile latency, while more cores shorten the
         slot holding time;
-  \item one-factor-at-a-time sweeps over the secondary factors;
-  \item finer sweeps for objectives 2 and 3: $\lambda$ from 0.05 to 0.35~/ms in steps of 0.05, to find where each
+  \item One-factor-at-a-time sweeps over the secondary factors;
+  \item Finer sweeps for objectives 2 and 3: $\lambda$ from 0.05 to 0.35~/ms in steps of 0.05, to find where each
         resource saturates, and a search over $N$, $c_T$ and $c_{in}$ near the predicted answer ($N$ = 10 to 12 with
         $c_T = 3$) for the smallest configuration that meets both targets of Table~\ref{tab:requirements};
-  \item the number of replications and the confidence level (starting point: 20 replications with 95\% confidence
+  \item The number of replications and the confidence level (starting point: 20 replications with 95\% confidence
         intervals, Section 8).
 \end{itemize}

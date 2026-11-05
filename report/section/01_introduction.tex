@@ -3,19 +3,19 @@
 This report is the Phase~1 specification for the assignment \emph{The Queuing Systems-based Performance Evaluation
 Project}~\cite{assignment}.
 
-It covers steps 1 to step 7 of the performance-evaluation process \cite{Jain}: 
+It covers steps 1 to step 7 of the performance-evaluation process \cite{jain1991}: 
 
 \begin{itemize}
-\item the goals and the system,
-\item the services and their outcomes,
-\item the performance metrics,
-\item the system and workload parameters,
-\item the factors to study,
-\item the evaluation technique, and
-\item the workload.
+\item The goals and the system,
+\item The services and their outcomes,
+\item The performance metrics,
+\item The system and workload parameters,
+\item The factors to study,
+\item The evaluation technique, and
+\item The workload.
 \end{itemize}
 
-Steps 8--10 (experiment design, data analysis and presentation) and the implementation on the lecturer's \texttt{bkitevsim} framework \cite{Spec} belong to Phase 2.
+Steps 8--10 (experiment design, data analysis and presentation) and the implementation on the lecturer's \texttt{bkitevsim} framework \cite{assignment} belong to Phase 2.
 
 The system under study is an edge AI inference accelerator: a neural processing unit (NPU) on a PCIe card that runs inference for several applications at once. We model it as an open queueing network with feedback in which all six single-queue models required by the assignment (M/M/1, M/M/1/K, M/M/$\infty$, M/M/$n$/$n$, M/M/$c$ and M/M/$c$/$K$) appear as architectural parts of the accelerator.
 

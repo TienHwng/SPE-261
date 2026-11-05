@@ -54,17 +54,17 @@ Verification and validation are kept separate.
 
 \paragraph{Verification} asks whether the model is built right. It uses the following checks:
 \begin{itemize}
-  \item event traces for single jobs;
-  \item a \textbf{minimum-latency check}: one job alone, with deterministic service and with routing fixed to
+  \item Event traces for single jobs;
+  \item A \textbf{minimum-latency check}: one job alone, with deterministic service and with routing fixed to
         T $\to$ V $\to$ L for one layer group, must take exactly $4.1 + 1.6 + 0.8 + 3.0 + 0.3 = 9.8$~ms;
   \item Little's law, flow conservation and the resource limits, which are checked in every run;
-  \item \textbf{monotone time}: the timestamps of the processed events never decrease. A small monitor in our model code
+  \item \textbf{Monotone time}: the timestamps of the processed events never decrease. A small monitor in our model code
         checks this in every LP without changing the framework. It also catches the event-queue problem described in
         Section 9;
-  \item \textbf{outcome accounting}: every request ends in exactly one outcome (done, rejected, dropped, no slot or
+  \item \textbf{Outcome accounting}: every request ends in exactly one outcome (done, rejected, dropped, no slot or
         unfinished), and the number of busy slots never exceeds $N$;
-  \item component tests on simple cases ($c = 1$, $K = 1$, $N = 1$ and fixed routing);
-  \item fixed random seeds for reproducibility.
+  \item Component tests on simple cases ($c = 1$, $K = 1$, $N = 1$ and fixed routing);
+  \item Fixed random seeds for reproducibility.
 \end{itemize}
 
 \paragraph{Validation} asks whether it is the right model. The simulation output is compared with analytical results:

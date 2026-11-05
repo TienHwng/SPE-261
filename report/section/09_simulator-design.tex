@@ -138,10 +138,10 @@ how it executes. These findings shape the implementation:
 \paragraph{Job record.} Each event carries a job record, and all metrics are computed from these records. A record
 holds:
 \begin{itemize}
-  \item the request id, the class, the real-time flag and the arrival time;
-  \item the join, start and end times at each node;
-  \item the visit counts and the number of layer groups;
-  \item the assigned job slot;
-  \item the outcome (done, rejected, dropped, no slot, or unfinished at $T_{end}$), plus the counts of approximate and
+  \item The request id, the class, the real-time flag and the arrival time;
+  \item The join, start and end times at each node;
+  \item The visit counts and the number of layer groups;
+  \item The assigned job slot;
+  \item The outcome (done, rejected, dropped, no slot, or unfinished at $T_{end}$), plus the counts of approximate and
         late operations.
 \end{itemize}
