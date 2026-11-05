@@ -26,3 +26,13 @@ Jobs move between the tensor engine, vector unit and SFU according to the transi
 - **Save:** in Colab, use **File → Save a copy in GitHub** and choose this repo and `main`. Alternatively, download the `.ipynb` and commit it.
 - **Live co-editing:** a notebook opened from GitHub is a private copy for each person. To edit at the same time, share one Drive copy of the notebook (Colab **Share** button), and have a single person save it back to this repo.
 
+
+## Building the report
+
+The report is LaTeX in `report/` (entry point `report/main.tex`, chapters in `report/chapters/`, references in `report/bib/references.bib`).
+
+- **Local build:** install TeX Live (or MiKTeX) with `latexmk`, then run `latexmk` inside `report/`. The PDF is written to `report/main.pdf`, and the auxiliary files to `report/build/`. Neither is committed.
+- **VS Code:** open the repo root and install the recommended extensions (LaTeX Workshop, LTeX+, EditorConfig). Saving any `.tex` file rebuilds `report/main.pdf` and runs ChkTeX.
+- **Lint:** `chktex -q -l .chktexrc main.tex` inside `report/` must print no warnings, because CI fails on any warning.
+- **CI:** every push or pull request that touches `report/` lints and builds the report on GitHub Actions. The PDF can be downloaded from the run page under *Artifacts*.
+- **Latest PDF:** after each push to `main`, the newest PDF is at <https://github.com/TienHwng/SPE-261/releases/download/latest/main.pdf>. Pushing a tag such as `v1.0-phase1` attaches the PDF to a release for that tag.
