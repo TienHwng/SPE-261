@@ -11,7 +11,7 @@
 \midrule
 S1. Input transfer & Input DMA & Copy the request's input tensor from host memory to the card. \\
 S2. Slot allocation & Slot gate and job-slot pool & Reserve a job slot (SRAM partition and descriptor) for the job's whole stay. \\
-S3. Tensor compute & Tensor engine & Run one GEMM or convolution operation; a job visits the tensor engine several times. \\
+S3. Tensor compute & Tensor engine & Run one GEMM or convolution operation; a job may visits the tensor engine several times. \\
 S4. Vector and special functions & Vector unit and SFU & Run one element-wise, pooling, activation, softmax or normalisation operation. \\
 S5. Inter-layer stage & Inter-layer engine & Re-quantise, re-lay-out and prefetch the weights between layer groups. \\
 S6. Output and completion & Output DMA and done sink & Copy the result back, release the job slot and end the request. \\
@@ -36,9 +36,9 @@ S1. Input transfer & The transfer starts after a wait $W_{q,in} < \tau_d$. & \te
 \addlinespace
 S2. Slot allocation & A free job slot is assigned at once. & \textbf{Slot held idle:} the job slot is reserved while its job only waits in a unit queue, so its SRAM is unused and unavailable to other jobs. & \textbf{No slot:} all $N$ job slots are taken, so BUSY is returned and the request is lost. \\
 \addlinespace
-S3. Tensor compute & The operation starts after a wait $W_q < W^{*}$. & \textbf{Late op:} the wait is at least $W^{*}$. & \textbf{Unfinished:} the operation is still in the tensor queue at $T_{end}$. \\
+S3. Tensor compute & The operation starts after a wait $W_q < W^{*}$. & \textbf{Late operation:} the wait is at least $W^{*}$. & \textbf{Unfinished:} the operation is still in the tensor queue at $T_{end}$. \\
 \addlinespace
-S4. Vector and special functions & The operation starts after a wait $W_q < W^{*}$. & \textbf{Late op:} the wait is at least $W^{*}$. \textbf{Approximate op:} the SFU FIFO was full ($K_S$ reached), so the result came from the approximate path. & \textbf{Unfinished:} the operation is still in a queue at $T_{end}$. \\
+S4. Vector and special functions & The operation starts after a wait $W_q < W^{*}$. & \textbf{Late operation:} the wait is at least $W^{*}$. \textbf{Approximate operation:} the SFU FIFO was full ($K_S$ reached), so the result came from the approximate path. & \textbf{Unfinished:} the operation is still in a queue at $T_{end}$. \\
 \addlinespace
 S5. Inter-layer stage & The stage is done with no wait. This always happens, because every job slot has its own engine. & -- & \textbf{Unfinished:} the job is still in the inter-layer stage at $T_{end}$. \\
 \addlinespace

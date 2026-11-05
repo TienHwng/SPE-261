@@ -15,11 +15,8 @@ Number of input DMA engines & $c_{in}$ & The number of servers at the input DMA.
 Staging ring capacity & $K_{in}$ & The maximum number of requests at the input DMA (waiting and being transferred).\\
 Number of job slots & $N$ & The size of the job-slot pool (M/M/$N$/$N$).\\
 Number of tensor cores & $c_T$ & The number of servers at the tensor engine.\\
-SFU FIFO capacity & $K_S$ & The maximum number of operations at the SFU (waiting and being served).\\
-Memory bandwidth & $B$ & The bandwidth of the host link in each direction (1 GB/s = 1 MB/ms). The $c_{in}$ input engines share the host-to-card direction, and each always gets $B/c_{in}$. The output DMA uses the card-to-host direction alone (PCIe is full duplex).\\
-DMA setup time & $\tau_{DMA}$ & The fixed cost to start one transfer.\\
-Tensor-core performance & $P_{eff}$ & The effective throughput of one tensor core (GOPS).\\
-Operation setup time & $\tau_{op}$ & The fixed cost to start one tensor operation.\\
+SFU capacity & $K_S$ & The maximum number of operations at the SFU (waiting and being served).\\
+Memory bandwidth & $B$ & The bandwidth of the host link in each direction (1 GB/s = 1 MB/ms). The $c_{in}$ input DMA engines share the input port, and each always gets $B/c_{in}$. The single output DMA engine uses the whole output port.\\
 Service rates & $\mu_{in}$, $\mu_T$, $\mu_V$, $\mu_S$, $\mu_L$, $\mu_{out}$ & The rates of the DMA, compute and inter-layer stages (per ms per server).\\
 Service-time distribution & -- & Exponential at every node in the baseline.\\
 Input deadline & $\tau_d$ & The input wait after which a real-time request is stale.\\
@@ -78,7 +75,7 @@ Next-layer-group probability & $\delta_{back}$ & The probability of another laye
 \caption{Baseline values of each node}\label{tab:baseline}
 \begin{tabularx}{\textwidth}{@{}llrrrr>{\raggedright\arraybackslash}X@{}}
 \toprule
-\textbf{Node} & \textbf{Model} & \textbf{Servers $c$} & \textbf{$1/\mu$ (ms)} & \textbf{$\mu$ (/ms)} & \textbf{$K$} & \textbf{When full}\\
+\textbf{Node} & \textbf{Model} & \textbf{Servers $c$} & \textbf{$1/\mu$ (ms)} & \textbf{$\mu$ (/ms)} & \textbf{$K$} & \textbf{When the node is full}\\
 \midrule
 Input DMA & M/M/$c$/$K$ & 2 & 4.1 & 0.244 & 16 & The request is rejected; a real-time request is dropped after $\tau_d$.\\
 Slot gate (job slots) & M/M/$n$/$n$ & 10 & $H$ & -- & 10 & The request is lost (no slot).\\
@@ -105,12 +102,9 @@ Output DMA & M/M/1 & 1 & 0.3 & 3.333 & $\infty$ & --\\
 \subsection{Transition matrix \texorpdfstring{$\Delta$}{Delta}}
 
 $\delta_{ij}$ is the probability of going from node $i$ to node $j$ right after service at node $i$. The nodes are T
-(tensor engine), V (vector unit), S (SFU) and L (inter-layer stage). Each row sums to 1. One network on real
+(tensor engine), V (vector unit), S (SFU) and L (inter-layer stage). One network on real
 hardware follows a fixed order of operations; $\Delta$ and $q$ give the average frequencies of the moves over the whole
-mix of networks in the workload, so they are workload parameters, not properties of the hardware. In the baseline all
-three request classes share the same $q$, $\Delta$ and $\delta_{back}$, so the classes differ only in their data sizes
-and their work per operation. The mixed workload W7 shows how much the classes affect each other under this
-simplification.
+mix of networks in the workload, so they are workload parameters, not properties of the hardware.
 
 \begin{table}[H]
 \centering
@@ -126,12 +120,9 @@ simplification.
 \end{tabular}
 \end{table}
 
-A typical layer group starts with a tensor operation, followed by an activation on the vector unit or a softmax or
-normalisation on the SFU\@. A job whose SFU operation is approximated (because the FIFO is full) is routed by the SFU
-row, as if it had been served.
+A typical layer group starts with a tensor operation, followed by an activation on the vector unit, then go to a softmax or normalization function on the SFU.
 
-After the inter-layer stage, the job starts another layer group with probability $\delta_{back} = 0.75$ and chooses
-the first unit again by $q$; otherwise it goes to the output DMA with probability $\delta_{out} = 0.25$. On average a
+After the inter-layer stage, the job starts another layer with probability $\delta_{back} = 0.75$, otherwise it goes to the output DMA with probability $\delta_{out} = 0.25$. On average a
 job has $1/\delta_{out} = 4$ layer groups.
 
 \subsection{Deadline policy for stale real-time requests}
@@ -175,23 +166,33 @@ End of the observation window (workload W5 only; arrivals stop at 5\,000 ms) & $
 \end{tabularx}
 \end{table}
 
-\paragraph{Why these values.} The requirements are SMART: each one is specific (a number), measurable (it is one of the
-metrics of Section 4), and thorough (together they cover the speed, reliability and availability outcomes). They are
-also acceptable and realisable. Even on an idle card, with no queueing at all, the 95th-percentile latency is about
-76~ms (Table~\ref{tab:derived}), so no hardware sizing can go below it; $T_{req}$ is therefore set to 100~ms, just
-above this floor. The latency target is the same as asking for $P_{req} = P(\text{latency} > T_{req}) \le 5\%$.
+% \paragraph{Why $T_{req} = 100$~ms.} The latency of a request is a random sum. The number of layer groups is geometric
+% (mean 4, but 5.6\% of the jobs have more than 10 layer groups), and every service time is exponential. Even on an idle
+% card, with no queueing at all, the mean latency is 29.3~ms but the 95th percentile is about 76~ms
+% (Table~\ref{tab:derived}), and 9.9\% of the requests take longer than 60~ms. No number of job slots, cores or engines can bring the 95th
+% percentile below this floor. $T_{req}$ is therefore set to 100~ms, about 1.3 times the idle-card 95th percentile. The
+% baseline (8.6\% lost, 95th percentile about 101~ms) misses both targets, so the sizing question of objective 3 has a
+% real answer. The latency target is the same as asking for $P_{req} = P(\text{latency} > T_{req}) \le 5\%$.
 
-\subsection{Derived values}\label{sec:derived}
+% This tail comes mostly from the geometric number of layer groups, not from the hardware. A real network has a fixed
+% depth; the geometric distribution stands for a mix of networks of different depths. With a fixed depth of 4 layer
+% groups and the same routing within each layer group, the idle-card latency keeps its mean of 29.3~ms, but its 95th
+% percentile falls from about 76~ms to about 47~ms (Monte Carlo, 400\,000 jobs). The conclusions on the 95th percentile
+% and on $P_{req}$ therefore depend on this assumption, and the fixed depth is studied as a secondary factor
+% (Table~\ref{tab:secondary}).
 
-The traffic equations give the mean number of visits of a job to each unit. Within one layer group, with $P$ the T, V,
-S part of $\Delta$,
-\[
-  v = q\,{(I - P)}^{-1} = (1.173,\ 0.777,\ 0.401)
-\]
-for the tensor engine, the vector unit and the SFU, and the inter-layer stage is visited once. A job has 4 layer groups
-on average, so it visits each node $V_T = 4.69$, $V_V = 3.11$, $V_S = 1.60$ and $V_L = 4$ times. Table~\ref{tab:derived}
-lists the values that follow. They are the reference for the validation runs and for choosing the factor levels.
+% \subsection{Derived values}\label{sec:derived}
 
+% The traffic equations give the mean number of visits of a job to each unit. Within one layer group, with $P$ the T, V,
+% S part of $\Delta$,
+% \[
+%   v = q\,{(I - P)}^{-1} = (1.173,\ 0.777,\ 0.401)
+% \]
+% for the tensor engine, the vector unit and the SFU, and the inter-layer stage is visited once. A job has 4 layer groups
+% on average, so it visits each node $V_T = 4.69$, $V_V = 3.11$, $V_S = 1.60$ and $V_L = 4$ times. Table~\ref{tab:derived}
+% lists the values that follow. They are the reference for the validation runs and for choosing the factor levels.
+
+<<<<<<< HEAD
 \begin{table}[H]
 \centering
 \caption{Derived values at the baseline}\label{tab:derived}
@@ -209,3 +210,25 @@ Latency on an idle card & Mean 29.3~ms, 95th percentile about 76~ms & Mean: sum 
 \end{table}
 
 The tensor engine has the highest demand per job, so it is the first unit expected to saturate as the demand grows.
+=======
+% \begin{table}[H]
+% \centering
+% \caption{Derived values at the baseline}\label{tab:derived}
+% \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\textwidth}@{}}
+% \toprule
+% \textbf{Quantity} & \textbf{Value} & \textbf{How it is obtained}\\
+% \midrule
+% Visits per admitted job $V_T$, $V_V$, $V_S$, $V_L$ & 4.69, 3.11, 1.60, 4 & Traffic equations, times 4 layer groups\\
+% Demand per job $D_i = V_i/\mu_i$ (ms) & Input DMA 4.1, tensor 7.51, vector 2.49, SFU 2.89, inter-layer 12.0, output DMA 0.3 & Visits times mean service time\\
+% Arrival rate at which each unit saturates on its own (/ms) & Tensor 0.27, SFU 0.35, vector 0.40, input DMA 0.49, output DMA 3.3 & $c_i/D_i$\\
+% Minimum slot holding time & 25.2~ms, so the slot pool alone would saturate at $N/25.2 = 0.40$~/ms & Sum of the demands after admission\\
+% Latency on an idle card & Mean 29.3~ms, median 22.6~ms, 95th percentile 76~ms, 99th percentile 113~ms & Monte Carlo of the path without queueing\\
+% Baseline W1 (prediction) & About 8.6\% lost (almost all no slot), $X \approx 182$ requests/s, $\rho_{in} = 0.41$, $\rho_T \approx 0.69$, $\rho_V \approx 0.46$, $\rho_S \approx 0.51$, $P_{skip} \approx 3\%$, about 6.1 of the 10 slots busy, $W_{sys} \approx 39$~ms, $W_{sys}^{95} \approx 101$~ms & Closed-network model and a pilot simulation (Section 7.1)\\
+% \bottomrule
+% \end{tabularx}
+% \end{table}
+
+% The tensor engine has the highest demand, but requests are lost first at the slot pool. Congestion at the tensor
+% engine makes each job hold its slot longer, so the slot gate answers BUSY long before the tensor engine itself
+% saturates.
+>>>>>>> ae713df (modify sec 2,3,4,5)

@@ -12,7 +12,7 @@
   \item An \textbf{output DMA} that copies the result back to host memory.
 \end{itemize}
 
-\subsubsection{How the system works:} The input DMA copies the request's input to the card. The job then takes a free job slot and keeps it until its result has left the card. The network runs layer group by layer group, where a layer group is a fused block of layers. In each layer group, the job visits the tensor engine, the vector unit, and the SFU in an order and for several times set by the routing (on average 1.17, 0.78, and 0.40 visits per layer group, so the SFU is not used in every layer group), and then the inter-layer engine prepares the next layer group. After the last layer group, the output DMA writes the result back, and the job slot is freed.
+\subsubsection{How the system works:} The input DMA copies the request's input to the card. The job then takes a free job slot and keeps it until its result has left the card. The network runs layer group by layer group, where a layer group is a fused block of layers. In each layer group the job visits the tensor engine, the vector unit and the SFU in an order and a number of times set by the routing matrix, and then the inter-layer engine prepares the next layer group. After the last layer group, the output DMA writes the result back and the job slot is freed.
 
 \subsubsection{The study has five objectives:} 
 \begin{enumerate}
@@ -53,16 +53,16 @@ Figure~\ref{fig:arch} shows the system as an open queueing network.
 \toprule
 \textbf{\#} & \textbf{Component} & \textbf{Queueing model} & \textbf{What it represents} \\
 \midrule
-0 & Request source & Poisson process with rate $\lambda$ & Inference requests from many applications, arriving one at a time. \\
-1 & Input DMA & \textbf{M/M/$c$/$K$} with $c_{in}=2$ and $K_{in}=16$, with a deadline drop & Two DMA engines share one FCFS staging ring of at most $K_{in}$ requests. A new request that finds the ring full is rejected. A real-time request (fraction $p_{rt}$) that is still waiting after $\tau_d = 10$~ms is dropped as stale. \\
-2 & Slot gate and job-slot pool & \textbf{M/M/$n$/$n$} (Erlang loss) with $N=10$ & When its input transfer ends, the job gets a free job slot and keeps it until its output DMA ends. If no job slot is free, the job is lost (no slot). \\
-3 & Tensor engine & \textbf{M/M/$c$} with $c_T=2$ & Two tensor cores serve GEMM and convolution operations from one FCFS queue with unlimited space, because each waiting operation lives in its job's slot. \\
-4 & Vector unit & \textbf{M/M/1} & One unit serves element-wise, pooling and activation operations from an unlimited queue. \\
-5 & SFU & \textbf{M/M/1/K} with $K_S=4$ & One special-function unit has a 4-entry FIFO\@. If the FIFO is full, the operation is computed at once by an approximate lookup-table path (approximate op), and the job goes on as if it had been served. \\
-6 & Inter-layer stage & \textbf{M/M/$\infty$} & Each job slot's own engine re-quantises the output of the layer group and prefetches the next weights. Every job already has its own engine, so this stage never waits. The number of jobs here is limited only by the slot gate. \\
-7 & Output DMA & \textbf{M/M/1} & One engine writes the result back to host memory, and then the job slot is freed. \\
-8 & Routing & Entry split $q$ and transition matrix $\Delta=[\delta_{ij}]$ & At the start of each layer group, the job goes to the unit chosen by $q$. After each operation it goes to another unit or to the inter-layer stage. After the inter-layer stage it starts another layer group ($\delta_{back}$) or finishes ($\delta_{out}$). The probabilities are the average frequencies of these moves over the mix of networks, not random choices of the hardware. \\
-9 & Done sink and loss sink & -- & These sinks collect the completed requests and the lost requests for the statistics. \\
+1 & Request source & Poisson process with rate $\lambda$ & Inference requests from many applications, arriving one at a time. \\
+2 & Input DMA & \textbf{M/M/$c$/$K$} with $c_{in}=2$ and $K_{in}=16$, with a deadline drop & Two DMA engines share one FCFS staging ring of at most $K_{in}$ requests. A new request that finds the ring full is rejected. A real-time request (fraction $p_{rt}$) that is still waiting after $\tau_d = 10$~ms is dropped as stale. \\
+3 & Slot gate and job-slot pool & \textbf{M/M/$n$/$n$} (Erlang loss) with $N=10$ & When its input transfer ends, the job gets a free job slot and keeps it until its output DMA ends. If no job slot is free, the job is lost (no slot). \\
+4 & Tensor engine & \textbf{M/M/$c$} with $c_T=2$ & Two tensor cores serve GEMM and convolution operations from one FCFS queue with unlimited space, because each waiting operation lives in its job's slot. \\
+5 & Vector unit & \textbf{M/M/1} & One unit serves element-wise, pooling and activation operations from an unlimited queue. \\
+6 & SFU & \textbf{M/M/1/K} with $K_S=4$ & One special-function unit has a 4-entry FIFO\@. If the FIFO is full, the operation is computed at once by an approximate lookup-table path (approximate op), and the job goes on as if it had been served. \\
+7 & Inter-layer stage & \textbf{M/M/$\infty$} & Each job slot's own engine re-quantises the output of the layer group and prefetches the next weights. Every job already has its own engine, so this stage never waits. The number of jobs here is limited only by the slot gate. \\
+8 & Output DMA & \textbf{M/M/1} & One engine writes the result back to host memory, and then the job slot is freed. \\
+9 & Routing & Entry split $q$ and transition matrix $\Delta=[\delta_{ij}]$ & At the start of each layer group, the job goes to the unit chosen by $q$. After each operation it goes to another unit or to the inter-layer stage. After the inter-layer stage it starts another layer group ($\delta_{back}$) or finishes ($\delta_{out}$). The probabilities are the average frequencies of these moves over the mix of networks, not random choices of the hardware. \\
+10 & Done sink and loss sink & -- & These sinks collect the completed requests and the lost requests for the statistics. \\
 \bottomrule
 \end{tabularx}
 \end{table}
