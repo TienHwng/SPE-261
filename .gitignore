@@ -1,12 +1,17 @@
-# latex junks
-*.toc
-*.aux
-*.log
-*.out
-*.lot
-*.lof 
-*.json
-*.fls
-*.fdb_latexmk
-*.pdf
-*.gz
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporary files
+temp/
