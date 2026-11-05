@@ -73,7 +73,7 @@
 % -----------------------------------------------------------------------------
 \RequirePackage[
   a4paper,
-  left=2.5cm, right=2.5cm,
+  left=2cm, right=2cm,                     % the report's tables are sized for 17 cm
   top=3.5cm, bottom=2.5cm,                 % distance from paper edge to body
   headheight=28pt,                         % room for the logo in the header
   marginparwidth=2cm, marginparsep=2.5mm,  % width of draft-mode margin notes
@@ -275,6 +275,7 @@
 % -----------------------------------------------------------------------------
 \newcommand*{\university}[1]{\def\rpt@university{#1}}
 \newcommand*{\school}[1]{\def\rpt@school{#1}}
+\newcommand*{\faculty}[1]{\def\rpt@faculty{#1}}       % hidden when left empty
 \newcommand*{\headertext}[1]{\def\rpt@headertext{#1}}
 \newcommand*{\course}[1]{\def\rpt@course{#1}}
 \newcommand*{\semester}[1]{\def\rpt@semester{#1}}
@@ -287,7 +288,7 @@
 \newcommand*{\classcode}[1]{\def\rpt@classcode{#1}}    % e.g. L01
 \newcommand*{\group}[1]{\def\rpt@group{#1}}            % e.g. 5
 
-\university{}\school{}\headertext{}\course{}\semester{}
+\university{}\school{}\faculty{}\headertext{}\course{}\semester{}
 \instructor{}\city{}\logo{}\coverbackground{}
 \reporttype{}\classcode{}\group{}
 
@@ -494,7 +495,8 @@
   \fi
   \begin{titlepage}
     \centering
-    {\large\bfseries \rpt@university\par \rpt@school\par}
+    {\large\bfseries \rpt@university\par \rpt@school\par
+      \ifx\rpt@faculty\@empty\else \rpt@faculty\par\fi}
     \vspace{1.5\baselineskip}
     \ifx\rpt@logo\@empty\else
       \includegraphics[width=6cm]{\rpt@logo}\par
