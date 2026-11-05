@@ -57,7 +57,7 @@ capacity $K$ includes the requests being served.
 
 The DMA and tensor service times follow from the hardware parameters:
 \begin{itemize}
-  \item Input DMA: $1/\mu_{in} = \tau_{DMA} + c_{in} D_{in}/B = 0.1 + 2 \cdot 2/1 = 4.1$~ms, because each of the
+  \item Input DMA\@: $1/\mu_{in} = \tau_{DMA} + c_{in} D_{in}/B = 0.1 + 2 \cdot 2/1 = 4.1$~ms, because each of the
         $c_{in}$ engines always gets a bandwidth of $B/c_{in}$. The bandwidth is split statically: each engine is bound
         to its own share of the link (for example its own DMA channel with a fixed bandwidth quota) and cannot borrow
         the share of an idle engine. The transfer time then does not depend on how many engines are busy, which an
@@ -66,8 +66,8 @@ The DMA and tensor service times follow from the hardware parameters:
         longer transfer for a shorter wait. With dynamic sharing, a lone transfer would use the whole link and the
         input DMA would be a processor-sharing queue instead.
   \item Tensor operation: $1/\mu_T = \tau_{op} + w_T/P_{eff} = 0.2 + 0.14\text{ GOP}/100\text{ GOPS} = 0.2 + 1.4 = 1.6$~ms.
-        With 4.69 tensor visits (Section~\ref{sec:derived}), a job needs about 0.66~GOP.
-  \item Output DMA: $1/\mu_{out} = \tau_{DMA} + D_{out}/B = 0.1 + 0.2/1 = 0.3$~ms.
+        With 4.69 tensor visits (Section~\ref{sec:derived}), a job needs about 0.66~GOP\@.
+  \item Output DMA\@: $1/\mu_{out} = \tau_{DMA} + D_{out}/B = 0.1 + 0.2/1 = 0.3$~ms.
 \end{itemize}
 The service times of the vector unit, the SFU and the inter-layer stage are set directly.
 
@@ -95,10 +95,10 @@ its job slot. $H$ is not a parameter: it is at least 25.2~ms (Section~\ref{sec:d
 are busy.
 
 The hardware constants are $B = 1$~GB/s, $\tau_{DMA} = 0.1$~ms, $P_{eff} = 100$~GOPS per tensor core and
-$\tau_{op} = 0.2$~ms. The baseline request class C1 has $D_{in} = 2$~MB, $D_{out} = 0.2$~MB and $w_T = 0.14$~GOP.
+$\tau_{op} = 0.2$~ms. The baseline request class C1 has $D_{in} = 2$~MB, $D_{out} = 0.2$~MB and $w_T = 0.14$~GOP\@.
 
 The baseline arrival rate is $\lambda = 0.2$ requests/ms (200 requests/s). The entry split is
-$q = (0.80,\ 0.15,\ 0.05)$ for the tensor engine, the vector unit and the SFU.
+$q = (0.80,\ 0.15,\ 0.05)$ for the tensor engine, the vector unit and the SFU\@.
 
 \subsection{Transition matrix \texorpdfstring{$\Delta$}{Delta}}
 
@@ -125,7 +125,7 @@ simplification.
 \end{table}
 
 A typical layer group starts with a tensor operation, followed by an activation on the vector unit or a softmax or
-normalisation on the SFU. A job whose SFU operation is approximated (because the FIFO is full) is routed by the SFU
+normalisation on the SFU\@. A job whose SFU operation is approximated (because the FIFO is full) is routed by the SFU
 row, as if it had been served.
 
 After the inter-layer stage, the job starts another layer group with probability $\delta_{back} = 0.75$ and chooses
@@ -167,7 +167,7 @@ Table~\ref{tab:deadline}, which is a system parameter because it causes the stal
 \midrule
 Maximum acceptable wait at a compute unit & $W^{*}$ & 5 ms\\
 End-to-end latency requirement, on the 95th percentile ($W_{sys}^{95} \le T_{req}$) & $T_{req}$ & 100 ms\\
-Maximum lost fraction ($P_{loss} \le P_{loss}^{max}$) & $P_{loss}^{max}$ & 5\%\\
+Maximum lost fraction ($P_{loss} \le P_{loss}^{\max}$) & $P_{loss}^{\max}$ & 5\%\\
 End of the observation window (workload W5 only; arrivals stop at 5\,000 ms) & $T_{end}$ & 5\,100 ms\\
 \bottomrule
 \end{tabularx}
@@ -193,7 +193,7 @@ and on $P_{req}$ therefore depend on this assumption, and the fixed depth is stu
 The traffic equations give the mean number of visits of a job to each unit. Within one layer group, with $P$ the T, V,
 S part of $\Delta$,
 \[
-  v = q\,(I - P)^{-1} = (1.173,\ 0.777,\ 0.401)
+  v = q\,{(I - P)}^{-1} = (1.173,\ 0.777,\ 0.401)
 \]
 for the tensor engine, the vector unit and the SFU, and the inter-layer stage is visited once. A job has 4 layer groups
 on average, so it visits each node $V_T = 4.69$, $V_V = 3.11$, $V_S = 1.60$ and $V_L = 4$ times. Table~\ref{tab:derived}

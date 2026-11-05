@@ -57,7 +57,7 @@ Memory bandwidth & $B$ (GB/s) & 0.5, \textbf{1}, 2 &
 \textbf{Factor} & \textbf{Symbol} & \textbf{Levels} & \textbf{Why it matters}\\
 \midrule
 SFU FIFO capacity & $K_S$ & 2, \textbf{4}, $\infty$ &
-  It sets the trade-off between approximate operations and waiting at the SFU. About 15\%, 3\% and 0\% of the SFU
+  It sets the trade-off between approximate operations and waiting at the SFU\@. About 15\%, 3\% and 0\% of the SFU
   operations are approximated, which degrades about 18\%, 4\% and 0\% of the results. An approximation shortens the
   slot holding time, so fewer requests are lost with a small FIFO (7.8\%, 8.6\% and 9.1\%).\\
 Deadline policy & $(\tau_d,\ p_{rt})$ & Off, \textbf{(10 ms, 0.5)}, (5 ms, 1.0) &

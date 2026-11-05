@@ -4,7 +4,7 @@ Running a trained neural network on new data to obtain an answer is called infer
 
 This project studies the performance of such a multi-tenant edge AI inference accelerator: a neural processing unit (NPU) on a PCIe card, shared by several applications on one host computer. We describe it with a stochastic queueing-network abstraction. The model does not reproduce the exact sequence of operations of each network. Instead, it describes the statistical behaviour of the whole workload as the requests compete for the shared resources of the card:
 \begin{itemize}
-  \item \textbf{Input DMA:} engines that copy each request's input data (a tensor, such as the pixels of an image) from the host's memory to the card without using the CPU. DMA stands for Direct Memory Access.
+  \item \textbf{Input DMA:} engines that copy each request's input data (a tensor, such as the pixels of an image) from the host's memory to the card without using the CPU\@. DMA stands for Direct Memory Access.
   \item \textbf{Job slots:} reserved pieces of the card's fast memory. A request needs one for its whole stay on the card.
   \item \textbf{Tensor cores:} they do the heavy matrix multiplications and convolutions.
   \item \textbf{Vector unit:} it does element-by-element operations, pooling and activation functions.
@@ -17,7 +17,7 @@ The accelerator is modelled as an open queueing network with feedback. Requests 
 
 In the baseline, the service time of every station is exponentially distributed, so that each station is a classical queueing model with known exact results. The choice is pessimistic, because real operations vary less than an exponential time: with deterministic service the baseline is predicted to lose about 5.8\% of the requests instead of 8.6\%. The service-time distribution is therefore one of the factors of the study (Section~6). The six single-queue models required by the assignment all appear as resources of the accelerator:
 \begin{itemize}
-  \item \textbf{M/M/1}, one server with an unlimited waiting line: the vector unit and the output DMA;
+  \item \textbf{M/M/1}, one server with an unlimited waiting line: the vector unit and the output DMA\@;
   \item \textbf{M/M/1/$K$}, one server with a limited waiting line: the SFU, whose waiting line has 4 places;
   \item \textbf{M/M/$c$}, several servers sharing one unlimited waiting line: the tensor engine with 2 tensor cores;
   \item \textbf{M/M/$c$/$K$}, several servers sharing a limited waiting line: the input DMA with 2 engines and room for 16 requests;
