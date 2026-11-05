@@ -37,7 +37,7 @@ Idle-hold fraction & $f_{idle}$ & The share of the slot holding time during whic
 \toprule
 \textbf{Metric} & \textbf{Symbol} & \textbf{Definition} \\
 \midrule
-System throughput & $X$ & The number of requests completed per second; the data throughput is $X\,(D_{in}+D_{out})$ in MB/s. \\
+System throughput & $X$ & The number of requests completed per second. \\
 Lost fraction & $P_{loss}$ & $(\text{rejected} + \text{dropped} + \text{no slot}) / \text{arrived}$. \\
 End-to-end latency & $W_{sys}$, $W_{sys}^{95}$ & The mean and the 95th percentile of the time from arrival to done, over completed requests only. \\
 Total queueing time & $W_{q,sys}$ & The sum of all queue waits of one job. \\
@@ -51,5 +51,9 @@ Jobs in the accelerator & $L_{sys}$ & The time-average number of requests inside
 \end{table}
 
 % In the mixed-class workload (W7), every system-wide metric is also reported for each request class, to show how one kind of network affects the others.
+
+When a service is done correctly, the metrics measure \textbf{speed}: the waiting times and the latency, the throughputs, and the utilisations. When it is done incorrectly, they measure \textbf{reliability}: $P_{late,i}$, $P_{skip}$, $f_{idle}$, $P_{req}$ and $P_{degr}$. When it is not done, they measure \textbf{availability}: $P_{rej}$, $P_{drop}$, $P_{block}$, $P_{loss}$ and $P_{unf}$.
+
+The throughputs are higher-is-better (HB), the utilisations are nominal-is-best (NB), and all other metrics are lower-is-better (LB). Every outcome has at least one metric. The mean numbers $L_{q,i}$, $L_i$ and $L_{sys}$ follow from the waiting times by Little's law, so they are used only to check the simulation (Section 7.2).
 
 The main metrics for decisions are $P_{loss}$, $W_{sys}^{95}$, $X$, and the utilisation of the bottleneck resource.
