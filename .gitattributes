@@ -1,0 +1,8 @@
+# Store and check out text files with LF on every OS
+# (Makefile recipes and shell commands break with CRLF on some setups)
+* text=auto eol=lf
+
+*.pdf  binary
+*.png  binary
+*.jpg  binary
+*.zip  binary
