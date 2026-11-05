@@ -13,7 +13,11 @@ whole-system models are used:
 \begin{itemize}
   \item \textbf{Jackson network plus Erlang-B (open model).} Each unit is an independent M/M/$c$, M/M/1, M/M/1/$K$ or
         M/M/$\infty$ queue, and the slot pool is an Erlang loss system with the mean holding time $H$. $H$ and the
-        admitted rate depend on each other, so they are solved together.
+        admitted rate depend on each other, so they are solved together. The holding time is a sum of many stages, so
+        it is not exponential. With Poisson arrivals the Erlang-B loss probability depends on the holding time only
+        through its mean (insensitivity), so the M/M/$n$/$n$ formula still applies as long as $H$ does not depend on
+        the number of busy slots. In the full model it does, because more busy slots mean longer queues at the units;
+        the closed-network model below captures this.
   \item \textbf{Closed-network model (flow-equivalent server).} A job can queue at a unit only while it holds a slot,
         so the jobs inside the card form a closed network of at most $N$ jobs. Mean value
         analysis~\cite{reiser1980} gives its throughput $X(n)$ when $n$ slots are busy. The slot pool then becomes a
@@ -29,7 +33,8 @@ simulation is reliable.
 
 \textbf{Discrete-event simulation (DES)} on the \texttt{bkitevsim} framework handles what the formulas cannot handle:
 stale drops, finite FIFOs inside a network with feedback, a job slot held across several layer groups, periodic and
-bursty arrivals, deterministic service, and the percentile and requirement-miss metrics. Only the \texttt{bkitevsim}
+bursty arrivals, deterministic service, a fixed network depth, a mix of request classes with different service
+times, and the percentile and requirement-miss metrics. Only the \texttt{bkitevsim}
 dispatcher moves simulated time; wall-clock time is never used to model service.
 
 Table~\ref{tab:techniques} compares the three techniques by Jain's criteria~\cite{jain1991}.
@@ -60,7 +65,7 @@ Verification and validation are kept separate.
 \paragraph{Verification} asks whether the model is built right. It uses the following checks:
 \begin{itemize}
   \item Event traces for single jobs;
-  \item A \textbf{minimum-latency check}: one job alone, with deterministic service and with routing fixed to
+  \item \textbf{Minimum-latency check}: one job alone, with deterministic service and with routing fixed to
         T $\to$ V $\to$ L for one layer group, must take exactly $4.1 + 1.6 + 0.8 + 3.0 + 0.3 = 9.8$~ms;
   \item Little's law, flow conservation and the resource limits, which are checked in every run;
   \item \textbf{Monotone time}: the timestamps of the processed events never decrease. A small monitor in our model code
@@ -74,9 +79,9 @@ Verification and validation are kept separate.
 
 \paragraph{Validation} asks whether it is the right model. The simulation output is compared with analytical results:
 \begin{itemize}
-  \item Each node is run \textbf{alone} with Poisson input and compared with its exact formula: M/M/1, M/M/1/$K$,
+  \item Each node is run alone with Poisson input and compared with its exact formula: M/M/1, M/M/1/$K$,
         M/M/$c$, M/M/$c$/$K$, M/M/$\infty$ and Erlang-B.
-  \item The \textbf{whole accelerator} is run in its validation configuration: $K_{in} = K_S = \infty$ and the deadline
+  \item The whole accelerator is run in its validation configuration: $K_{in} = K_S = \infty$ and the deadline
         switched off. In this configuration it has an exact product-form solution. The jobs reach the slot gate as a
         Poisson stream (Burke's theorem~\cite{burke1956}). The network inside the card is a Jackson network whose
         arrival rate depends on the number of jobs inside, and is zero when all $N$ slots are

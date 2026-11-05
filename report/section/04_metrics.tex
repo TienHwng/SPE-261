@@ -1,6 +1,6 @@
 \section{Performance metrics}
 
-Each metric is tied to an outcome in Table~\ref{tab:outcomes}. The metrics are measured \textbf{per node} and \textbf{system-wide}. All times are in milliseconds (ms).
+Each metric is tied to an outcome in Table~\ref{tab:outcomes}. The metrics are measured per node and system-wide. All times are in milliseconds (ms), and all rates are per ms, except the system throughput $X$, which is reported in requests per second.
 
 \subsection{Per-node metrics}
 
@@ -49,5 +49,7 @@ Jobs in the accelerator & $L_{sys}$ & The time-average number of requests inside
 \bottomrule
 \end{tabularx}
 \end{table}
+
+In the mixed-class workload (W7), every system-wide metric is also reported for each request class, to show how one kind of network affects the others.
 
 The main metrics for decisions are $P_{loss}$, $W_{sys}^{95}$, $X$, and the utilisation of the bottleneck resource.

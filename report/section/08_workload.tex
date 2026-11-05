@@ -32,7 +32,7 @@ W1 & Baseline steady state & Poisson, $\lambda = 0.2$~/ms, class C1 &
 W2 & Memory-intensive & Poisson, $\lambda = 0.1$~/ms, class C2 &
   It is the memory-bound case: the input DMA runs at $\rho \approx 0.80$ while the compute units are lightly loaded.
   One C2 transfer (16.1~ms) takes longer than $\tau_d$, so the deadline dominates. About 15\% of the requests are
-  dropped as stale, the staging ring never fills, and $W_{sys} \approx 46$~ms. With the deadline off the ring
+  dropped as stale, the staging ring almost never fills, and $W_{sys} \approx 46$~ms. With the deadline off the ring
   overflows instead ($P_{rej} \approx 0.6\%$, $W_{sys} \approx 65$~ms).\\
 W3 & Compute-intensive & Poisson, $\lambda = 0.08$~/ms, class C3 &
   It is the compute-bound case: the tensor engine runs at $\rho \approx 0.79$ ($P_{block} \approx 5\%$,
@@ -47,13 +47,19 @@ W6 & Validation workloads & Poisson into each node alone; the whole accelerator 
   deadline switched off, and $N = \infty$ or $N = 10$ &
   It gives an exact comparison with the M/M/1, M/M/1/$K$, M/M/$c$, M/M/$c$/$K$, M/M/$\infty$, Erlang-B, Jackson and
   closed-network results.\\
+W7 & Mixed tenants & Poisson, $\lambda = 0.15$~/ms, class mix C1 60\%, C2 30\%, C3 10\% &
+  It is the multi-tenant case: several kinds of networks share the card at the same time. The offered loads are
+  $\rho_{in} \approx 0.58$ and $\rho_T \approx 0.59$, and the slot pool is offered at least 3.8 Erlangs. It shows
+  how the long C2 transfers delay the other classes at the shared input DMA, and how the long C3 operations delay
+  them at the tensor engine. Each node then serves a mixture of service times, so this workload is evaluated by
+  simulation only, and its metrics are reported per class.\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \paragraph{Run length.} The run lengths below are initial values, which will be tuned in step 8:
 \begin{itemize}
-  \item The steady-state workloads (W1--W4 and W6) run for 120\,000 simulated ms per replication, which is about
+  \item The steady-state workloads (W1--W4, W6 and W7) run for 120\,000 simulated ms per replication, which is about
         24\,000 requests in W1. The first 20\,000~ms are discarded as warm-up.
   \item The transient workload (W5) runs from 0 to 5\,100~ms, starting with an empty accelerator.
   \item Each replication uses an independent random seed. The starting point is 20 replications with 95\% confidence

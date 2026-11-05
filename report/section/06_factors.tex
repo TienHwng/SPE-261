@@ -2,13 +2,14 @@
 
 Factors are the parameters that we change on purpose. Each one is a design decision (engines, cores, job slots,
 bandwidth, FIFO size and the deadline policy), a workload condition that the designer cannot control (the demand and
-the network depth), or a modelling assumption (the service-time distribution). All other parameters stay at their
-baseline values.
+the network depth), or a modelling assumption (the service-time distribution and the depth distribution). All other
+parameters stay at their baseline values.
 
 \textbf{Primary factors} are the demand and the four hardware resources: the job slots, the tensor cores, the DMA engines
 and the bandwidth they share. Objectives 2 and 3 depend on them together, so they are combined in a factorial design
-that measures their effects and their interactions. \textbf{Secondary factors} are varied
-one at a time around the baseline, for the sensitivity analysis of objective 4.
+that measures their effects and their interactions.
+
+\textbf{Secondary factors} are varied one at a time around the baseline, for the sensitivity analysis of objective 4.
 
 In the tables below, the bold level of each factor is its baseline level. The last column gives a planning prediction
 for each level, with the other factors at their baseline values. The predictions come from the closed-network model and
@@ -69,6 +70,11 @@ Service-time distribution & -- & \textbf{Exponential}, deterministic &
   deterministic on real hardware. With deterministic service about 5.8\% are lost instead of 8.6\%, and the
   95th-percentile latency falls from about 101 to 89~ms. The spread that remains comes from the random number of
   layer groups.\\
+Depth distribution & -- & \textbf{Geometric} (mean 4), fixed at 4 layer groups &
+  It shows how much the tail latency depends on the random network depth, because one real network has a fixed
+  depth. On an idle card the mean stays at 29.3~ms, but the 95th percentile falls from about 76 to 47~ms
+  (Section~\ref{sec:requirements}). The effect under load is measured in Phase 2. This level needs a layer-group
+  counter in each job, so it is evaluated by simulation only.\\
 \bottomrule
 \end{tabularx}
 \end{table}

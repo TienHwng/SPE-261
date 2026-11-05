@@ -7,12 +7,12 @@
 \begin{itemize}
   \item An \textbf{input DMA} with 2 engines that copy each request's input tensor from host memory into a 16-entry staging ring on the card;
   \item A \textbf{job-slot pool} of 10 job slots, where a job slot is a private SRAM partition plus a job descriptor, and a job needs one job slot to run;
-  \item An \textbf{NPU compute cluster} with a \textbf{tensor engine} (2 tensor cores for matrix multiplication and convolution), a \textbf{vector unit} (element-wise operations, pooling and activations) and a \textbf{special-function unit (SFU)} (softmax, normalisation and GELU) with a 4-entry FIFO;
+  \item An \textbf{NPU compute cluster} with a tensor engine (2 tensor cores for matrix multiplication and convolution), a vector unit (element-wise operations, pooling and activations) and a special-function unit (SFU) (softmax, normalisation and GELU) with a 4-entry FIFO;
   \item An \textbf{inter-layer engine} in every job slot, which prepares the next layer group;
   \item An \textbf{output DMA} that copies the result back to host memory.
 \end{itemize}
 
-\paragraph{How the system works:} The input DMA copies the request's input to the card. The job then takes a free job slot and keeps it until its result has left the card. The network runs layer group by layer group, where a layer group is a fused block of layers. In each layer group the job visits the tensor engine, the vector unit and the SFU, and then the inter-layer engine prepares the next layer group. After the last layer group, the output DMA writes the result back and the job slot is freed.
+\paragraph{How the system works:} The input DMA copies the request's input to the card. The job then takes a free job slot and keeps it until its result has left the card. The network runs layer group by layer group, where a layer group is a fused block of layers. In each layer group the job visits the tensor engine, the vector unit and the SFU in an order and a number of times set by the routing (on average 1.17, 0.78 and 0.40 visits per layer group, so the SFU is not used in every layer group), and then the inter-layer engine prepares the next layer group. After the last layer group, the output DMA writes the result back and the job slot is freed.
 
 \paragraph{The study has five objectives:} 
 \begin{enumerate}
@@ -25,7 +25,7 @@
         5\% and the 95th-percentile latency below $T_{req} = 100$~ms (Section 5.6).
   \item \textbf{Analyse the sensitivity:} predict the effect of the demand, the workload type, the network depth, the
         memory bandwidth, the FIFO size and the DMA parallelism, and check how much the conclusions depend on the
-        modelling assumptions, in particular the exponential service time.
+        modelling assumptions, in particular the exponential service time and the random network depth.
   \item \textbf{Validate the model:} reproduce the closed-form results of the six required single-queue models
         (M/M/1, M/M/1/$K$, M/M/$c$, M/M/$c$/$K$, M/M/$\infty$ and M/M/$n$/$n$) and the exact product-form results of
         the whole accelerator in its validation configuration (Section 7.2), then measure how far the approximations
@@ -54,11 +54,11 @@ Figure~\ref{fig:arch} shows the system as an open queueing network.
 \textbf{\#} & \textbf{Component} & \textbf{Queueing model} & \textbf{What it represents} \\
 \midrule
 0 & Request source & Poisson process with rate $\lambda$ & Inference requests from many applications, arriving one at a time. \\
-1 & Input DMA & \textbf{M/M/$c$/$K$} with $c_{in}=2$ and $K_{in}=16$, with a deadline drop & Two DMA engines share one FCFS staging ring of at most $K_{in}$ requests. A new request that finds the ring full is \textbf{rejected}. A real-time request (fraction $p_{rt}$) that is still waiting after $\tau_d = 10$~ms is \textbf{dropped} as stale. \\
-2 & Slot gate and job-slot pool & \textbf{M/M/$n$/$n$} (Erlang loss) with $N=10$ & When its input transfer ends, the job gets a free job slot and keeps it until its output DMA ends. If no job slot is free, the job is lost (\textbf{no slot}). \\
+1 & Input DMA & \textbf{M/M/$c$/$K$} with $c_{in}=2$ and $K_{in}=16$, with a deadline drop & Two DMA engines share one FCFS staging ring of at most $K_{in}$ requests. A new request that finds the ring full is rejected. A real-time request (fraction $p_{rt}$) that is still waiting after $\tau_d = 10$~ms is dropped as stale. \\
+2 & Slot gate and job-slot pool & \textbf{M/M/$n$/$n$} (Erlang loss) with $N=10$ & When its input transfer ends, the job gets a free job slot and keeps it until its output DMA ends. If no job slot is free, the job is lost (no slot). \\
 3 & Tensor engine & \textbf{M/M/$c$} with $c_T=2$ & Two tensor cores serve GEMM and convolution operations from one FCFS queue with unlimited space, because each waiting operation lives in its job's slot. \\
 4 & Vector unit & \textbf{M/M/1} & One unit serves element-wise, pooling and activation operations from an unlimited queue. \\
-5 & SFU & \textbf{M/M/1/K} with $K_S=4$ & One special-function unit has a 4-entry FIFO. If the FIFO is full, the operation is computed at once by an approximate lookup-table path (\textbf{approximate op}), and the job goes on as if it had been served. \\
+5 & SFU & \textbf{M/M/1/K} with $K_S=4$ & One special-function unit has a 4-entry FIFO. If the FIFO is full, the operation is computed at once by an approximate lookup-table path (approximate op), and the job goes on as if it had been served. \\
 6 & Inter-layer stage & \textbf{M/M/$\infty$} & Each job slot's own engine re-quantises the output of the layer group and prefetches the next weights. Every job already has its own engine, so this stage never waits. The number of jobs here is limited only by the slot gate. \\
 7 & Output DMA & \textbf{M/M/1} & One engine writes the result back to host memory, and then the job slot is freed. \\
 8 & Routing & Entry split $q$ and transition matrix $\Delta=[\delta_{ij}]$ & At the start of each layer group, the job goes to the unit chosen by $q$. After each operation it goes to another unit or to the inter-layer stage. After the inter-layer stage it starts another layer group ($\delta_{back}$) or finishes ($\delta_{out}$). The probabilities are the average frequencies of these moves over the mix of networks, not random choices of the hardware. \\
@@ -67,15 +67,15 @@ Figure~\ref{fig:arch} shows the system as an open queueing network.
 \end{tabularx}
 \end{table}
 
-Together these nodes form an \textbf{open queueing network with feedback}: jobs revisit the units within a layer group and come back for every layer group. All six single-queue models required by the assignment appear as real parts of the accelerator.
+Together these nodes form an open queueing network with feedback: jobs revisit the units within a layer group and come back for every layer group. All six single-queue models required by the assignment appear as real parts of the accelerator.
 
 \paragraph{Job flow.} A request goes through the input DMA and the slot gate to the first unit, which is chosen by $q=(q_T,q_V,q_S)$. It then moves between the units according to $\Delta$ and reaches the inter-layer stage. From there it either starts the next layer group (with probability $\delta_{back}$) or goes to the output DMA and is done.
 
 \paragraph{Lost requests.} A request is lost in three cases:
 \begin{itemize}
-  \item The staging ring is full when the request arrives (\textit{rejected});
-  \item It is a real-time request that waited longer than $\tau_d$ for the input DMA, so its result would come too late (\textit{dropped as stale});
-  \item No job slot is free when its input transfer ends (\textit{no slot}). The card answers BUSY at once, so the host can send the request to another accelerator or to the CPU.
+  \item \textbf{Rejected:} the staging ring is full when the request arrives;
+  \item \textbf{Dropped as stale:} it is a real-time request that waited longer than $\tau_d$ for the input DMA, so its result would come too late;
+  \item \textbf{No slot:} no job slot is free when its input transfer ends. The card answers BUSY at once, so the host can send the request to another accelerator or to the CPU.
 \end{itemize}
 
 \subsection{System scope}
@@ -107,5 +107,29 @@ Output and loss & The output DMA, the release of the job slot, and the counting 
   \item Clock-cycle timing, caches and memory-bus arbitration;
   \item Power and thermal effects;
   \item The latency of the host OS, of PCIe and of the network;
-  \item Blocking backpressure between units.
+  \item Blocking backpressure between units;
+  \item Hardware faults and lost messages between units.
 \end{itemize}
+
+\paragraph{Modelling assumptions.} Table~\ref{tab:assumptions} lists the simplifications of the model, why each one is made, and how the study checks its effect.
+
+\begin{table}[H]
+\centering
+\caption{Modelling assumptions}\label{tab:assumptions}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.27\textwidth}@{}}
+\toprule
+\textbf{Assumption} & \textbf{Reason} & \textbf{How its effect is checked} \\
+\midrule
+Poisson arrivals in the baseline & Many independent applications send requests, and their superposition is close to Poisson. & Periodic (W4) and bursty (W5) workloads. \\
+Exponential, independent service times & Each station becomes a classical queue with exact results, which are needed for validation. & Deterministic service as a secondary factor. \\
+FCFS at every station & It is the simplest fair order, and it is the order assumed by the exact formulas. & Not varied. \\
+Markovian routing ($q$, $\Delta$), shared by all request classes & It describes the average operation mix of the workload and keeps the network solvable. Classes differ only in their data sizes and work. & Mixed-class workload (W7) and the minimum-latency check with fixed routing. \\
+Geometric number of layer groups & It follows from Markovian routing ($\delta_{back}$); it stands for a mix of networks of different depths. & Fixed depth as a secondary factor. \\
+Static bandwidth split at the input DMA & Each engine has its own share $B/c_{in}$ of the link, so the transfer time does not depend on how many engines are busy, as an M/M/$c$/$K$ queue requires. & $c_{in}$ and $B$ as primary factors. \\
+Slot grant and SFU bypass take no time & Both are short control actions compared with the service times. & Not varied. \\
+Unlimited queues at the tensor engine, the vector unit and the output DMA & Waiting operations live in their job's slot, so these queues hold at most $N$ jobs. & Bounded by $N$ in every run. \\
+No blocking between units & A unit never waits for space downstream, because only the SFU has a finite FIFO and it bypasses instead of blocking. & Not varied. \\
+\bottomrule
+\end{tabularx}
+\end{table}

@@ -109,6 +109,24 @@ the simulation clock. We tested it on the released framework with two slot reque
 that arrives later in simulated time. The \texttt{InputDMA} schedules \texttt{DEADLINE\_CHECK} itself at the arrival
 time plus $\tau_d$, in simulated time.
 
+\paragraph{Requirements of the assignment for asynchronous operation.} The assignment (Section 5.1) lists five
+components. They are covered as follows:
+\begin{itemize}
+  \item \textbf{Event queue:} the framework's LadderQueue keeps the pending events in timestamp order.
+  \item \textbf{Asynchronous task scheduler:} \texttt{BkSysCoEventLoop} runs the LPs cooperatively; no LP blocks
+        another.
+  \item \textbf{Completion notification:} a \texttt{BkSysFuture} per pending slot request, resolved by the
+        \texttt{SLOT\_GRANT} or \texttt{SLOT\_DENY} event.
+  \item \textbf{Synchronisation and causality:} every event is delivered in timestamp order and no LP sends an event
+        into its past (constraint 7 below); the monotone-time check of Section 7.2 verifies this in every run.
+  \item \textbf{Task lifecycle:} a request is created by \texttt{ARRIVAL} and completed by \texttt{EXIT}. The timeout
+        and cancellation case is the stale drop: \texttt{DEADLINE\_CHECK} cancels a real-time request that is still
+        waiting for the input DMA. A refused slot request ends its future with \texttt{SLOT\_DENY}, and requests
+        still inside at $T_{end}$ are closed as unfinished. Communication failures are out of scope, because events
+        between LPs are never lost in a single-process simulator and hardware faults are not modelled
+        (Section 2.3).
+\end{itemize}
+
 \paragraph{Framework constraints.} We ran the released \texttt{bkitevsim} (its sample apps and small test models) to see
 how it executes. These findings shape the implementation:
 \begin{enumerate}
@@ -129,7 +147,7 @@ how it executes. These findings shape the implementation:
   \item \textbf{Simultaneous events} are delivered in the order in which they were scheduled. The model must not depend
         on the order of events with equal timestamps.
   \item \textbf{End of the run.} Events after \texttt{end\_time} are never delivered, and the coroutine loop does not
-        call \texttt{finalize()}. Requests still inside at $T_{end}$ are counted as \emph{unfinished} from the LP
+        call \texttt{finalize()}. Requests still inside at $T_{end}$ are counted as unfinished from the LP
         states after \texttt{run()} returns.
   \item \textbf{Service times.} Every service time is a completion event scheduled at the current time plus $S$, so
         every event an LP sends has a timestamp at or after the current simulated time.

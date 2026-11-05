@@ -37,6 +37,7 @@ Queue discipline & -- & FCFS at every node.\\
 \midrule
 Arrival rate & $\lambda$ & The number of requests per ms. Arrivals are Poisson in the baseline; workloads W4 and W5 (Section 8) use periodic and time-varying arrivals.\\
 Request class & C1, C2, C3 & The kind of network. It sets $D_{in}$, $D_{out}$ and $w_T$ (Section 8).\\
+Class mix & $(p_1, p_2, p_3)$ & The share of the requests of each class. Workloads W1 to W6 use one class; W7 mixes them (Section 8).\\
 Input size & $D_{in}$ & The size of the input tensor of one request (MB).\\
 Output size & $D_{out}$ & The size of the result of one request (MB).\\
 Work per tensor operation & $w_T$ & The number of operations per tensor-engine visit (GOP).\\
@@ -50,14 +51,20 @@ Next-layer-group probability & $\delta_{back}$ & The probability of another laye
 
 \subsection{Baseline values}
 
-All values are \textbf{hypothetical}. They are chosen to describe a mid-range edge accelerator that serves about 200
+All values are hypothetical. They are chosen to describe a mid-range edge accelerator that serves about 200
 inference requests per second. The time unit is the millisecond. The
 capacity $K$ includes the requests being served.
 
 The DMA and tensor service times follow from the hardware parameters:
 \begin{itemize}
   \item Input DMA: $1/\mu_{in} = \tau_{DMA} + c_{in} D_{in}/B = 0.1 + 2 \cdot 2/1 = 4.1$~ms, because each of the
-        $c_{in}$ engines always gets a bandwidth of $B/c_{in}$.
+        $c_{in}$ engines always gets a bandwidth of $B/c_{in}$. The bandwidth is split statically: each engine is bound
+        to its own share of the link (for example its own DMA channel with a fixed bandwidth quota) and cannot borrow
+        the share of an idle engine. The transfer time then does not depend on how many engines are busy, which an
+        M/M/$c$/$K$ queue requires. As a consequence, adding engines at a fixed $B$ hardly changes the capacity of the
+        input DMA ($c_{in}\mu_{in} = 0.476$, 0.488 and 0.494 requests/ms for $c_{in} = 1$, 2 and 4); it trades a
+        longer transfer for a shorter wait. With dynamic sharing, a lone transfer would use the whole link and the
+        input DMA would be a processor-sharing queue instead.
   \item Tensor operation: $1/\mu_T = \tau_{op} + w_T/P_{eff} = 0.2 + 0.14\text{ GOP}/100\text{ GOPS} = 0.2 + 1.4 = 1.6$~ms.
         With 4.69 tensor visits (Section~\ref{sec:derived}), a job needs about 0.66~GOP.
   \item Output DMA: $1/\mu_{out} = \tau_{DMA} + D_{out}/B = 0.1 + 0.2/1 = 0.3$~ms.
@@ -98,7 +105,10 @@ $q = (0.80,\ 0.15,\ 0.05)$ for the tensor engine, the vector unit and the SFU.
 $\delta_{ij}$ is the probability of going from node $i$ to node $j$ right after service at node $i$. The nodes are T
 (tensor engine), V (vector unit), S (SFU) and L (inter-layer stage). Each row sums to 1. One network on real
 hardware follows a fixed order of operations; $\Delta$ and $q$ give the average frequencies of the moves over the whole
-mix of networks in the workload, so they are workload parameters, not properties of the hardware.
+mix of networks in the workload, so they are workload parameters, not properties of the hardware. In the baseline all
+three request classes share the same $q$, $\Delta$ and $\delta_{back}$, so the classes differ only in their data sizes
+and their work per operation. The mixed workload W7 shows how much the classes affect each other under this
+simplification.
 
 \begin{table}[H]
 \centering
@@ -138,14 +148,15 @@ Best-effort fraction (keeps waiting) & $1 - p_{rt}$ & 0.50\\
 \end{tabular}
 \end{table}
 
-The check is made \textbf{once}, when the request's input wait reaches $\tau_d$. A best-effort request keeps waiting
-until it is served, and that transfer counts as a \emph{late start}. The deadline makes the input DMA differ from a
-pure M/M/$c$/$K$ queue, so it is \textbf{switched off} in the validation runs (Section 7.2).
+The check is made once, when the request's input wait reaches $\tau_d$. A best-effort request keeps waiting
+until it is served, and that transfer counts as a late start. The deadline makes the input DMA differ from a
+pure M/M/$c$/$K$ queue, so it is switched off in the validation runs (Section 7.2).
 
 \subsection{Performance requirements}\label{sec:requirements}
 
 The performance requirements are used to classify the outcomes and to check objective 3. They do not change the
-behaviour of the system.
+behaviour of the system. The acceptable input wait is not repeated here: it is the deadline $\tau_d$ of
+Table~\ref{tab:deadline}, which is a system parameter because it causes the stale drops.
 
 \begin{table}[H]
 \centering
@@ -154,7 +165,6 @@ behaviour of the system.
 \toprule
 \textbf{Target} & \textbf{Symbol} & \textbf{Value}\\
 \midrule
-Maximum acceptable input wait & $\tau_d$ & 10 ms\\
 Maximum acceptable wait at a compute unit & $W^{*}$ & 5 ms\\
 End-to-end latency requirement, on the 95th percentile ($W_{sys}^{95} \le T_{req}$) & $T_{req}$ & 100 ms\\
 Maximum lost fraction ($P_{loss} \le P_{loss}^{max}$) & $P_{loss}^{max}$ & 5\%\\
@@ -170,6 +180,13 @@ card, with no queueing at all, the mean latency is 29.3~ms but the 95th percenti
 percentile below this floor. $T_{req}$ is therefore set to 100~ms, about 1.3 times the idle-card 95th percentile. The
 baseline (8.6\% lost, 95th percentile about 101~ms) misses both targets, so the sizing question of objective 3 has a
 real answer. The latency target is the same as asking for $P_{req} = P(\text{latency} > T_{req}) \le 5\%$.
+
+This tail comes mostly from the geometric number of layer groups, not from the hardware. A real network has a fixed
+depth; the geometric distribution stands for a mix of networks of different depths. With a fixed depth of 4 layer
+groups and the same routing within each layer group, the idle-card latency keeps its mean of 29.3~ms, but its 95th
+percentile falls from about 76~ms to about 47~ms (Monte Carlo, 400\,000 jobs). The conclusions on the 95th percentile
+and on $P_{req}$ therefore depend on this assumption, and the fixed depth is studied as a secondary factor
+(Table~\ref{tab:secondary}).
 
 \subsection{Derived values}\label{sec:derived}
 
@@ -194,7 +211,7 @@ Demand per job $D_i = V_i/\mu_i$ (ms) & Input DMA 4.1, tensor 7.51, vector 2.49,
 Arrival rate at which each unit saturates on its own (/ms) & Tensor 0.27, SFU 0.35, vector 0.40, input DMA 0.49, output DMA 3.3 & $c_i/D_i$\\
 Minimum slot holding time & 25.2~ms, so the slot pool alone would saturate at $N/25.2 = 0.40$~/ms & Sum of the demands after admission\\
 Latency on an idle card & Mean 29.3~ms, median 22.6~ms, 95th percentile 76~ms, 99th percentile 113~ms & Monte Carlo of the path without queueing\\
-Baseline W1 (prediction) & About 8.6\% lost (almost all \emph{no slot}), $X \approx 182$ requests/s, $\rho_{in} = 0.41$, $\rho_T \approx 0.69$, $\rho_V \approx 0.46$, $\rho_S \approx 0.51$, $P_{skip} \approx 3\%$, about 6.1 of the 10 slots busy, $W_{sys} \approx 39$~ms, $W_{sys}^{95} \approx 101$~ms & Closed-network model and a pilot simulation (Section 7.1)\\
+Baseline W1 (prediction) & About 8.6\% lost (almost all no slot), $X \approx 182$ requests/s, $\rho_{in} = 0.41$, $\rho_T \approx 0.69$, $\rho_V \approx 0.46$, $\rho_S \approx 0.51$, $P_{skip} \approx 3\%$, about 6.1 of the 10 slots busy, $W_{sys} \approx 39$~ms, $W_{sys}^{95} \approx 101$~ms & Closed-network model and a pilot simulation (Section 7.1)\\
 \bottomrule
 \end{tabularx}
 \end{table}

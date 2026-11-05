@@ -1,66 +1,31 @@
 \section{Introduction}
 
-Edge AI accelerators are more and more often shared by several inference applications at the same time. These applications compete for a small set of compute units and a limited amount of on-card memory, so the performance that one application sees depends on what the others are doing. This report specifies a performance study of such a shared accelerator. It explains what the accelerator is, why we describe it with a stochastic queueing network, and what the study is meant to find out.
+Running a trained neural network on new data to obtain an answer is called inference. When inference is done close to where the data is produced, for example in a camera or a car instead of in a remote data centre, it is called edge inference. It is usually done by an AI accelerator, a chip built only for the very large number of simple arithmetic operations that a neural network needs. Modern edge accelerators are more and more often shared by several inference applications at the same time, and these applications compete for a limited set of compute units and on-card memory. The execution of one neural network on its own is close to deterministic: its computational graph fixes which operations run, in which order and with how much work. The workload that reaches a shared accelerator is not. Requests arrive asynchronously, they come from different kinds of networks (for example convolutional networks and transformers), and these networks differ in size, depth and computational demand. The total workload therefore varies a lot over time.
 
-\subsection{What is an edge AI inference accelerator?}
-
-Many everyday devices, such as cameras and cars, use artificial intelligence (AI) to recognise images, understand speech or read text. Running a trained neural network on new data to obtain an answer is called \textbf{inference}. When the computation is done close to where the data is produced, on a small device instead of in a remote data centre, it is called \textbf{edge} computing. It gives faster answers and keeps the data local.
-
-Inference needs a very large number of simple arithmetic operations, and an ordinary processor (CPU) is slow at this. An \textbf{AI accelerator} is a chip built only for this job. The chip in this report is a \textbf{neural processing unit (NPU)} on an expansion card that plugs into a computer through a \textbf{PCIe} slot. The computer is called the \textbf{host}. Several applications on the host send requests to the card at the same time, for example ``classify this image'' or ``translate this sentence''. Because they share one card, the accelerator is \textbf{multi-tenant}: each application is a tenant that competes with the others for the same hardware.
-
-\subsection{What is inside the accelerator?}
-
-A request passes through the following parts of the card:
-
+This project studies the performance of such a multi-tenant edge AI inference accelerator: a neural processing unit (NPU) on a PCIe card, shared by several applications on one host computer. We describe it with a stochastic queueing-network abstraction. The model does not reproduce the exact sequence of operations of each network. Instead, it describes the statistical behaviour of the whole workload as the requests compete for the shared resources of the card:
 \begin{itemize}
-  \item \textbf{Input DMA.} DMA (Direct Memory Access) is a small copy engine that moves data between memories without using the CPU. The input DMA copies the request's input data (a tensor, which is a block of numbers such as the pixels of an image) from the host's memory to the card. The card has two such engines and a waiting area for 16 requests.
-  \item \textbf{Job slots.} A job slot is a reserved piece of the card's fast memory. A request needs one job slot for its whole stay on the card. The card has 10 job slots, so at most 10 requests can be processed at the same time.
-  \item \textbf{Compute units.} A neural network is built from layers, and the layers are grouped into layer groups. For each layer group the request visits three units:
-  \begin{itemize}
-    \item the \textbf{tensor engine}, which does the heavy matrix multiplications and convolutions;
-    \item the \textbf{vector unit}, which does simple element-by-element operations, pooling and activation functions;
-    \item the \textbf{special-function unit (SFU)}, which computes the non-linear functions that the other units do badly, such as softmax, normalisation and GELU. It has a short waiting line of 4 places. If the line is full, the card uses a quicker but less exact shortcut so that the request is not lost.
-  \end{itemize}
-  \item \textbf{Inter-layer engine.} Each job slot has its own small engine. Between two layer groups it converts the results to the format of the next layer group and loads the next weights.
-  \item \textbf{Output DMA.} It copies the final result back to the host's memory, and then the job slot is freed.
+  \item \textbf{Input DMA:} engines that copy each request's input data (a tensor, such as the pixels of an image) from the host's memory to the card without using the CPU. DMA stands for Direct Memory Access.
+  \item \textbf{Job slots:} reserved pieces of the card's fast memory. A request needs one for its whole stay on the card.
+  \item \textbf{Tensor cores:} they do the heavy matrix multiplications and convolutions.
+  \item \textbf{Vector unit:} it does element-by-element operations, pooling and activation functions.
+  \item \textbf{Special-function unit (SFU):} it computes non-linear functions such as softmax, normalisation and GELU, and has a short waiting line.
+  \item \textbf{Inter-layer engine:} each job slot has one. It prepares the data and the weights of the next group of layers.
+  \item \textbf{Output DMA:} it copies the result back to the host.
 \end{itemize}
 
-\subsection{Deterministic networks, random workload}
+The accelerator is modelled as an open queueing network with feedback. Requests arrive from outside according to a random arrival process. Every resource is a station with a queue and one or more servers, and a request moves from station to station. A network is executed group of layers by group of layers, and a request returns to the compute units once for every layer group, so the network has feedback. The next unit after each operation is chosen by probabilistic routing (the entry split $q$ and the transition matrix $\Delta$ of Section~5). These probabilities approximate how often, on average over the mix of networks in the workload, an operation on one unit is followed by an operation on another. They are therefore statistical properties of the workload, not random decisions made by the hardware: a single request on a real card still follows the fixed graph of its own network.
 
-Running one neural network alone on an idle card is close to deterministic. The computational graph of the network fixes which operations are executed and in which order, and the work of each operation is known in advance. One request that runs alone therefore takes nearly the same time every time.
-
-The workload that reaches a shared accelerator is not deterministic. Applications send requests asynchronously, at times that nobody can predict. The requests come from different kinds of networks, such as convolutional networks and transformers, which differ in size, depth and in the operations they use. Requests that are on the card at the same time compete for the same DMA engines, tensor cores, vector unit, SFU and job slots. The waiting times, the lost requests and the bottleneck all come from this competition, not from the graph of any single network. A fixed-time model of one network has no waiting at all, so it cannot describe them.
-
-We therefore describe the accelerator with a \textbf{stochastic queueing-network abstraction}. The model does not reproduce the exact sequence of operations of each network. Instead, it describes the statistical behaviour of the whole workload as it competes for the shared resources.
-
-The routing between the compute units follows the same idea. After each operation, the next unit is chosen with a fixed probability (the entry split $q$ and the transition matrix $\Delta$ of Section~5). These probabilities are the long-run frequencies of the moves from one unit to another, averaged over the mix of networks in the workload. They are a property of the workload, not a random decision made by the hardware: a single request on a real card follows the fixed graph of its own network.
-
-\subsection{The queueing model}
-
-The accelerator is modelled as an \textbf{open queueing network with feedback}. Requests arrive from outside according to a random arrival process, and every part of the card is a station with a queue and one or more servers. A request moves from station to station and returns to the compute units once for every layer group, so the network has feedback.
-
-In the baseline, the service time of every station is exponentially distributed. This choice turns each station into one of the classical queueing models, whose results are known exactly. It is also slightly pessimistic, because real operations vary less than an exponential time. The six single-queue models required by the assignment all appear as real parts of the accelerator:
-
+In the baseline, the service time of every station is exponentially distributed, so that each station is a classical queueing model with known exact results. The choice is pessimistic, because real operations vary less than an exponential time: with deterministic service the baseline is predicted to lose about 5.8\% of the requests instead of 8.6\%. The service-time distribution is therefore one of the factors of the study (Section~6). The six single-queue models required by the assignment all appear as resources of the accelerator:
 \begin{itemize}
-  \item \textbf{M/M/1} is one server with an unlimited waiting line. It describes the vector unit and the output DMA.
-  \item \textbf{M/M/1/$K$} is one server with a limited waiting line. It describes the SFU, whose waiting line has 4 places.
-  \item \textbf{M/M/$c$} is several servers that share one unlimited waiting line. It describes the tensor engine, with 2 tensor cores.
-  \item \textbf{M/M/$c$/$K$} is several servers that share a limited waiting line. It describes the input DMA, with 2 engines and a waiting area for 16 requests.
-  \item \textbf{M/M/$\infty$} has so many servers that nobody ever waits. It describes the inter-layer stage, because every job slot has its own engine.
-  \item \textbf{M/M/$n$/$n$} has $n$ servers and no waiting line, so a request that finds all servers busy is lost. It describes the pool of 10 job slots.
+  \item \textbf{M/M/1}, one server with an unlimited waiting line: the vector unit and the output DMA;
+  \item \textbf{M/M/1/$K$}, one server with a limited waiting line: the SFU, whose waiting line has 4 places;
+  \item \textbf{M/M/$c$}, several servers sharing one unlimited waiting line: the tensor engine with 2 tensor cores;
+  \item \textbf{M/M/$c$/$K$}, several servers sharing a limited waiting line: the input DMA with 2 engines and room for 16 requests;
+  \item \textbf{M/M/$\infty$}, so many servers that nobody waits: the inter-layer stage, because every job slot has its own engine;
+  \item \textbf{M/M/$n$/$n$}, $n$ servers and no waiting line, so a request that finds all of them busy is lost: the pool of 10 job slots.
 \end{itemize}
+Each of these models is validated on its own against its exact formula. In the complete accelerator, however, the waiting areas are finite, stale real-time requests are dropped after a deadline, and a request keeps its job slot while it moves through several stations. The stations then depend on each other, and the assumptions behind the exact single-queue results no longer hold. The whole network has an exact solution only in a reduced validation configuration, with unlimited waiting areas and no deadline (Section~7.2). Discrete-event simulation on the \texttt{bkitevsim} framework is therefore the primary evaluation technique, and the analytical results serve as its reference.
 
-Each of these models is validated on its own against its exact formula. In the complete accelerator, however, the stations are no longer independent: the waiting areas are finite, stale real-time requests are dropped after a deadline, and a request keeps its job slot while it moves through several stations. These effects break the assumptions behind the exact results of the separate queues. The whole network has an exact solution only in a reduced validation configuration, with unlimited waiting areas and no deadline (Section~7.2). \textbf{Discrete-event simulation} on the \texttt{bkitevsim} framework is therefore the primary evaluation technique, and the analytical results serve as its reference.
+The study aims to find the performance bottlenecks, to measure how much DMA parallelism, compute capacity (the tensor cores), memory capacity (the job slots) and buffering (the SFU waiting line) change the results, and to show the trade-offs between the latency (mean and 95th percentile), the throughput, the utilisation of each unit and the fraction of lost requests. It also checks how much the conclusions depend on the modelling assumptions, namely the service-time distribution (exponential or deterministic), the distribution of the network depth (random or fixed) and the characteristics of the workload (the type of network, the mix of networks, the network depth and the arrival pattern).
 
-\subsection{What the study delivers}
-
-The model is used to answer design questions before the card is built or changed:
-
-\begin{itemize}
-  \item \textbf{Bottlenecks:} which resource becomes full first when more requests arrive, and at which arrival rate.
-  \item \textbf{Resource effects:} how much DMA parallelism, compute capacity (tensor cores and job slots) and buffering (the input waiting area and the SFU waiting line) change the results.
-  \item \textbf{Trade-offs:} between the latency (mean and 95th percentile), the throughput, the utilisation of each unit and the fraction of lost requests, together with the reason for each loss.
-  \item \textbf{Robustness of the conclusions:} how much the results depend on the modelling assumptions, namely the service-time distribution (exponential or deterministic) and the workload characteristics (the type of network, the network depth and the arrival pattern).
-\end{itemize}
-
-The result is a system-level framework for studying how the resources of the accelerator should be sized and shared. It works at the level of requests and operations, so it does not need a cycle-accurate simulation of the hardware.
+The result is a system-level framework for deciding how the resources of the accelerator should be sized and shared. Because it works at the level of requests and operations, it gives these answers without a cycle-accurate simulation of the hardware.
