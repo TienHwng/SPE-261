@@ -2,99 +2,35 @@
 
 \subsection{Choice of technique}
 
-\textbf{Discrete-event simulation} is the primary evaluation technique. Each station alone is a classical single queue with an exact formula, but in the complete
-accelerator the finite waiting areas, the deadline drop and the job slot held across several stations make the stations
-depend on each other. The accelerator is then not a Jackson (product-form) network, and the analytical results are only
-approximations.
+\textbf{Discrete-event simulation} on the \texttt{bkitevsim} framework is the primary evaluation technique. Each station
+alone is a classical single queue with an exact formula, but in the complete accelerator the finite waiting areas, the
+deadline drop and the job slot held across several stations make the stations depend on each other, so the exact
+results no longer hold. Simulation does not need these assumptions. Measurement is not possible, because no prototype
+of the accelerator exists.
 
-\textbf{Measurement} is not possible: it needs a prototype of the accelerator (the chip or an FPGA board), and we do not
-have one.
-
-\textbf{Analytical modelling} gives the best insight and is cheap to compute. It is exact for each node on its own and
-for the whole accelerator in its validation configuration, where it is a Jackson network (Section 7.2). In the other
-configurations it is an approximation.
-
-\textbf{Discrete-event simulation (DES)} on the \texttt{bkitevsim} framework does not need these restrictive
-assumptions. It handles the stale drops, the finite FIFOs inside a network with feedback, the job slot held across
-several layer groups, non-Poisson arrivals, a mix of request classes and the percentile metrics, and it can search the
-space of parameter values. Only the \texttt{bkitevsim} dispatcher moves simulated time; wall-clock time is never used to
-model service.
-
-The techniques are used sequentially: simple analytical models first give the range of the parameters (Table 5.7),
-which is used to choose the factor levels, and simulation then studies the performance in that range. Since all
-evaluation results are suspect until they are validated, the analytical results are also the reference for validating
-the simulation (Section 7.2).
-
-Table~\ref{tab:techniques} compares the three techniques~\cite{jain1991}.
-
-\begin{table}[H]
-\centering
-\caption{Comparison of the evaluation techniques}\label{tab:techniques}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
-\toprule
-\textbf{Criterion} & \textbf{Analytical modelling} & \textbf{Simulation} & \textbf{Measurement}\\
-\midrule
-Stage & Any & Any & Post-prototype\\
-Time required & Small & Medium & Varies\\
-Tools & Analysts & Computer languages (\texttt{bkitevsim}, Python) & Instrumentation\\
-Accuracy & Low & Moderate & Varies\\
-Trade-off evaluation & Easy & Moderate & Difficult\\
-Cost & Small & Medium & High\\
-Saleability & Low & Medium & High\\
-\bottomrule
-\end{tabularx}
-\end{table}
+Analytical models are still used in two ways: the demand of each unit per job gives the range in which the factor levels are chosen, and the exact results of the single queues and of the validation configuration are the reference for validating the simulation (Section 7.2).
 
 \subsection{Verification and validation}
 
-Verification and validation are kept separate. Verification is ``debugging'': it checks that the model is implemented
-correctly. Validation checks that the assumptions of the model are representative of the real system.
-
-\subsubsection{Verification} asks whether the model is correctly implemented. It uses the following techniques:
+\subsubsection{Verification} checks that the model is implemented correctly:
 \begin{itemize}
-  \item \textbf{Top-down modular design}: each station is a separate LP with a fixed interface, and each one is tested
-        on its own before the network is assembled;
-  \item \textbf{Anti-bugging}: self-checks in every run. Each row of $q$ and $\Delta$ sums to 1, jobs left = generated
-        $-$ completed $-$ lost, every request ends in exactly one outcome (done, rejected, dropped, no slot or
-        unfinished), and the number of busy slots never exceeds $N$;
-  \item \textbf{Run simplified cases}: one job only, and $c = 1$, $K = 1$, $N = 1$;
-  \item \textbf{Deterministic models}: one job alone, with deterministic service and with routing fixed to
-        T $\to$ V $\to$ L for one layer group, must take exactly $4.1 + 1.6 + 0.8 + 3.0 + 0.3 = 9.8$~ms;
-  \item \textbf{Trace}: a time-ordered list of the events of single jobs, in which the timestamps never decrease;
-  \item \textbf{Consistency tests}: Little's law and flow conservation are checked in every run;
-  \item \textbf{Degeneracy tests}: at extreme values the model must behave as expected, for example no approximate
-        operations with $K_S = \infty$ and no stale drops with the deadline off;
-  \item \textbf{Continuity test}: a small change in $\lambda$ must give a small change in the outputs;
-  \item \textbf{Seed independence}: different random seeds must give statistically similar results, and a fixed seed
-        must reproduce the same run.
+  \item \textbf{Simplified and deterministic cases}: one job alone, with deterministic service and with routing fixed
+        to T $\to$ V $\to$ L for one layer group, must take exactly $4.1 + 1.6 + 0.8 + 3.0 + 0.3 = 9.8$~ms;
+  \item \textbf{Self-checks in every run}: each row of $q$ and $\Delta$ sums to 1, every request ends in exactly one
+        outcome (done, rejected, dropped, no slot or unfinished), the number of busy slots never exceeds $N$, and
+        Little's law holds at every node;
+  \item \textbf{Trace}: the event timestamps of single jobs never decrease;
+  \item \textbf{Seeds}: a fixed seed reproduces the same run.
 \end{itemize}
 
-\subsubsection{Validation} asks whether the model represents the real system. Three aspects are validated, by comparison
-with theoretical results and with expert intuition:
+\subsubsection{Validation} checks that the model represents the system, by comparison with exact results:
 \begin{itemize}
-  \item \textbf{Assumptions.} The main assumptions of Table 2.3 are replaced one at a time by an alternative, and the
-        decision metrics are compared:
-        \begin{itemize}
-          \item exponential service times against deterministic service times, because the operations of one network
-                are close to deterministic on real hardware;
-          \item a geometric number of layer groups against a fixed depth of 4 layer groups, because one real network
-                has a fixed depth (Section 5.5);
-          \item Poisson arrivals against periodic (W4) and bursty (W5) arrivals.
-        \end{itemize}
-        If the conclusions do not change, the assumption is acceptable.
-  \item \textbf{Input parameter values and distributions.} The baseline values of Table 5.3 are derived from the system
-        parameters of Table 5.1 (bandwidth, tensor-core performance and setup times). No real chip is available, so they
-        cannot be compared with measurements; this is a limitation of the study.
-  \item \textbf{Output values.} The simulation output is compared with theoretical results:
-        \begin{itemize}
-          \item each node is run alone with Poisson input and compared with its exact formula: M/M/1, M/M/1/$K$,
-                M/M/$c$, M/M/$c$/$K$, M/M/$\infty$ and M/M/$n$/$n$ (Erlang-B);
-          \item the whole accelerator is run in its validation configuration ($K_{in} = K_S = \infty$, deadline off,
-                $N = \infty$). It is then an open Jackson network with feedback~\cite{jackson1963}, so the
-                utilisation, the mean number in node and the mean response time of every node are exact;
-          \item by expert intuition, at very light load the mean latency must approach the no-queueing value
-                $1/\mu_{in} + \sum_i V_i/\mu_i + 1/\mu_{out} \approx 29.3$~ms.
-        \end{itemize}
-        In the operating configurations (finite $K_S$, deadline on) the formulas are only approximations, so the
-        simulation is compared with them to measure their error, not to accept or reject the model.
+  \item each node is run alone with Poisson input and compared with its exact formula (M/M/1, M/M/1/$K$, M/M/$c$,
+        M/M/$c$/$K$, M/M/$\infty$ and M/M/$n$/$n$);
+  \item the whole accelerator is run with $K_{in} = K_S = \infty$, the deadline off and $N = \infty$, where it is an
+        open Jackson network with feedback~\cite{jackson1963} and the utilisation and mean response time of every
+        node are exact;
+  \item the main assumptions of Table 2.3 are replaced one at a time (deterministic service, fixed depth of 4 layer
+        groups, periodic and bursty arrivals); if the conclusions do not change, the assumption is acceptable.
 \end{itemize}
+The baseline values are hypothetical, because no real chip is available to measure; this is a limitation of the study.

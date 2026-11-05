@@ -4,9 +4,7 @@ Factors are the parameters of Section 5 that we change in the system, and the va
 
 The arrival rate and the four hardware resources (the job slots, the tensor cores, the input DMA engines, and the bandwidth they share) are needed to find the bottleneck and to size the accelerator.
 
-The SFU FIFO size, the deadline policy, and the network depth are added for the sensitivity analysis.
-
-The levels of each factor cover the range from light to heavy load around the baseline, using the derived values of Table 5.7. In Tables 6.1 and 6.2, the baseline level is shown in bold, and the last column gives the metrics of Section 4 that the factor mainly affects.
+The SFU FIFO size, the deadline policy, and the network depth are examined for the sensitivity analysis.
 
 \subsection{Factors for the bottleneck and sizing objectives}
 
@@ -25,7 +23,7 @@ Number of job slots $N$ & 1, 4, 10, 16 &
   shows the gain from running jobs in parallel. &
   $P_{block}$, $\bar{N}_{busy}$, $W_{sys}^{95}$\\
 Number of tensor cores $c_T$ & 1, 2, 3 &
-  The tensor engine has the highest demand per job (Table 5.7). &
+  The tensor engine has the highest demand per job. &
   $\rho_T$, $W_{q,T}$, $W_{sys}$\\
 Input DMA engines $c_{in}$ (at a fixed $B$) & 1, 2, 4 &
   The engines share the same bandwidth: with more engines a request waits less, but each transfer is slower. &

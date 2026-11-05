@@ -1,24 +1,24 @@
 \section{Workload}
 
-The workload is the list of service requests that the accelerator receives: the arrival times, the request class (data sizes and work), the routing decisions and the service times. No real accelerator is available to record a trace, so the workload is generated synthetically from the distributions in Section 5. Three request classes describe different kinds of networks.
+The workload is the list of requests that the accelerator receives. No real accelerator is available to record a trace, so the workload is generated synthetically from the distributions in Section 5. Three request classes describe different kinds of networks.
 
 \begin{table}[H]
 \centering
 \caption{Request classes}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3cm}rrrrrrL}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.5cm}rrrL}
 \toprule
-\textbf{Class} & \textbf{$D_{in}$} & \textbf{$D_{out}$} & \textbf{$w_T$} & \textbf{Work per job} & \textbf{$1/\mu_{in}$} & \textbf{$1/\mu_T$} & \textbf{Expected bottleneck} \\
+\textbf{Class} & \textbf{$D_{in}$} & \textbf{$D_{out}$} & \textbf{$w_T$} & \textbf{Expected bottleneck} \\
 \midrule
-C1 baseline (for example, a detection CNN) & 2 MB & 0.2 MB & 0.14 GOP & $\approx$ 0.66 GOP & 4.1 ms & 1.6 ms & Job slots and tensor engine \\
-C2 memory-intensive (for example, high-resolution images) & 8 MB & 0.4 MB & 0.07 GOP & $\approx$ 0.33 GOP & 16.1 ms & 0.9 ms & Input DMA \\
-C3 compute-intensive (for example, a larger transformer) & 2 MB & 0.2 MB & 0.42 GOP & $\approx$ 1.97 GOP & 4.1 ms & 4.4 ms & Tensor engine \\
+C1 baseline (for example, a detection CNN) & 2 MB & 0.2 MB & 0.14 GOP & Job slots and tensor engine \\
+C2 memory-intensive (for example, high-resolution images) & 8 MB & 0.4 MB & 0.07 GOP & Input DMA \\
+C3 compute-intensive (for example, a larger transformer) & 2 MB & 0.2 MB & 0.42 GOP & Tensor engine \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-In this table, $D_{in}$ is the input size, $D_{out}$ is the output size, $w_T$ is the work per tensor operation, and $1/\mu_{in}$ is the input DMA service time with $c_{in} = 2$. These classes are controlled synthetic examples, not measured profiles of particular networks. Each workload has a purpose, as Table~\ref{tab:workloads} shows.
+These classes are synthetic examples, not measured profiles of particular networks. Table~\ref{tab:workloads} lists the workloads.
 
 \begin{table}[H]
 \centering
@@ -27,36 +27,22 @@ In this table, $D_{in}$ is the input size, $D_{out}$ is the output size, $w_T$ i
 \toprule
 \textbf{Id} & \textbf{Workload} & \textbf{Arrival process} & \textbf{Purpose}\\
 \midrule
-W1 & Baseline steady state & Poisson, $\lambda = 0.2$~/ms, class C1 &
+W1 & Baseline & Poisson, $\lambda = 0.2$~/ms, class C1 &
   The reference operating point.\\
 W2 & Memory-intensive & Poisson, $\lambda = 0.1$~/ms, class C2 &
-  The memory-bound case: the input DMA is the bottleneck while the compute units are lightly loaded. One C2 transfer
-  takes longer than $\tau_d$, so the deadline policy matters.\\
+  The input DMA is the bottleneck.\\
 W3 & Compute-intensive & Poisson, $\lambda = 0.08$~/ms, class C3 &
-  The compute-bound case: the tensor engine is the bottleneck.\\
-W4 & Periodic arrivals & Deterministic interarrival time of 5~ms (the same mean rate as W1), class C1 &
-  The requests are evenly spaced, so it shows how much of the queueing in W1 comes from random arrivals.\\
-W5 & Burst (transient) & Poisson with a piecewise-constant rate: 0.1~/ms (0--2\,000~ms), then 0.35~/ms
-  (2\,000--3\,000~ms), then 0.1~/ms (3\,000--5\,000~ms), class C1 &
-  A sudden surge of requests: it shows how losses and queues build up and drain. Arrivals stop at 5\,000~ms, and the
-  run ends at $T_{end} = 5\,100$~ms.\\
-W6 & Validation workloads & Poisson into each node alone; the whole accelerator with $K_{in} = K_S = \infty$, the
-  deadline switched off, and $N = \infty$ &
-  Comparison with the exact results of the six single queues and of the open Jackson network (Section 7.2).\\
+  The tensor engine is the bottleneck.\\
+W4 & Periodic arrivals & One request every 5~ms, class C1 &
+  Checks the Poisson assumption (same mean rate as W1).\\
+W5 & Burst & Poisson at 0.1~/ms, with 0.35~/ms between 2\,000 and 3\,000~ms; arrivals stop at 5\,000~ms, class C1 &
+  How losses and queues build up and drain after a surge.\\
+W6 & Validation & As in Section 7.2 &
+  Comparison with the exact results.\\
 W7 & Mixed tenants & Poisson, $\lambda = 0.15$~/ms, class mix C1 60\%, C2 30\%, C3 10\% &
-  The multi-tenant case: it shows how the long C2 transfers and the long C3 operations delay the other classes. It is
-  evaluated by simulation only, and its metrics are reported per class.\\
+  How the classes delay each other; metrics are reported per class.\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\subsection{Run length.} The values below are initial values, which will be tuned in Step 8:
-\begin{itemize}
-  \item The steady-state workloads (W1--W4, W6 and W7) need transient removal: the first part of each run is deleted
-        as warm-up (initial data deletion). The initial values are 120\,000 simulated ms per replication, of which the
-        first 20\,000~ms are deleted.
-  \item The burst workload (W5) is a terminating simulation: it starts with an empty accelerator, runs from 0 to
-        5\,100~ms, and nothing is deleted.
-  \item The results are computed from independent replications, each with an independent random seed. The starting
-        point is 20 replications with 95\% confidence intervals.
-\end{itemize}
+W1--W4, W6 and W7 are steady-state runs, so the warm-up period is removed; W5 is a terminating run that starts with an empty accelerator and ends at $T_{end} = 5\,100$~ms. The run lengths and the number of replications are chosen in Step 8 (Phase 2).
