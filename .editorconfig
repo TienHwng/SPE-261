@@ -14,6 +14,10 @@ indent_style = tab
 [*.{yml,yaml,json}]
 indent_size = 2
 
+# LaTeX report (report/)
+[*.{tex,sty,bib}]
+indent_size = 2
+
 [*.md]
 trim_trailing_whitespace = false
 

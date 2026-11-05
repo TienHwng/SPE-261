@@ -1,0 +1,8 @@
+{
+  // VS Code suggests these when the folder is opened.
+  "recommendations": [
+    "james-yu.latex-workshop",
+    "ltex-plus.vscode-ltex-plus",
+    "editorconfig.editorconfig"
+  ]
+}

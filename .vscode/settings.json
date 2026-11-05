@@ -1,0 +1,52 @@
+{
+  // LaTeX Workshop builds report/main.tex. Keep these in sync with
+  // $out_dir/$aux_dir in report/.latexmkrc: the PDF next to main.tex, the
+  // rest in report/build/. %DIR% is the folder of main.tex.
+  "latex-workshop.latex.outDir": "%DIR%",
+  "latex-workshop.latex.auxDir": "%DIR%/build",
+  "latex-workshop.latex.rootFile.useSubFile": false,
+  "latex-workshop.latex.search.rootFiles.include": ["report/main.tex"],
+
+  // Lint with ChkTeX on save (rules in report/.chktexrc).
+  "latex-workshop.linting.chktex.enabled": true,
+
+  // LTeX+ grammar & spell check of the LaTeX sources (English text).
+  "ltex.enabled": ["latex"],
+  "ltex.language": "en-US",
+  "ltex.latex.commands": {
+    "\\university{}": "ignore",
+    "\\school{}": "ignore",
+    "\\faculty{}": "ignore",
+    "\\headertext{}": "ignore",
+    "\\course{}": "ignore",
+    "\\semester{}": "ignore",
+    "\\instructor{}": "ignore",
+    "\\city{}": "ignore",
+    "\\logo{}": "ignore",
+    "\\coverbackground{}": "ignore",
+    "\\reporttype{}": "ignore",
+    "\\classcode{}": "ignore",
+    "\\group{}": "ignore",
+    "\\addmember{}{}{}{}": "ignore",
+    "\\abbreviation{}{}{}": "ignore",
+    "\\ac{}": "dummy",
+    "\\Ac{}": "dummy",
+    "\\acs{}": "dummy",
+    "\\acl{}": "dummy",
+    "\\acp{}": "pluralDummy",
+    "\\todo{}": "ignore",
+    "\\todo[]{}": "ignore",
+    "\\note{}": "ignore",
+    "\\note[]{}": "ignore"
+  },
+  "ltex.dictionary": {
+    "en-US": [
+      "HCMUT", "bkitevsim", "BkiTevSim", "workmap"
+    ]
+  },
+
+  "files.encoding": "utf8",
+  "[latex]": {
+    "editor.wordWrap": "on"
+  }
+}
