@@ -96,7 +96,9 @@ $q = (0.80,\ 0.15,\ 0.05)$ for the tensor engine, the vector unit and the SFU.
 \subsection{Transition matrix \texorpdfstring{$\Delta$}{Delta}}
 
 $\delta_{ij}$ is the probability of going from node $i$ to node $j$ right after service at node $i$. The nodes are T
-(tensor engine), V (vector unit), S (SFU) and L (inter-layer stage). Each row sums to 1.
+(tensor engine), V (vector unit), S (SFU) and L (inter-layer stage). Each row sums to 1. One network on real
+hardware follows a fixed order of operations; $\Delta$ and $q$ give the average frequencies of the moves over the whole
+mix of networks in the workload, so they are workload parameters, not properties of the hardware.
 
 \begin{table}[H]
 \centering

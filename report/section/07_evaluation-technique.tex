@@ -2,9 +2,14 @@
 
 \subsection{Choice of technique}
 
+\textbf{Discrete-event simulation} is the primary evaluation technique. In the complete accelerator the finite waiting
+areas, the deadline drop and the job slot held across several stations make the stations depend on each other, so the
+exact results of the separate queues no longer hold. Analytical models are used as the reference that the simulation is
+validated against, and for choosing the factor levels.
+
 \textbf{Analytical models} give exact results for each node on its own, and for the whole accelerator in its validation
-configuration (Section 7.2). In the other configurations they are approximations. They are cheap, so they serve as the
-validation reference and for choosing the factor levels. Two whole-system models are used:
+configuration (Section 7.2). In the other configurations they are approximations, but they are cheap to compute. Two
+whole-system models are used:
 \begin{itemize}
   \item \textbf{Jackson network plus Erlang-B (open model).} Each unit is an independent M/M/$c$, M/M/1, M/M/1/$K$ or
         M/M/$\infty$ queue, and the slot pool is an Erlang loss system with the mean holding time $H$. $H$ and the

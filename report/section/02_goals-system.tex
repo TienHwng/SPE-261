@@ -24,7 +24,8 @@
   \item \textbf{Size the accelerator:} find the smallest $N$, $c_T$ and $c_{in}$ that keep the lost fraction below
         5\% and the 95th-percentile latency below $T_{req} = 100$~ms (Section 5.6).
   \item \textbf{Analyse the sensitivity:} predict the effect of the demand, the workload type, the network depth, the
-        memory bandwidth, the FIFO size and the DMA parallelism.
+        memory bandwidth, the FIFO size and the DMA parallelism, and check how much the conclusions depend on the
+        modelling assumptions, in particular the exponential service time.
   \item \textbf{Validate the model:} reproduce the closed-form results of the six required single-queue models
         (M/M/1, M/M/1/$K$, M/M/$c$, M/M/$c$/$K$, M/M/$\infty$ and M/M/$n$/$n$) and the exact product-form results of
         the whole accelerator in its validation configuration (Section 7.2), then measure how far the approximations
@@ -60,7 +61,7 @@ Figure~\ref{fig:arch} shows the system as an open queueing network.
 5 & SFU & \textbf{M/M/1/K} with $K_S=4$ & One special-function unit has a 4-entry FIFO. If the FIFO is full, the operation is computed at once by an approximate lookup-table path (\textbf{approximate op}), and the job goes on as if it had been served. \\
 6 & Inter-layer stage & \textbf{M/M/$\infty$} & Each job slot's own engine re-quantises the output of the layer group and prefetches the next weights. Every job already has its own engine, so this stage never waits. The number of jobs here is limited only by the slot gate. \\
 7 & Output DMA & \textbf{M/M/1} & One engine writes the result back to host memory, and then the job slot is freed. \\
-8 & Routing & Entry split $q$ and transition matrix $\Delta=[\delta_{ij}]$ & At the start of each layer group, the job goes to the unit chosen by $q$. After each operation it goes to another unit or to the inter-layer stage. After the inter-layer stage it starts another layer group ($\delta_{back}$) or finishes ($\delta_{out}$). \\
+8 & Routing & Entry split $q$ and transition matrix $\Delta=[\delta_{ij}]$ & At the start of each layer group, the job goes to the unit chosen by $q$. After each operation it goes to another unit or to the inter-layer stage. After the inter-layer stage it starts another layer group ($\delta_{back}$) or finishes ($\delta_{out}$). The probabilities are the average frequencies of these moves over the mix of networks, not random choices of the hardware. \\
 9 & Done sink and loss sink & -- & These sinks collect the completed requests and the lost requests for the statistics. \\
 \bottomrule
 \end{tabularx}
@@ -92,7 +93,7 @@ Request arrivals & Poisson, periodic or bursty arrivals, whose rate may change o
 Input DMA & A shared FCFS staging ring, 2 engines that share the memory bandwidth, a limit on the ring size, and the drop of stale real-time requests. \\
 Slot allocation & One job slot per job, kept from admission to the end of the output DMA; jobs are lost when no job slot is free. \\
 Compute units & The queue and the servers at the tensor engine, the vector unit and the SFU, and the FIFO limit at the SFU. \\
-Routing & A probabilistic choice of the next unit, with revisits within a layer group and a loop over layer groups. \\
+Routing & A probabilistic choice of the next unit, with revisits within a layer group and a loop over layer groups. The probabilities describe the operation mix of the whole workload. \\
 Inter-layer stage & Re-quantisation, re-layout and prefetch in the job's own slot. \\
 Output and loss & The output DMA, the release of the job slot, and the counting of completed and lost requests. \\
 \bottomrule
@@ -102,6 +103,7 @@ Output and loss & The output DMA, the release of the job slot, and the counting 
 \paragraph{Out of scope.} The following are not modelled:
 \begin{itemize}
   \item Training, and the accuracy of the results;
+  \item The exact sequence of operations of each individual network; the routing describes only its average frequencies;
   \item Clock-cycle timing, caches and memory-bus arbitration;
   \item Power and thermal effects;
   \item The latency of the host OS, of PCIe and of the network;
