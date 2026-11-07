@@ -7,12 +7,12 @@
 The system is an edge AI inference accelerator: an NPU chip on a PCIe card that runs inference
 for several applications at once. Its main parts are:
 \begin{itemize}
-  \item an input DMA with 2 engines, which copies each request's input from the host into a 16-entry staging
+  \item An input DMA with 2 engines, which copies each request's input from the host into a 16-entry staging
         ring on the card;
-  \item a pool of 10 job slots; each job needs one slot to ru (mimic a private SRAM);
-  \item a compute cluster with a tensor engine (2 tensor cores), a vector unit and an SFU with a 4-entry FIFO.
-  \item an inter-layer engine in every job slot, which prepares the next layer group;
-  \item an output DMA, which copies the result back to the host.
+  \item A pool of 10 job slots; each job needs one slot to run (mimic a private SRAM);
+  \item A compute cluster with a tensor engine (2 tensor cores), a vector unit and an SFU with a 4-entry FIFO.
+  \item An inter-layer engine in every job slot, which prepares the next layer group;
+  \item An output DMA, which copies the result back to the host.
 \end{itemize}
 
 \subsubsection{System workflow:} The input DMA copies the request's input to the card. The job then takes a free job slot and keeps it until its result has left the card. The network runs layer group by layer group, where a layer group is a fused block of layers. In each layer group the job visits the tensor engine, the vector unit and the SFU in an order and a number of times set by the routing matrix, and then the inter-layer engine prepares the next layer group. After the last layer group, the output DMA writes the result back and the job slot is freed.

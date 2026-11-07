@@ -3,7 +3,7 @@
 %
 %    config/metadata.tex       title, course, instructor, members  <- edit first
 %    config/abbreviations.tex  abbreviations used with \ac{...}
-%    config/notation.tex       symbols for the "List of Symbols"
+%    config/notation.tex       symbols for the "List of Symbols" (not loaded; see below)
 %    config/report.sty         packages, layout, macros (no report text)
 %    config/assets/            school logo, cover background (template images)
 %    frontmatter/              pages before the table of contents
@@ -21,7 +21,8 @@
 \usepackage[lists]{config/report}
 \input{config/metadata}
 \input{config/abbreviations}
-\input{config/notation}
+% List of Symbols is off: uncomment the next line to bring it back.
+% \input{config/notation}
 
 % Extra row height in every table (the template default is 1.0).
 \renewcommand{\arraystretch}{1.2}

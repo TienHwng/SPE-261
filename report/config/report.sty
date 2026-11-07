@@ -276,6 +276,28 @@
 % around it. The tables of this template are placed with [H] and never
 % move, so \ac counts in them like in the text. Captions are still ignored.
 \acsetup{patch/floats=false}
+% The list of abbreviations is a table like the list of symbols: a header
+% row, then one row per used abbreviation. \AcronymTable is the rows that
+% \acronymsmapF collects; \AcroRerun asks for a second LaTeX run.
+\NewAcroTemplate[list]{rpt-table}{%
+  \AcroNeedPackage{array,longtable}%
+  \acronymsmapF{%
+    \AcroAddRow{\textbf{\acrowrite{short}}&\acrowrite{list}\tabularnewline}}%
+    {\AcroRerun}%
+  \acroheading
+  \acropreamble
+  \par\noindent
+  \begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.2\textwidth}%
+      >{\raggedright\arraybackslash}p{\dimexpr0.8\textwidth-2\tabcolsep\relax}@{}}
+    \toprule
+    \textbf{\rpt@txt@abbreviation}&\textbf{\rpt@txt@meaning}\tabularnewline
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+    \AcronymTable
+  \end{longtable}%
+  \addtocounter{table}{-1}}
 \newif\ifrpt@abbreviations
 \newcommand{\abbreviation}[3]{%
   \DeclareAcronym{#1}{short={#2}, long={#3}}%
@@ -413,6 +435,7 @@
   \newcommand*{\declarationname}{Lời cam đoan}
   \newcommand*{\abbreviationsname}{Danh mục từ viết tắt}
   \newcommand*{\notationname}{Danh mục ký hiệu}
+  \newcommand*{\rpt@txt@abbreviation}{Từ viết tắt}
   \newcommand*{\rpt@txt@symbol}{Ký hiệu}
   \newcommand*{\rpt@txt@meaning}{Ý nghĩa}
   \newcommand*{\rpt@txt@instructor}{Giảng viên hướng dẫn}
@@ -439,6 +462,7 @@
   \newcommand*{\declarationname}{Declaration}
   \newcommand*{\abbreviationsname}{List of Abbreviations}
   \newcommand*{\notationname}{List of Symbols}
+  \newcommand*{\rpt@txt@abbreviation}{Abbreviation}
   \newcommand*{\rpt@txt@symbol}{Symbol}
   \newcommand*{\rpt@txt@meaning}{Meaning}
   \newcommand*{\rpt@txt@instructor}{Instructor}
@@ -596,10 +620,11 @@
   \def\rpt@wt@hcontribution{\rpt@txt@contribution}%
   \setkeys{rpt@wt}{#1}%
   % Column spec and heading row, built before the table starts.
-  \def\rpt@wt@spec{@{}ll}%
+  % name, ID and role take fixed shares of the width; the contribution takes the rest.
+  \def\rpt@wt@spec{@{}P{0.26\textwidth}P{0.14\textwidth}}%
   \def\rpt@wt@head{\textbf{\rpt@wt@hname} & \textbf{\rpt@wt@hid}}%
   \ifrpt@roles
-    \rpt@wt@add\rpt@wt@spec{l}%
+    \rpt@wt@add\rpt@wt@spec{P{0.14\textwidth}}%
     \rpt@wt@add\rpt@wt@head{& \textbf{\rpt@txt@role}}%
   \fi
   \def\rpt@task##1##2{%
@@ -760,7 +785,7 @@
     \section*{\abbreviationsname}%
     \markboth{\abbreviationsname}{}%
     \addcontentsline{toc}{section}{\abbreviationsname}%
-    \printacronyms[heading=none]%
+    \printacronyms[heading=none,template=rpt-table]%
   \fi
   \ifrpt@notation
     \clearpage
