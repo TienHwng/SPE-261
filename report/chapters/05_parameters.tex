@@ -71,6 +71,10 @@ installations. Workload parameters describe the requests and vary from one insta
 % \end{itemize}
 % The service times of the vector unit, the \ac{sfu} and the inter-layer stage are set directly.
 
+Table~\ref{tab:baseline} gives the baseline value of each node. The mean service time of the slot gate is the
+holding time $H$. The job's whole stay in its job slot, and it is not a parameter because it follows from the
+service times of the other nodes.
+
 \begin{table}[H]
   \centering
   \caption{Baseline values of each node}\label{tab:baseline}
@@ -125,6 +129,9 @@ A typical layer group starts with a tensor operation, followed by an activation 
 
 After the inter-layer stage, the job starts another layer group with probability $\delta_{back} = 0.75$, otherwise it goes to the output \ac{dma} with probability $\delta_{out} = 0.25$. On average a
 job has $1/\delta_{out} = 4$ layer groups.
+
+
+The baseline entry split is $q = (0.80,\ 0.15,\ 0.05)$ for the tensor engine, the vector unit and the SFU\@.
 
 \subsection{Deadline policy for stale real-time requests}
 
