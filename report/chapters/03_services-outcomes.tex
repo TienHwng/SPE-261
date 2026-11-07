@@ -3,46 +3,43 @@
 \subsection{Services}
 
 \begin{table}[H]
-  \centering
-  \caption{Services of the accelerator}
-  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{3.2cm}L@{}}
-    \toprule
-    \textbf{Service} & \textbf{Provided by} & \textbf{Description} \\
-    \midrule
-    S1. Input transfer & Input \ac{dma} & Copy the request's input tensor from host memory to the card. \\
-    S2. Slot allocation & Slot gate and job-slot pool & Reserve a job slot (\ac{sram} partition and descriptor) for the job's whole stay. \\
-    S3. Tensor compute & Tensor engine & Run one \ac{gemm} or convolution operation; a job may visit the tensor engine several times. \\
-    S4. Vector and special functions & Vector unit and \ac{sfu} & Run one element-wise, pooling, activation, softmax or normalisation operation. \\
-    S5. Inter-layer stage & Inter-layer engine & Re-quantise, re-lay-out and prefetch the weights between layer groups. \\
-    S6. Output and completion & Output \ac{dma} and done sink & Copy the result back, release the job slot and end the request. \\
-    \bottomrule
-  \end{tabularx}
+\centering
+\caption{Services of the accelerator}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{3.2cm}L}
+\toprule
+\textbf{Service} & \textbf{Provided by} & \textbf{Description} \\
+\midrule
+S1. Input transfer & Input \ac{dma} & Copy the request's input to the card. \\
+S2. Slot allocation & Job-slot pool & Give the job a slot for its whole stay. \\
+S3. Tensor compute & Tensor engine & Run one tensor operation. \\
+S4. Vector and special functions & Vector unit and \ac{sfu} & Run one vector or special-function operation. \\
+S5. Inter-layer stage & Inter-layer engine & Prepare the next layer group. \\
+S6. Output and completion & Output \ac{dma} & Copy the result back and free the slot. \\
+\bottomrule
+\end{tabularx}
 \end{table}
 
 \subsection{Outcomes}
 
-Each service can be done correctly, done incorrectly, or not done. \Cref{tab:outcomes} lists the outcomes of each service.
+Each service can be done correctly, done incorrectly, or not done. The table below lists the outcomes of each service.
 
 \begin{table}[H]
-  \centering
-  \caption{Outcomes of each service}%
-  \label{tab:outcomes}
-  \small
-  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.4cm}LLL@{}}
-    \toprule
-    \textbf{Service} & \textbf{Done correctly} & \textbf{Done incorrectly} & \textbf{Not done} \\
-    \midrule
-    S1. Input transfer & The transfer starts after a wait $W_{q,in} < \tau_d$. & \textbf{Late start:} a best-effort request waited at least $\tau_d$ and was served late. & \textbf{Rejected:} the staging ring was full ($K_{in}$ reached) on arrival. \textbf{Dropped:} a real-time request waited $\tau_d$ and was dropped as stale. \textbf{Unfinished:} the request is still at the input \ac{dma} at $T_{end}$. \\
-    \addlinespace
-    S2. Slot allocation & A free job slot is assigned at once. & \textbf{Slot held idle:} the job slot is reserved while its job only waits in a unit queue, so its \ac{sram} is unused and unavailable to other jobs. & \textbf{No slot:} all $N$ job slots are taken, so BUSY is returned and the request is lost. \\
-    \addlinespace
-    S3. Tensor compute & The operation starts after a wait $W_q < W^{*}$. & \textbf{Late operation:} the wait is at least $W^{*}$. & \textbf{Unfinished:} the operation is still in the tensor queue at $T_{end}$. \\
-    \addlinespace
-    S4. Vector and special functions & The operation starts after a wait $W_q < W^{*}$. & \textbf{Late operation:} the wait is at least $W^{*}$. \textbf{Approximate operation:} the \ac{sfu} \ac{fifo} was full ($K_S$ reached), so the result came from the approximate path. & \textbf{Unfinished:} the operation is still in a queue at $T_{end}$. \\
-    \addlinespace
-    S5. Inter-layer stage & The stage is done with no wait. This always happens, because every job slot has its own engine. & -- & \textbf{Unfinished:} the job is still in the inter-layer stage at $T_{end}$. \\
-    \addlinespace
-    S6. Output and completion & The result is returned within $T_{req}$, all operations are exact, and the job slot is released. & \textbf{Requirement miss:} the end-to-end latency is greater than $T_{req}$. \textbf{Degraded result:} the job had at least one approximate op. & \textbf{Unfinished:} the job is still inside at $T_{end}$, so its job slot is not released normally. \\
-    \bottomrule
-  \end{tabularx}
+\centering
+\caption{Outcomes of each service}%
+\label{tab:outcomes}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.4cm}LLL}
+\toprule
+\textbf{Service} & \textbf{Done correctly} & \textbf{Done incorrectly} & \textbf{Not done} \\
+\midrule
+S1. Input transfer & The transfer starts within $\tau_d$. & Late start: a best-effort request waited at least $\tau_d$. & Rejected: the staging ring is full. Dropped: a real-time request waited $\tau_d$. \\
+S2. Slot allocation & A slot is assigned at once. & -- & No slot: all $N$ slots are taken, so the request is lost. \\
+S3. Tensor compute & The operation starts within $W^{*}$. & Late operation: the wait is at least $W^{*}$. & -- \\
+S4. Vector and special functions & The operation starts within $W^{*}$. & Late operation: the wait is at least $W^{*}$. Approximate operation: the \ac{sfu} \ac{fifo} is full. & -- \\
+S5. Inter-layer stage & Done with no wait. & -- & -- \\
+S6. Output and completion & The result is returned within $T_{req}$, with all operations exact. & Requirement miss: the latency is greater than $T_{req}$. Degraded result: at least one operation was approximated. & -- \\
+\bottomrule
+\end{tabularx}
 \end{table}
+
+A request that is still inside the accelerator at $T_{end}$ is counted as unfinished.

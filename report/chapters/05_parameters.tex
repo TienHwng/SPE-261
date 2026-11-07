@@ -6,47 +6,47 @@ installations. Workload parameters describe the requests and vary from one insta
 \subsection{System parameters}
 
 \begin{table}[H]
-  \centering
-  \caption{System parameters}\label{tab:sysparams}
-  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.26\textwidth}>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}X@{}}
-    \toprule
-    \textbf{Parameter} & \textbf{Symbol} & \textbf{Meaning} \\
-    \midrule
-    Number of input \ac{dma} engines & $c_{in}$ & The number of servers at the input \ac{dma}. \\
-    Staging ring capacity & $K_{in}$ & The maximum number of requests at the input \ac{dma} (waiting and being transferred). \\
-    Number of job slots & $N$ & The size of the job-slot pool (M/M/$N$/$N$). \\
-    Number of tensor cores & $c_T$ & The number of servers at the tensor engine. \\
-    \ac{sfu} capacity & $K_S$ & The maximum number of operations at the \ac{sfu} (waiting and being served). \\
-    Memory bandwidth & $B$ & The bandwidth of the host link in each direction (1 GB/s = 1 MB/ms). The $c_{in}$ input \ac{dma} engines share the input port, and each engine gets $B/c_{in}$. The single output \ac{dma} engine uses the whole output port. \\
-    Service rates & $\mu_{in}$, $\mu_T$, $\mu_V$, $\mu_S$, $\mu_L$, $\mu_{out}$ & The rates of the \ac{dma}, compute and inter-layer stages (per ms per server). \\
-    Service-time distribution & -- & Exponential at every node in the baseline. \\
-    Input deadline & $\tau_d$ & The input wait after which a real-time request is stale. \\
-    Queue discipline & -- & \ac{fcfs} at every node. \\
-    \bottomrule
-  \end{tabularx}
+\centering
+\caption{System parameters}\label{tab:sysparams}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.26\textwidth}>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Parameter} & \textbf{Symbol} & \textbf{Meaning}\\
+\midrule
+Number of input \ac{dma} engines & $c_{in}$ & The number of servers at the input \ac{dma}.\\
+Staging ring capacity & $K_{in}$ & The maximum number of requests at the input \ac{dma}, waiting or being transferred.\\
+Number of job slots & $N$ & The size of the job-slot pool.\\
+Number of tensor cores & $c_T$ & The number of servers at the tensor engine.\\
+\ac{sfu} capacity & $K_S$ & The maximum number of operations at the \ac{sfu}, waiting or being served.\\
+Memory bandwidth & $B$ & The bandwidth of the host link in each direction (GB/s). Each input engine gets $B/c_{in}$; the output \ac{dma} gets all of $B$.\\
+Service rates & $\mu_{in}$, $\mu_T$, $\mu_V$, $\mu_S$, $\mu_L$, $\mu_{out}$ & The service rate of one server at each node (/ms).\\
+Service-time distribution & -- & Exponential at every node in the baseline.\\
+Input deadline & $\tau_d$ & The input wait after which a real-time request is stale.\\
+Queue discipline & -- & Every node serves in \ac{fcfs} order.\\
+\bottomrule
+\end{tabularx}
 \end{table}
 
 \subsection{Workload parameters}
 
 \begin{table}[H]
-  \centering
-  \caption{Workload parameters}\label{tab:wlparams}
-  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.26\textwidth}>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}X@{}}
-    \toprule
-    \textbf{Parameter} & \textbf{Symbol} & \textbf{Meaning} \\
-    \midrule
-    Arrival rate & $\lambda$ & The number of requests per ms. Arrivals are Poisson in the baseline; workloads W4 and W5 (\cref{sec:workload}) use periodic and time-varying arrivals. \\
-    Request class & C1, C2, C3 & The kind of network. It sets $D_{in}$, $D_{out}$ and $w_T$ (\cref{sec:workload}). \\
-    Class mix & $(p_1, p_2, p_3)$ & The share of the requests of each class. Workloads W1 to W6 use one class; W7 mixes them (\cref{sec:workload}). \\
-    Input size & $D_{in}$ & The size of the input tensor of one request (MB). \\
-    Output size & $D_{out}$ & The size of the result of one request (MB). \\
-    Work per tensor operation & $w_T$ & The number of operations per tensor-engine visit (GOP). \\
-    Real-time fraction & $p_{rt}$ & The share of requests that are real-time. A real-time request is dropped when its input wait reaches $\tau_d$. \\
-    Entry split & $q = (q_T, q_V, q_S)$ & The probabilities of the first unit of each layer group. \\
-    Transition matrix & $\Delta = [\delta_{ij}]$ & The probabilities of the next node after each operation. \\
-    Next-layer-group probability & $\delta_{back}$ & The probability of another layer group after the inter-layer stage. The number of layer groups is geometric with mean $1/(1-\delta_{back})$. \\
-    \bottomrule
-  \end{tabularx}
+\centering
+\caption{Workload parameters}\label{tab:wlparams}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.26\textwidth}>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Parameter} & \textbf{Symbol} & \textbf{Meaning}\\
+\midrule
+Arrival rate & $\lambda$ & The number of requests per ms (Poisson in the baseline).\\
+Request class & C1, C2, C3 & The kind of network; it sets $D_{in}$, $D_{out}$ and $w_T$.\\
+Class mix & $(p_1, p_2, p_3)$ & The share of the requests of each class.\\
+Input size & $D_{in}$ & The size of the input of one request (MB).\\
+Output size & $D_{out}$ & The size of the result of one request (MB).\\
+Work per tensor operation & $w_T$ & The number of operations per tensor-engine visit (GOP).\\
+Real-time fraction & $p_{rt}$ & The share of requests that are dropped when their input waits reach $\tau_d$.\\
+Entry split & $q = (q_T, q_V, q_S)$ & The probabilities of the first unit of each layer group.\\
+Transition matrix & $\Delta = [\delta_{ij}]$ & The probabilities of the next node after each operation.\\
+Next-layer-group probability & $\delta_{back}$ & The probability of another layer group after the inter-layer stage; the mean number of layer groups is $1/(1-\delta_{back})$.\\
+\bottomrule
+\end{tabularx}
 \end{table}
 
 % \subsection{Baseline values}
@@ -71,7 +71,7 @@ installations. Workload parameters describe the requests and vary from one insta
 % \end{itemize}
 % The service times of the vector unit, the \ac{sfu} and the inter-layer stage are set directly.
 
-Table~\ref{tab:baseline} gives the baseline value of each node. The mean service time of the slot gate is the
+The table below gives the baseline value of each node. The mean service time of the slot gate is the
 holding time $H$, which is the job's whole stay in its job slot. $H$ is not a parameter, because it follows from
 the service times of the other nodes.
 
@@ -107,9 +107,8 @@ the service times of the other nodes.
 \subsection{Transition matrix \texorpdfstring{$\Delta$}{Delta}}
 
 $\delta_{ij}$ is the probability of going from node $i$ to node $j$ right after service at node $i$. The nodes are T
-(tensor engine), V (vector unit), S (\ac{sfu}) and L (inter-layer stage). One network on real
-hardware follows a fixed order of operations; $\Delta$ and $q$ give the average frequencies of the moves over the whole
-mix of networks in the workload, so they are workload parameters, not properties of the hardware.
+(tensor engine), V (vector unit), S (\ac{sfu}) and L (inter-layer stage). $\Delta$ and $q$ give the average frequencies of the moves over the whole
+mix of networks in the workload, so they are workload parameters.
 
 \begin{table}[H]
   \centering
@@ -155,9 +154,9 @@ pure M/M/$c$/$K$ queue, so it is switched off in the validation runs (\cref{sec:
 
 \subsection{Performance requirements}\label{sec:requirements}
 
-The performance requirements are used to classify the outcomes and to check objective 3. They do not change the
-behaviour of the system. The acceptable input wait is not repeated here: it is the deadline $\tau_d$ of
-\cref{tab:deadline}, which is a system parameter because it causes the stale drops.
+The performance requirements are used to classify the outcomes (\cref{tab:outcomes}) and to check objective 3 and
+they do not change the behavior of the system. The acceptable input wait is the deadline $\tau_d$
+(\cref{tab:deadline}).
 
 \begin{table}[H]
   \centering
