@@ -322,6 +322,19 @@
 \instructor{}\city{}\logo{}\coverbackground{}
 \reporttype{}\classcode{}\group{}
 
+% The same values, for the text of the report, so that nothing set here is
+% typed twice:  "Group \thegroup."  ->  "Group SPE-CC-005."
+\newcommand*{\theuniversity}{\rpt@university}
+\newcommand*{\theschool}{\rpt@school}
+\newcommand*{\thefaculty}{\rpt@faculty}
+\newcommand*{\thecourse}{\rpt@course}
+\newcommand*{\thesemester}{\rpt@semester}
+\newcommand*{\theinstructor}{\rpt@instructor}
+\newcommand*{\thecity}{\rpt@city}
+\newcommand*{\thereporttype}{\rpt@reporttype}
+\newcommand*{\theclasscode}{\rpt@classcode}
+\newcommand*{\thegroup}{\rpt@group}
+
 % Default date: month and year of the build, in the report language
 % ("November 2026" / "tháng 11 năm 2026"). \date{...} in metadata.tex
 % replaces it with a fixed date.
@@ -333,17 +346,54 @@
     December\fi\space\number\year}
 \fi
 
-% \addmember{Full name}{Student ID}{Contribution}{Workload}
+% Tasks: \addtask{key}{Column heading} declares one tick column of the work
+% table (\printworktable), in the order of the calls. Declare the tasks
+% before the members that use them.
+\RequirePackage{keyval}
+\newcommand*{\rpt@tasks}{}
+\newcommand{\addtask}[2]{%
+  \g@addto@macro\rpt@tasks{\rpt@task{#1}{#2}}%
+  \define@key{rpt@task}{#1}[]{\@namedef{rpt@m@task@#1}{}}}
+
+% \addmember[role=..., tasks={key,key}]{Full name}{Student ID}{Contribution}{Workload}
 % Members are stored once and printed by the cover and member tables;
-% their names also fill the "Author" field of the PDF.
+% their names also fill the "Author" field of the PDF. The optional keys
+% only feed the work table; a task key that was not declared with \addtask
+% is a keyval error.
+\define@key{rpt@member}{role}{\def\rpt@m@role{#1}}
+\define@key{rpt@member}{tasks}{\setkeys{rpt@task}{#1}}
+\newif\ifrpt@roles          % true once a member has a role
 \newcommand*{\rpt@members}{}
+\newcommand*{\rpt@workrows}{}
 \newcommand*{\rpt@authors}{}
-\newcommand{\addmember}[4]{%
-  \g@addto@macro\rpt@members{\rpt@member{#1}{#2}{#3}{#4}}%
+\newcommand{\addmember}[5][]{%
+  \g@addto@macro\rpt@members{\rpt@member{#2}{#3}{#4}{#5}}%
+  % Row of the work table: name, ID, role, tick cells, contribution,
+  % workload. The tick cells ("& \checkmark &" ...) are worked out here,
+  % so that no \if is left inside the table.
+  \begingroup
+  \def\rpt@m@role{}%
+  \setkeys{rpt@member}{#1}%
+  \ifx\rpt@m@role\@empty\else\global\rpt@rolestrue\fi
+  \def\rpt@m@cells{}%
+  \def\rpt@task##1##2{%
+    \ifcsname rpt@m@task@##1\endcsname
+      \expandafter\def\expandafter\rpt@m@cells\expandafter{\rpt@m@cells
+        & \checkmark}%
+    \else
+      \expandafter\def\expandafter\rpt@m@cells\expandafter{\rpt@m@cells &}%
+    \fi}%
+  \rpt@tasks
+  \xdef\rpt@workrows{\unexpanded\expandafter{\rpt@workrows}%
+    \noexpand\rpt@workmember{\unexpanded{#2}}{\unexpanded{#3}}%
+      {\unexpanded\expandafter{\rpt@m@role}}%
+      {\unexpanded\expandafter{\rpt@m@cells}}%
+      {\unexpanded{#4}}{\unexpanded{#5}}}%
+  \endgroup
   \ifx\rpt@authors\@empty
-    \gdef\rpt@authors{#1}%
+    \gdef\rpt@authors{#2}%
   \else
-    \g@addto@macro\rpt@authors{, #1}%
+    \g@addto@macro\rpt@authors{, #2}%
   \fi}
 \newcounter{rpt@member}
 
@@ -374,6 +424,8 @@
   \newcommand*{\rpt@txt@no}{STT}
   \newcommand*{\rpt@txt@fullname}{Họ và tên}
   \newcommand*{\rpt@txt@contribution}{Nhiệm vụ}
+  \newcommand*{\rpt@txt@role}{Vai trò}
+  \newcommand*{\rpt@txt@rating}{Đánh giá}
   \newcommand*{\rpt@txt@percentage}{Mức độ}
   \newcommand*{\rpt@txt@evaluation}{Đánh giá}
   \newcommand*{\rpt@txt@semester}{Học kỳ}
@@ -398,6 +450,8 @@
   \newcommand*{\rpt@txt@no}{No.}
   \newcommand*{\rpt@txt@fullname}{Full name}
   \newcommand*{\rpt@txt@contribution}{Contribution}
+  \newcommand*{\rpt@txt@role}{Role}
+  \newcommand*{\rpt@txt@rating}{Rating}
   \newcommand*{\rpt@txt@percentage}{Percentage}
   \newcommand*{\rpt@txt@evaluation}{Evaluation}
   \newcommand*{\rpt@txt@semester}{Semester}
@@ -513,6 +567,77 @@
   \end{center}
   \endgroup}
 
+% Work table (booktabs, \textwidth wide), one row per \addmember:
+%   name | ID | role | one tick column per \addtask | contribution
+%   [| workload] [| empty "Rating" column for the lecturer]
+% The role column appears when a member has a role=. Options:
+%   rating, workload       add these columns
+%   namefont=\ttfamily     font of the names and IDs
+%   name=, id=, contribution=   headings of those columns (default: the
+%                          template's fixed words in the report language)
+% e.g. \printworktable[rating, name=Student, contribution=Work description]
+% Put it in a table float to give it a caption.
+\newif\ifrpt@wt@rating
+\newif\ifrpt@wt@workload
+\define@key{rpt@wt}{rating}[true]{\csname rpt@wt@rating#1\endcsname}
+\define@key{rpt@wt}{workload}[true]{\csname rpt@wt@workload#1\endcsname}
+\define@key{rpt@wt}{namefont}{\def\rpt@wt@namefont{#1}}
+\define@key{rpt@wt}{name}{\def\rpt@wt@hname{#1}}
+\define@key{rpt@wt}{id}{\def\rpt@wt@hid{#1}}
+\define@key{rpt@wt}{contribution}{\def\rpt@wt@hcontribution{#1}}
+% \rpt@wt@add\macro{tokens}: append the tokens to \macro (locally).
+\newcommand{\rpt@wt@add}[2]{%
+  \expandafter\def\expandafter#1\expandafter{#1#2}}
+\newcommand{\printworktable}[1][]{%
+  \begingroup
+  \rpt@wt@ratingfalse\rpt@wt@workloadfalse\def\rpt@wt@namefont{}%
+  \def\rpt@wt@hname{\rpt@txt@studentname}%
+  \def\rpt@wt@hid{\rpt@txt@studentid}%
+  \def\rpt@wt@hcontribution{\rpt@txt@contribution}%
+  \setkeys{rpt@wt}{#1}%
+  % Column spec and heading row, built before the table starts.
+  \def\rpt@wt@spec{@{}ll}%
+  \def\rpt@wt@head{\textbf{\rpt@wt@hname} & \textbf{\rpt@wt@hid}}%
+  \ifrpt@roles
+    \rpt@wt@add\rpt@wt@spec{l}%
+    \rpt@wt@add\rpt@wt@head{& \textbf{\rpt@txt@role}}%
+  \fi
+  \def\rpt@task##1##2{%
+    \rpt@wt@add\rpt@wt@spec{c}%
+    \rpt@wt@add\rpt@wt@head{& \textbf{##2}}}%
+  \rpt@tasks
+  \rpt@wt@add\rpt@wt@spec{L}%
+  \rpt@wt@add\rpt@wt@head{& \textbf{\rpt@wt@hcontribution}}%
+  \ifrpt@wt@workload
+    \rpt@wt@add\rpt@wt@spec{c}%
+    \rpt@wt@add\rpt@wt@head{& \textbf{\rpt@txt@percentage}}%
+  \fi
+  \ifrpt@wt@rating
+    \rpt@wt@add\rpt@wt@spec{l}%
+    \rpt@wt@add\rpt@wt@head{& \textbf{\rpt@txt@rating}}%
+  \fi
+  \rpt@wt@add\rpt@wt@spec{@{}}%
+  % Body rows.
+  \def\rpt@wt@body{}%
+  \def\rpt@workmember##1##2##3##4##5##6{% name, ID, role, ticks, contr., load
+    \rpt@wt@add\rpt@wt@body{{\rpt@wt@namefont ##1} & {\rpt@wt@namefont ##2}}%
+    \ifrpt@roles\rpt@wt@add\rpt@wt@body{& ##3}\fi
+    \rpt@wt@add\rpt@wt@body{##4 & ##5}%
+    \ifrpt@wt@workload\rpt@wt@add\rpt@wt@body{& ##6}\fi
+    \ifrpt@wt@rating\rpt@wt@add\rpt@wt@body{&}\fi
+    \rpt@wt@add\rpt@wt@body{\\}}%
+  \rpt@workrows
+  \edef\rpt@wt@begin{\noexpand\begin{tabularx}{\noexpand\textwidth}%
+    {\unexpanded\expandafter{\rpt@wt@spec}}}%
+  \rpt@wt@begin
+    \toprule
+    \rpt@wt@head \\
+    \midrule
+    \rpt@wt@body
+    \bottomrule
+  \end{tabularx}%
+  \endgroup}
+
 % Cover block "Lecturer / Class / Group / Students", in the group's layout:
 % a 5 cm indent, then label | name | student ID. The rows are collected in
 % \rpt@coverrows before the tabular starts, so that rows can be skipped
@@ -521,15 +646,27 @@
 \newcommand{\rpt@coverrow}[3]{% label, name, ID
   \xdef\rpt@coverrows{\unexpanded\expandafter{\rpt@coverrows}%
     \unexpanded{#1} & \unexpanded{#2} & \unexpanded{#3}\noexpand\\}}
+% Extra space between the parts (Lecturer, Class, Group, Students); none
+% before the first part that is printed, none inside a part. Half a line;
+% \normalbaselineskip, because a tabular sets \baselineskip to 0.
+\newcommand*{\rpt@covergap}{0.5\normalbaselineskip}
+\newcommand{\rpt@coverpart}{%
+  \ifx\rpt@coverrows\@empty\else
+    \g@addto@macro\rpt@coverrows{\noalign{\vskip\rpt@covergap}}%
+  \fi}
 \newcommand{\rpt@coverinfo}{%
   \begingroup
   \gdef\rpt@coverrows{}%
   \ifx\rpt@instructor\@empty\else
+    \rpt@coverpart
     \rpt@coverrow{\rpt@txt@lecturer:}{\rpt@instructor}{}\fi
   \ifx\rpt@classcode\@empty\else
+    \rpt@coverpart
     \rpt@coverrow{\rpt@txt@class:}{\rpt@classcode}{}\fi
   \ifx\rpt@group\@empty\else
+    \rpt@coverpart
     \rpt@coverrow{\rpt@txt@group:}{\rpt@group}{}\fi
+  \rpt@coverpart
   % "Students:" only on the first member's row.
   \def\rpt@label{\rpt@txt@students:}%
   \def\rpt@member##1##2##3##4{%
@@ -577,9 +714,7 @@
     \vspace{1cm}
     \ifx\rpt@logo\@empty\else
       \begin{center}
-        % 3.4 cm: the logo file has ~7% blank margin, so this matches the
-        % 3 cm tightly cropped logo of the original cover.
-        \includegraphics[width=3.4cm]{\rpt@logo}
+        \includegraphics[width=4.5cm]{\rpt@logo}
       \end{center}
       \vspace{1cm}
     \fi
@@ -601,7 +736,7 @@
     \rpt@coverinfo
     \vfill
     \begin{center}
-      {\footnotesize\MakeUppercase{\rpt@city}, \@date}
+      {\footnotesize\rpt@city, \@date}
     \end{center}
   \end{titlepage}
   \endgroup}
