@@ -1,48 +1,48 @@
-\section{Workload}
+\section{Workload}\label{sec:workload}
 
-The workload is the list of requests that the accelerator receives. No real accelerator is available to record a trace, so the workload is generated synthetically from the distributions in Section 5. Three request classes describe different kinds of networks.
+The workload is the list of requests that the accelerator receives. No real accelerator is available to record a trace, so the workload is generated synthetically from the distributions in \cref{sec:parameters}. Three request classes describe different kinds of networks.
 
 \begin{table}[H]
-\centering
-\caption{Request classes}
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.5cm}rrrL}
-\toprule
-\textbf{Class} & \textbf{$D_{in}$} & \textbf{$D_{out}$} & \textbf{$w_T$} & \textbf{Expected bottleneck} \\
-\midrule
-C1 baseline (for example, a detection CNN) & 2 MB & 0.2 MB & 0.14 GOP & Job slots and tensor engine \\
-C2 memory-intensive (for example, high-resolution images) & 8 MB & 0.4 MB & 0.07 GOP & Input DMA \\
-C3 compute-intensive (for example, a larger transformer) & 2 MB & 0.2 MB & 0.42 GOP & Tensor engine \\
-\bottomrule
-\end{tabularx}
+  \centering
+  \caption{Request classes}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.5cm}rrrL@{}}
+    \toprule
+    \textbf{Class} & \textbf{$D_{in}$} & \textbf{$D_{out}$} & \textbf{$w_T$} & \textbf{Expected bottleneck} \\
+    \midrule
+    C1 baseline (for example, a detection \ac{cnn}) & 2 MB & 0.2 MB & 0.14 GOP & Job slots and tensor engine \\
+    C2 memory-intensive (for example, high-resolution images) & 8 MB & 0.4 MB & 0.07 GOP & Input \ac{dma} \\
+    C3 compute-intensive (for example, a larger transformer) & 2 MB & 0.2 MB & 0.42 GOP & Tensor engine \\
+    \bottomrule
+  \end{tabularx}
 \end{table}
 
-These classes are synthetic examples, not measured profiles of particular networks. Table~\ref{tab:workloads} lists the workloads.
+These classes are synthetic examples, not measured profiles of particular networks. \Cref{tab:workloads} lists the workloads.
 
 \begin{table}[H]
-\centering
-\caption{Workloads}\label{tab:workloads}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.04\textwidth}>{\raggedright\arraybackslash}p{0.14\textwidth}>{\raggedright\arraybackslash}p{0.25\textwidth}>{\raggedright\arraybackslash}X@{}}
-\toprule
-\textbf{Id} & \textbf{Workload} & \textbf{Arrival process} & \textbf{Purpose}\\
-\midrule
-W1 & Baseline & Poisson, $\lambda = 0.2$~/ms, class C1 &
-  The reference operating point.\\
-W2 & Memory-intensive & Poisson, $\lambda = 0.1$~/ms, class C2 &
-  The input DMA is the bottleneck.\\
-W3 & Compute-intensive & Poisson, $\lambda = 0.08$~/ms, class C3 &
-  The tensor engine is the bottleneck.\\
-W4 & Periodic arrivals & One request every 5~ms, class C1 &
-  Checks the Poisson assumption (same mean rate as W1).\\
-W5 & Burst & Poisson at 0.1~/ms, with 0.35~/ms between 2\,000 and 3\,000~ms; arrivals stop at 5\,000~ms, class C1 &
-  How losses and queues build up and drain after a surge.\\
-W6 & Validation & As in Section 7.2 &
-  Comparison with the exact results.\\
-W7 & Mixed tenants & Poisson, $\lambda = 0.15$~/ms, class mix C1 60\%, C2 30\%, C3 10\% &
-  How the classes delay each other; metrics are reported per class.\\
-\bottomrule
-\end{tabularx}
+  \centering
+  \caption{Workloads}\label{tab:workloads}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.04\textwidth}>{\raggedright\arraybackslash}p{0.14\textwidth}>{\raggedright\arraybackslash}p{0.25\textwidth}>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Id} & \textbf{Workload} & \textbf{Arrival process} & \textbf{Purpose} \\
+    \midrule
+    W1 & Baseline & Poisson, $\lambda = 0.2$~/ms, class C1 &
+      The reference operating point. \\
+    W2 & Memory-intensive & Poisson, $\lambda = 0.1$~/ms, class C2 &
+      The input \ac{dma} is the bottleneck. \\
+    W3 & Compute-intensive & Poisson, $\lambda = 0.08$~/ms, class C3 &
+      The tensor engine is the bottleneck. \\
+    W4 & Periodic arrivals & One request every 5~ms, class C1 &
+      Checks the Poisson assumption (same mean rate as W1). \\
+    W5 & Burst & Poisson at 0.1~/ms, with 0.35~/ms between 2\,000 and 3\,000~ms; arrivals stop at 5\,000~ms, class C1 &
+      How losses and queues build up and drain after a surge. \\
+    W6 & Validation & As in \cref{sec:validation} &
+      Comparison with the exact results. \\
+    W7 & Mixed tenants & Poisson, $\lambda = 0.15$~/ms, class mix C1 60\%, C2 30\%, C3 10\% &
+      How the classes delay each other; metrics are reported per class. \\
+    \bottomrule
+  \end{tabularx}
 \end{table}
 
 W1--W4, W6 and W7 are steady-state runs, so the warm-up period is removed; W5 is a terminating run that starts with an empty accelerator and ends at $T_{end} = 5\,100$~ms. The run lengths and the number of replications are chosen in Step 8 (Phase 2).

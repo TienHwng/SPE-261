@@ -1,6 +1,6 @@
-\section{Evaluation technique}
+\section{Evaluation technique}\label{sec:evaluation}
 
-\subsection{Choice of technique}
+\subsection{Choice of technique}\label{sec:technique}
 
 \textbf{Discrete-event simulation} on the \texttt{bkitevsim} framework is the primary evaluation technique. Each station
 alone is a classical single queue with an exact formula, but in the complete accelerator the finite waiting areas, the
@@ -8,11 +8,13 @@ deadline drop and the job slot held across several stations make the stations de
 results no longer hold. Simulation does not need these assumptions. Measurement is not possible, because no prototype
 of the accelerator exists.
 
-Analytical models are still used in two ways: the demand of each unit per job gives the range in which the factor levels are chosen, and the exact results of the single queues and of the validation configuration are the reference for validating the simulation (Section 7.2).
+Analytical models are still used in two ways: the demand of each unit per job gives the range in which the factor levels are chosen, and the exact results of the single queues and of the validation configuration are the reference for validating the simulation (\cref{sec:validation}).
 
-\subsection{Verification and validation}
+\subsection{Verification and validation}\label{sec:validation}
 
-\subsubsection{Verification} checks that the model is implemented correctly:
+\subsubsection{Verification}
+
+Verification checks that the model is implemented correctly:
 \begin{itemize}
   \item \textbf{Simplified and deterministic cases}: one job alone, with deterministic service and with routing fixed
         to T $\to$ V $\to$ L for one layer group, must take exactly $4.1 + 1.6 + 0.8 + 3.0 + 0.3 = 9.8$~ms;
@@ -23,14 +25,16 @@ Analytical models are still used in two ways: the demand of each unit per job gi
   \item \textbf{Seeds}: a fixed seed reproduces the same run.
 \end{itemize}
 
-\subsubsection{Validation} checks that the model represents the system, by comparison with exact results:
+\subsubsection{Validation}
+
+Validation checks that the model represents the system, by comparison with exact results:
 \begin{itemize}
   \item each node is run alone with Poisson input and compared with its exact formula (M/M/1, M/M/1/$K$, M/M/$c$,
         M/M/$c$/$K$, M/M/$\infty$ and M/M/$n$/$n$);
   \item the whole accelerator is run with $K_{in} = K_S = \infty$, the deadline off and $N = \infty$, where it is an
         open Jackson network with feedback~\cite{jackson1963} and the utilisation and mean response time of every
         node are exact;
-  \item the main assumptions of Table 2.3 are replaced one at a time (deterministic service, fixed depth of 4 layer
+  \item the main assumptions of \cref{tab:assumptions} are replaced one at a time (deterministic service, fixed depth of 4 layer
         groups, periodic and bursty arrivals); if the conclusions do not change, the assumption is acceptable.
 \end{itemize}
 The baseline values are hypothetical, because no real chip is available to measure; this is a limitation of the study.

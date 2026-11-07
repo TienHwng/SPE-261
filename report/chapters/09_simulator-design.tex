@@ -1,5 +1,5 @@
 % chktex-file 36  (function names like \texttt{run()} have no space before the parenthesis)
-\section{Preliminary simulator design}
+\section{Preliminary simulator design}\label{sec:simulator}
 
 This section is preliminary: the final class and event design is part of Phase 2.
 
@@ -30,7 +30,7 @@ make run-apps EXAMPLE=apps.ai_accelerator_app
 \noindent We checked this layout on a copy of the release: a stub model placed this way ran through that target,
 and every released file stayed byte-identical.
 
-\paragraph{Mapping to the reference design.} Table~\ref{tab:refdesign} maps the reference design of the assignment
+\paragraph{Mapping to the reference design.} \Cref{tab:refdesign} maps the reference design of the assignment
 (its Figures 2 and 3) onto our model.
 
 \begin{table}[H]
@@ -51,7 +51,7 @@ Processing event (\texttt{create()}) & Events are created with \texttt{create\_e
   per-request records and the log\\
 Configuration and setup: options parser, Make build system & \texttt{SimulationOptions} with our parameters in
   \texttt{model\_params}; the teacher's \texttt{Makefile}\\
-Application layer: process or user model & The eight LPs of Table~\ref{tab:lps}\\
+Application layer: process or user model & The eight LPs of \cref{tab:lps}\\
 Core: dispatcher, event processing, priority queue & The framework's \texttt{BkSysCoEventLoop} and its LadderQueue,
   unchanged\\
 Infrastructure: state management, communication layer & Each LP's state is a \texttt{BkSysLogicalProcessState}
@@ -65,7 +65,7 @@ Each node becomes one logical process (LP) on \texttt{bkitevsim}. The LPs commun
 \texttt{BkSysCoLogicalProcess} (constraint 1 below). Their logic is event-driven in \texttt{handle\_event()}, as in the
 framework's own examples, and \texttt{coroutine\_run()} only schedules the first events, such as the first
 \texttt{ARRIVAL}. Inside a station, an \texttt{ARRIVAL} calls \texttt{arrival()}, which admits, queues or rejects the
-job; \texttt{run()} then starts service if a server is free, with \texttt{schedule()} picking the next job FCFS and
+job; \texttt{run()} then starts service if a server is free, with \texttt{schedule()} picking the next job \ac{fcfs} and
 \texttt{beginService()} scheduling its \texttt{SERVICE\_END}. A \texttt{SERVICE\_END} calls \texttt{endService()},
 which frees the server and routes the job on.
 
@@ -84,7 +84,7 @@ which frees the server and routes the job on.
   \texttt{SLOT\_DENY}\\
 2 & \texttt{TensorEngine} & Queue and $c_T$ tensor cores & \texttt{ARRIVAL}, \texttt{SERVICE\_END}\\
 3 & \texttt{VectorUnit} & Queue and server & \texttt{ARRIVAL}, \texttt{SERVICE\_END}\\
-4 & \texttt{SpecialFunctionUnit} & FIFO (capacity $K_S$) and server & \texttt{ARRIVAL}, \texttt{SERVICE\_END}\\
+4 & \texttt{SpecialFunctionUnit} & \ac{fifo} (capacity $K_S$) and server & \texttt{ARRIVAL}, \texttt{SERVICE\_END}\\
 5 & \texttt{SlotManager} & Free-slot count and the jobs in the inter-layer stage & \texttt{SLOT\_REQUEST},
   \texttt{ARRIVAL}, \texttt{INTER\_LAYER\_END}, \texttt{SLOT\_RELEASE}\\
 6 & \texttt{OutputDMA} & Queue and engine & \texttt{ARRIVAL}, \texttt{SERVICE\_END}\\
@@ -95,9 +95,9 @@ which frees the server and routes the job on.
 
 \paragraph{Asynchronous communication.}
 \begin{enumerate}
-  \item When a DMA engine finishes a transfer, the \texttt{InputDMA} creates a \texttt{BkSysFuture} for that job,
+  \item When a \ac{dma} engine finishes a transfer, the \texttt{InputDMA} creates a \texttt{BkSysFuture} for that job,
         stores it under the job id, attaches the continuation with \texttt{add\_done\_callback()}, sends
-        \texttt{SLOT\_REQUEST} to the \texttt{SlotManager} and returns at once. The other DMA engine keeps working;
+        \texttt{SLOT\_REQUEST} to the \texttt{SlotManager} and returns at once. The other \ac{dma} engine keeps working;
         nothing blocks.
   \item The \texttt{SlotManager} answers with a \texttt{SLOT\_GRANT} or \texttt{SLOT\_DENY} event that carries the job
         id. The \texttt{InputDMA}'s \texttt{handle\_event()} resolves the matching future with \texttt{set\_result()},
@@ -119,13 +119,13 @@ components. They are covered as follows:
   \item \textbf{Completion notification:} a \texttt{BkSysFuture} per pending slot request, resolved by the
         \texttt{SLOT\_GRANT} or \texttt{SLOT\_DENY} event.
   \item \textbf{Synchronisation and causality:} every event is delivered in timestamp order and no LP sends an event
-        into its past (constraint 7 below); the monotone-time check of Section 7.2 verifies this in every run.
+        into its past (constraint 7 below); the monotone-time check of \cref{sec:validation} verifies this in every run.
   \item \textbf{Task lifecycle:} a request is created by \texttt{ARRIVAL} and completed by \texttt{EXIT}. The timeout
         and cancellation case is the stale drop: \texttt{DEADLINE\_CHECK} cancels a real-time request that is still
-        waiting for the input DMA. A refused slot request ends its future with \texttt{SLOT\_DENY}, and requests
+        waiting for the input \ac{dma}. A refused slot request ends its future with \texttt{SLOT\_DENY}, and requests
         still inside at $T_{end}$ are closed as unfinished. Communication failures are out of scope, because events
         between LPs are never lost in a single-process simulator and hardware faults are not modelled
-        (Section 2.3).
+        (\cref{sec:scope}).
 \end{itemize}
 
 \paragraph{Framework constraints.} We ran the released \texttt{bkitevsim} (its sample apps and small test models) to see
@@ -144,7 +144,7 @@ how it executes. These findings shape the implementation:
   \item \textbf{Bucket width.} The LadderQueue puts an event in bucket $\lfloor t/\texttt{bucket\_width}\rfloor \bmod
         1\,024$ and always serves the lowest bucket number. When the pending events straddle a multiple of
         $1\,024 \times \texttt{bucket\_width}$, they come out of time order. We use \texttt{bucket\_width} $\ge$ run
-        length / 1\,024 (128~ms) and the monotone-time check of Section 7.2.
+        length / 1\,024 (128~ms) and the monotone-time check of \cref{sec:validation}.
   \item \textbf{Simultaneous events} are delivered in the order in which they were scheduled. The model must not depend
         on the order of events with equal timestamps.
   \item \textbf{End of the run.} Events after \texttt{end\_time} are never delivered, and the coroutine loop does not

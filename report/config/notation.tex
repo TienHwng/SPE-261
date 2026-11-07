@@ -1,0 +1,60 @@
+% =============================================================================
+%  config/notation.tex -- symbols of the report ("List of Symbols")
+% -----------------------------------------------------------------------------
+%  \notationgroup{Heading}           a heading row in the list (optional)
+%  \notation{$symbol$}{Meaning}      one row, in the order written here
+%  Write each symbol here exactly as in the text, so that the list and the
+%  chapters stay the same. Delete every line to drop that page.
+%  The index i stands for a node: in (input DMA), T, V, S, L, out.
+% =============================================================================
+
+\notationgroup{System parameters}
+\notation{$c_{in}$}{Number of input DMA engines (servers of the input DMA)}
+\notation{$K_{in}$}{Staging ring capacity: the maximum number of requests at the input DMA, waiting and being transferred}
+\notation{$N$}{Number of job slots}
+\notation{$c_T$}{Number of tensor cores}
+\notation{$K_S$}{SFU capacity: the maximum number of operations at the SFU, waiting and being served}
+\notation{$B$}{Memory bandwidth of the host link in each direction (GB/s)}
+\notation{$\mu_i$}{Service rate of one server at node $i$ (/ms); $1/\mu_i$ is the mean service time (ms)}
+\notation{$\tau_d$}{Input deadline: the input wait after which a real-time request is stale (ms)}
+\notation{$H$}{Slot holding time: the job's whole stay in its job slot (ms)}
+
+\notationgroup{Workload parameters}
+\notation{$\lambda$}{Arrival rate (requests/ms)}
+\notation{C1, C2, C3}{Request classes}
+\notation{$(p_1, p_2, p_3)$}{Class mix: the share of the requests of each class}
+\notation{$D_{in}$, $D_{out}$}{Size of the input tensor and of the result of one request (MB)}
+\notation{$w_T$}{Work per tensor operation (GOP)}
+\notation{$p_{rt}$}{Real-time fraction of the requests}
+\notation{$q = (q_T, q_V, q_S)$}{Entry split: the probabilities of the first unit of each layer group}
+\notation{$\Delta = [\delta_{ij}]$}{Transition matrix: the probabilities of the next node after each operation}
+\notation{$\delta_{back}$, $\delta_{out}$}{Probability of another layer group, or of the output DMA, after the inter-layer stage}
+\notation{$V_i$}{Mean number of visits of a job to node $i$}
+
+\notationgroup{Performance requirements}
+\notation{$W^{*}$}{Maximum acceptable wait at a compute unit (ms)}
+\notation{$T_{req}$}{End-to-end latency requirement on the 95th percentile (ms)}
+\notation{$P_{loss}^{\max}$}{Maximum lost fraction}
+\notation{$T_{end}$}{End of the observation window (ms)}
+
+\notationgroup{Per-node metrics}
+\notation{$W_{q,i}$}{Mean waiting time in the queue (ms)}
+\notation{$W_i$}{Mean response time: $W_{q,i}$ plus the service time (ms)}
+\notation{$L_{q,i}$}{Mean queue length}
+\notation{$\rho_i$}{Utilisation: the fraction of time that each server is busy}
+\notation{$X_i$}{Throughput: completed services per ms}
+\notation{$P_{late,i}$}{Late-service probability, $P(W_{q,i} \ge W^{*})$}
+\notation{$P_{skip}$}{Approximate-op probability at the SFU}
+\notation{$P_{rej}$}{Reject probability at the input DMA}
+\notation{$P_{drop}$}{Drop probability (stale real-time requests) at the input DMA}
+\notation{$P_{block}$}{No-slot probability}
+\notation{$\bar{N}_{busy}$}{Mean number of busy job slots}
+
+\notationgroup{System-wide metrics}
+\notation{$X$}{System throughput (requests/s)}
+\notation{$P_{loss}$}{Lost fraction: (rejected + dropped + no slot) / arrived}
+\notation{$W_{sys}$, $W_{sys}^{95}$}{Mean and 95th percentile of the end-to-end latency (ms)}
+\notation{$W_{q,sys}$}{Total queueing time of one job (ms)}
+\notation{$P_{req}$}{Requirement-miss probability, $P(\text{latency} > T_{req})$}
+\notation{$P_{degr}$}{Degraded-result probability}
+\notation{$P_{unf}$}{Unfinished fraction}

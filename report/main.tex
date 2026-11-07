@@ -3,6 +3,7 @@
 %
 %    config/metadata.tex       title, course, instructor, members  <- edit first
 %    config/abbreviations.tex  abbreviations used with \ac{...}
+%    config/notation.tex       symbols for the "List of Symbols"
 %    config/report.sty         packages, layout, macros (no report text)
 %    config/assets/            school logo, cover background (template images)
 %    frontmatter/              pages before the table of contents
@@ -20,13 +21,10 @@
 \usepackage[lists]{config/report}
 \input{config/metadata}
 \input{config/abbreviations}
+\input{config/notation}
 
 % Extra row height in every table (the template default is 1.0).
 \renewcommand{\arraystretch}{1.2}
-
-% While drafting, compile only some chapters (page numbers and references to
-% the other chapters are kept from the last full build):
-% \includeonly{chapters/02_goals-system}
 
 \begin{document}
 
@@ -39,11 +37,11 @@
 \clearpage
 {\hypersetup{linkcolor=black}\tableofcontents}
 \listoftodos                % list of \todo / \note, printed only in [draft]
-\printfrontlists            % figures/tables [lists], abbreviations (if any)
-
-% --- Main matter (each \include starts on a new page) -------------------------
-\input{chapters/00_team-declaration}
+\printfrontlists            % figures/tables [lists], abbreviations, symbols
 \clearpage
+
+% --- Main matter (the chapters follow on the same page) -----------------------
+\input{chapters/00_team-declaration}
 \input{chapters/01_introduction}
 \input{chapters/02_goals-system}
 \input{chapters/03_services-outcomes}
@@ -52,7 +50,7 @@
 \input{chapters/06_factors}
 \input{chapters/07_evaluation-technique}
 \input{chapters/08_workload}
-% \include{chapters/09_simulator-design}
+% \input{chapters/09_simulator-design}
 
 % --- Back matter --------------------------------------------------------------
 \nocite{*}                  % list every entry of the .bib, cited or not

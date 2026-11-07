@@ -124,7 +124,9 @@
 \RequirePackage{amsmath}
 \RequirePackage{amssymb}
 
-\setcounter{secnumdepth}{4}
+% Numbered down to \subsubsection (1.2.3). \paragraph stays unnumbered: with
+% depth 4, a \paragraph placed directly under a \section was numbered 1.0.0.1.
+\setcounter{secnumdepth}{3}
 \setcounter{tocdepth}{3}
 \numberwithin{equation}{section}
 \numberwithin{figure}{section}
@@ -224,7 +226,12 @@
 % PDF viewer sidebar: numbered bookmarks, top level expanded.
 \RequirePackage[numbered, open, openlevel=1]{bookmark}
 
-% \cref{tab:foo} -> "Table 3.1" (adds the name automatically)
+% \cref{tab:foo} -> "Table 3.1" (adds the name automatically). Never type a
+% number such as "Section 7.2": it goes wrong as soon as a section moves or
+% is commented out. Label prefixes: sec: fig: tab: eq: lst: app:
+% e.g.  \subsection{Verification and validation}\label{sec:validation}
+%       ... checked in the validation (\cref{sec:validation}).
+% Use \Cref at the start of a sentence.
 \RequirePackage[capitalise,nameinlink]{cleveref}
 \ifrpt@vietnamese
   % cleveref has no Vietnamese names. Names are capitalised because
@@ -264,10 +271,33 @@
 % \acs{genai} = short form only, \acl{genai} = long form only,
 % \acp{genai} = plural ("GenAIs"); \printfrontlists lists the used ones.
 \RequirePackage{acro}
+% acro ignores \ac inside floats (it always prints the long form there and
+% does not count the use), because a float may move away from the text
+% around it. The tables of this template are placed with [H] and never
+% move, so \ac counts in them like in the text. Captions are still ignored.
+\acsetup{patch/floats=false}
 \newif\ifrpt@abbreviations
 \newcommand{\abbreviation}[3]{%
   \DeclareAcronym{#1}{short={#2}, long={#3}}%
   \global\rpt@abbreviationstrue}
+
+% Symbols. Declare them in config/notation.tex, in the order of the list:
+%   \notationgroup{System parameters}          heading row (optional)
+%   \notation{$c_{in}$}{Number of input DMA engines}
+% \printfrontlists prints them as a "List of Symbols" table. The table may
+% run over several pages (longtable).
+\RequirePackage{longtable}
+\newif\ifrpt@notation
+\newcommand*{\rpt@notations}{}
+\newcommand{\notation}[2]{%
+  \g@addto@macro\rpt@notations{\rpt@notationrow{#1}{#2}}%
+  \global\rpt@notationtrue}
+\newcommand{\notationgroup}[1]{%
+  \g@addto@macro\rpt@notations{\rpt@notationgroup{#1}}}
+\newcommand{\rpt@notationrow}[2]{#1 & #2\\}
+% \\* : no page break between a group heading and its first symbol.
+\newcommand{\rpt@notationgroup}[1]{%
+  \addlinespace\multicolumn{2}{@{}l}{\textbf{#1}}\\*\addlinespace[2pt]}
 
 % -----------------------------------------------------------------------------
 %  8. Metadata interface -- values are set in config/metadata.tex
@@ -332,6 +362,9 @@
   \newcommand*{\rpt@txt@signature}{Chữ ký}
   \newcommand*{\declarationname}{Lời cam đoan}
   \newcommand*{\abbreviationsname}{Danh mục từ viết tắt}
+  \newcommand*{\notationname}{Danh mục ký hiệu}
+  \newcommand*{\rpt@txt@symbol}{Ký hiệu}
+  \newcommand*{\rpt@txt@meaning}{Ý nghĩa}
   \newcommand*{\rpt@txt@instructor}{Giảng viên hướng dẫn}
   \newcommand*{\rpt@txt@lecturer}{Giảng viên}
   \newcommand*{\rpt@txt@assignmentfor}{Bài tập lớn môn}
@@ -353,6 +386,9 @@
   \newcommand*{\rpt@txt@signature}{Signature}
   \newcommand*{\declarationname}{Declaration}
   \newcommand*{\abbreviationsname}{List of Abbreviations}
+  \newcommand*{\notationname}{List of Symbols}
+  \newcommand*{\rpt@txt@symbol}{Symbol}
+  \newcommand*{\rpt@txt@meaning}{Meaning}
   \newcommand*{\rpt@txt@instructor}{Instructor}
   \newcommand*{\rpt@txt@lecturer}{Lecturer}
   \newcommand*{\rpt@txt@assignmentfor}{Assignment for}
@@ -575,7 +611,8 @@
 % -----------------------------------------------------------------------------
 % \printfrontlists prints, each on a new page:
 %   - list of figures and list of tables, with the [lists] option;
-%   - list of abbreviations, when config/abbreviations.tex declares any.
+%   - list of abbreviations, when config/abbreviations.tex declares any;
+%   - list of symbols, when config/notation.tex declares any.
 % All of them also get an entry in the table of contents.
 \newcommand{\printfrontlists}{%
   \begingroup
@@ -589,6 +626,22 @@
     \markboth{\abbreviationsname}{}%
     \addcontentsline{toc}{section}{\abbreviationsname}%
     \printacronyms[heading=none]%
+  \fi
+  \ifrpt@notation
+    \clearpage
+    \section*{\notationname}%
+    \markboth{\notationname}{}%
+    \addcontentsline{toc}{section}{\notationname}%
+    \begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.2\textwidth}%
+        >{\raggedright\arraybackslash}p{\dimexpr0.8\textwidth-2\tabcolsep\relax}@{}}
+      \toprule
+      \textbf{\rpt@txt@symbol} & \textbf{\rpt@txt@meaning}\\
+      \midrule
+      \endhead
+      \bottomrule
+      \endfoot
+      \rpt@notations
+    \end{longtable}%
   \fi
   \endgroup}
 

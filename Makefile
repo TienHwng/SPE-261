@@ -55,7 +55,7 @@ endif
 
 PIP ?= $(PYTHON) -m pip
 
-.PHONY: help samples scenario-coroutine app-distributed app-synchronous run-apps clean install test test-verbose
+.PHONY: help samples scenario-coroutine app-distributed app-synchronous run-apps clean clean-all report clean-report clean-report-all install test test-verbose
 
 # Default target
 help:
@@ -69,6 +69,10 @@ help:
 	@echo "  app-synchronous    - Run simple synchronous app (no asyncio)"
 	@echo "  run-apps           - Run a specific app (EXAMPLE=module_name)"
 	@echo "  clean              - Clean build artifacts"
+	@echo "  report             - Build report/main.pdf with latexmk (aux files in report/build/)"
+	@echo "  clean-report       - Remove LaTeX auxiliary files in report/ (keeps main.pdf)"
+	@echo "  clean-report-all   - Same, and also remove report/main.pdf"
+	@echo "  clean-all          - clean + clean-report-all (remove everything that is built)"
 
 # Run samples
 samples: scenario-coroutine app-distributed app-synchronous
@@ -104,3 +108,29 @@ clean:
 	rm -rf __pycache__/
 	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
 	find . -name "*.pyc" -delete 2>/dev/null || true
+
+# Clean the LaTeX report. latexmk only puts auxiliary files in report/build/
+# when it is started inside report/ (it reads report/.latexmkrc from the
+# directory it starts in). A build started elsewhere, e.g.
+# "latexmk -cd report/main.tex" from the repo root, leaves them next to the
+# sources, and "latexmk -C" does not remove those, so delete them by name.
+REPORT_DIR := report
+
+# Build the report from the repo root. latexmk must start inside report/ to
+# read report/.latexmkrc, so cd there first instead of using "latexmk -cd".
+report:
+	cd $(REPORT_DIR) && latexmk
+
+clean-report:
+	rm -rf $(REPORT_DIR)/build
+	find $(REPORT_DIR) -type f \( -name '*.aux' -o -name '*.bbl' -o -name '*.bcf' \
+		-o -name '*.blg' -o -name '*.fdb_latexmk' -o -name '*.fls' -o -name '*.lof' \
+		-o -name '*.log' -o -name '*.lot' -o -name '*.out' -o -name '*.run.xml' \
+		-o -name '*.toc' -o -name '*.xdv' -o -name '*.synctex(busy)' \) -delete
+
+clean-report-all: clean-report
+	rm -f $(REPORT_DIR)/main.pdf $(REPORT_DIR)/main.synctex.gz
+
+# Everything that is built: Python caches and the whole report output.
+# results/*.csv are committed experiment data, not build output, so they stay.
+clean-all: clean clean-report-all

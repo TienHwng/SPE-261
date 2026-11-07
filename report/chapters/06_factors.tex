@@ -1,58 +1,58 @@
 \section{Factors to study}\label{sec:factors}
 
-Factors are the parameters of Section 5 that we change in the system, and the values that a factor takes are its levels. Most are system parameters that the designer controls (the DMA engines, tensor cores, job slots, bandwidth, SFU FIFO size, and deadline policy), and two are workload parameters that the designer must plan for (the arrival rate and the network depth).
+Factors are the parameters of \cref{sec:parameters} that we change in the system, and the values that a factor takes are its levels. Most are system parameters that the designer controls (the \ac{dma} engines, tensor cores, job slots, bandwidth, \ac{sfu} \ac{fifo} size, and deadline policy), and two are workload parameters that the designer must plan for (the arrival rate and the network depth).
 
-The arrival rate and the four hardware resources (the job slots, the tensor cores, the input DMA engines, and the bandwidth they share) are needed to find the bottleneck and to size the accelerator.
+The arrival rate and the four hardware resources (the job slots, the tensor cores, the input \ac{dma} engines, and the bandwidth they share) are needed to find the bottleneck and to size the accelerator.
 
-The SFU FIFO size, the deadline policy, and the network depth are examined for the sensitivity analysis.
+The \ac{sfu} \ac{fifo} size, the deadline policy, and the network depth are examined for the sensitivity analysis.
 
 \subsection{Factors for the bottleneck and sizing objectives}
 
 \begin{table}[H]
-\centering
-\caption{Factors for the bottleneck and sizing objectives}\label{tab:primary}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.17\textwidth}@{}}
-\toprule
-\textbf{Factor} & \textbf{Levels} & \textbf{Why it matters} & \textbf{Main metrics affected}\\
-\midrule
-Arrival rate $\lambda$ (/ms) & 0.1, 0.2, 0.3 &
-  It sets the load on every unit: light, baseline and heavy. &
-  $P_{loss}$, $W_{sys}^{95}$, $X$, $\rho_i$\\
-Number of job slots $N$ & 1, 4, 10, 16 &
-  It is the main cause of lost requests. With $N = 1$ the accelerator runs one job at a time, so this level
-  shows the gain from running jobs in parallel. &
-  $P_{block}$, $\bar{N}_{busy}$, $W_{sys}^{95}$\\
-Number of tensor cores $c_T$ & 1, 2, 3 &
-  The tensor engine has the highest demand per job. &
-  $\rho_T$, $W_{q,T}$, $W_{sys}$\\
-Input DMA engines $c_{in}$ (at a fixed $B$) & 1, 2, 4 &
-  The engines share the same bandwidth: with more engines a request waits less, but each transfer is slower. &
-  $W_{q,in}$, $P_{drop}$, $P_{rej}$\\
-Memory bandwidth $B$ (GB/s) & 0.5, 1, 2 &
-  It sets the transfer time of every input and output. &
-  $\rho_{in}$, $P_{drop}$, $W_{sys}$\\
-\bottomrule
-\end{tabularx}
+  \centering
+  \caption{Factors for the bottleneck and sizing objectives}\label{tab:primary}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.17\textwidth}@{}}
+    \toprule
+    \textbf{Factor} & \textbf{Levels} & \textbf{Why it matters} & \textbf{Main metrics affected} \\
+    \midrule
+    Arrival rate $\lambda$ (/ms) & 0.1, 0.2, 0.3 &
+      It sets the load on every unit: light, baseline and heavy. &
+      $P_{loss}$, $W_{sys}^{95}$, $X$, $\rho_i$ \\
+    Number of job slots $N$ & 1, 4, 10, 16 &
+      It is the main cause of lost requests. With $N = 1$ the accelerator runs one job at a time, so this level
+      shows the gain from running jobs in parallel. &
+      $P_{block}$, $\bar{N}_{busy}$, $W_{sys}^{95}$ \\
+    Number of tensor cores $c_T$ & 1, 2, 3 &
+      The tensor engine has the highest demand per job. &
+      $\rho_T$, $W_{q,T}$, $W_{sys}$ \\
+    Input \ac{dma} engines $c_{in}$ (at a fixed $B$) & 1, 2, 4 &
+      The engines share the same bandwidth: with more engines a request waits less, but each transfer is slower. &
+      $W_{q,in}$, $P_{drop}$, $P_{rej}$ \\
+    Memory bandwidth $B$ (GB/s) & 0.5, 1, 2 &
+      It sets the transfer time of every input and output. &
+      $\rho_{in}$, $P_{drop}$, $W_{sys}$ \\
+    \bottomrule
+  \end{tabularx}
 \end{table}
 
 \subsection{Factors for the sensitivity analysis}
 
 \begin{table}[H]
-\centering
-\caption{Factors for the sensitivity analysis}\label{tab:secondary}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.17\textwidth}@{}}
-\toprule
-\textbf{Factor} & \textbf{Levels} & \textbf{Why it matters} & \textbf{Main metrics affected}\\
-\midrule
-SFU FIFO capacity $K_S$ & 2, 4, $\infty$ &
-  It sets the trade-off between approximate operations and waiting at the SFU\@. &
-  $P_{skip}$, $P_{degr}$, $W_{q,S}$\\
-Deadline policy $(\tau_d,\ p_{rt})$ & Off, (10~ms, 0.5), (5~ms, 1.0) &
-  It shows how strict the real-time clients are. &
-  $P_{drop}$, $P_{loss}$\\
-Network depth $\delta_{back}$ & 0.5 (2 layer groups), 0.75 (4 layer groups), 0.875 (8 layer groups) &
-  Deeper networks visit every unit more often and hold their job slots longer. &
-  $W_{sys}$, $P_{block}$, $V_i$\\
-\bottomrule
-\end{tabularx}
+  \centering
+  \caption{Factors for the sensitivity analysis}\label{tab:secondary}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.17\textwidth}@{}}
+    \toprule
+    \textbf{Factor} & \textbf{Levels} & \textbf{Why it matters} & \textbf{Main metrics affected} \\
+    \midrule
+    \ac{sfu} \ac{fifo} capacity $K_S$ & 2, 4, $\infty$ &
+      It sets the trade-off between approximate operations and waiting at the \ac{sfu}\@. &
+      $P_{skip}$, $P_{degr}$, $W_{q,S}$ \\
+    Deadline policy $(\tau_d,\ p_{rt})$ & Off, (10~ms, 0.5), (5~ms, 1.0) &
+      It shows how strict the real-time clients are. &
+      $P_{drop}$, $P_{loss}$ \\
+    Network depth $\delta_{back}$ & 0.5 (2 layer groups), 0.75 (4 layer groups), 0.875 (8 layer groups) &
+      Deeper networks visit every unit more often and hold their job slots longer. &
+      $W_{sys}$, $P_{block}$, $V_i$ \\
+    \bottomrule
+  \end{tabularx}
 \end{table}
