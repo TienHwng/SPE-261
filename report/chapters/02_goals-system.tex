@@ -15,7 +15,11 @@ for several applications at once. Its main parts are:
   \item an output DMA, which copies the result back to the host.
 \end{itemize}
 
+<<<<<<< HEAD
 \subsubsection{How the system works}
+=======
+\subsubsection{System workflow:} The input DMA copies the request's input to the card. The job then takes a free job slot and keeps it until its result has left the card. The network runs layer group by layer group, where a layer group is a fused block of layers. In each layer group the job visits the tensor engine, the vector unit and the SFU in an order and a number of times set by the routing matrix, and then the inter-layer engine prepares the next layer group. After the last layer group, the output DMA writes the result back and the job slot is freed.
+>>>>>>> 46ac2ac (fix: design spec)
 
 The input \ac{dma} copies the request's input to the card. Then the job takes a free slot and keeps it until its result is done. The network runs layer group by layer group, where a layer group is a fused block of layers. In each layer group the job visits the tensor engine, the vector unit and the \ac{sfu} in an order and a number of times set by the routing matrix, and then the inter-layer engine prepares the next layer group. After the last layer group, the output \ac{dma} writes the result back and the job slot is returned.
 
@@ -81,9 +85,9 @@ A request goes through the input \ac{dma} and the slot gate to the first unit, w
 
 A request is lost in three cases:
 \begin{itemize}
-  \item Rejected: the staging ring is full when the request arrives;
-  \item Dropped as stale: it is a real-time request that waited longer than $\tau_d$ for the input \ac{dma}, so its result would come too late;
-  \item No slot: no job slot is free when its input transfer ends. The card answers BUSY at once, so the host can send the request to another accelerator or to the \ac{cpu}\@.
+  \item \textbf{Rejected:} the staging ring is full when the request arrives;
+  \item \textbf{Timeout Drop:} it is a real-time request that waited longer than $\tau_d$ for the input DMA, so its result would come too late;
+  \item \textbf{No slot:} no job slot is free when its input transfer ends. The card answers BUSY at once, so the host can send the request to another accelerator or to the CPU\@.
 \end{itemize}
 
 \subsection{System scope}\label{sec:scope}
