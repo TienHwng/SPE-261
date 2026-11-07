@@ -43,7 +43,7 @@ Output size & $D_{out}$ & The size of the result of one request (MB).\\
 Work per tensor operation & $w_T$ & The number of operations per tensor-engine visit (GOP).\\
 Real-time fraction & $p_{rt}$ & The share of requests that are dropped when their input waits reach $\tau_d$.\\
 Entry split & $q = (q_T, q_V, q_S)$ & The probabilities of the first unit of each layer group.\\
-Transition matrix & $\Delta = [\delta_{ij}]$ & The probabilities of the next node after each operation.\\
+Routing matrix & $\Delta = [\delta_{ij}]$ & The probabilities of the next node after each operation.\\
 Next-layer-group probability & $\delta_{back}$ & The probability of another layer group after the inter-layer stage; the mean number of layer groups is $1/(1-\delta_{back})$.\\
 \bottomrule
 \end{tabularx}
@@ -104,7 +104,7 @@ the service times of the other nodes.
 % The baseline arrival rate is $\lambda = 0.2$ requests/ms (200 requests/s). The entry split is
 % $q = (0.80,\ 0.15,\ 0.05)$ for the tensor engine, the vector unit and the \ac{sfu}\@.
 
-\subsection{Transition matrix \texorpdfstring{$\Delta$}{Delta}}
+\subsection{Routing matrix \texorpdfstring{$\Delta$}{Delta}}
 
 $\delta_{ij}$ is the probability of going from node $i$ to node $j$ right after service at node $i$. The nodes are T
 (tensor engine), V (vector unit), S (\ac{sfu}) and L (inter-layer stage). $\Delta$ and $q$ give the average frequencies of the moves over the whole
@@ -112,7 +112,7 @@ mix of networks in the workload, so they are workload parameters.
 
 \begin{table}[H]
   \centering
-  \caption{Transition matrix $\Delta$}\label{tab:delta}
+  \caption{Routing matrix $\Delta$}\label{tab:delta}
   \begin{tabular}{@{}lrrrr@{}}
     \toprule
     \textbf{From $\backslash$ To} & \textbf{T} & \textbf{V} & \textbf{S} & \textbf{L} \\
@@ -124,7 +124,7 @@ mix of networks in the workload, so they are workload parameters.
   \end{tabular}
 \end{table}
 
-A typical layer group starts with a tensor operation, followed by an activation on the vector unit or a softmax or normalisation on the \ac{sfu}\@.
+A typical layer group starts with a tensor operation, followed by an activation on the vector unit or a softmax or normalisation on the \ac{sfu}\@. Note that a real NPU runs a deterministic routing (schedule) for each model, and that $\Delta$ is the average of these schedules over the models mix.
 
 After the inter-layer stage, the job starts another layer group with probability $\delta_{back} = 0.75$, otherwise it goes to the output \ac{dma} with probability $\delta_{out} = 0.25$. On average a
 job has $1/\delta_{out} = 4$ layer groups.
