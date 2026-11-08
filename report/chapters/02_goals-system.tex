@@ -10,7 +10,7 @@ for several applications at once. Its main parts are:
   \item An input DMA with 2 engines, which copies each request's input from the host into a 16-entry staging
         ring on the card;
   \item A pool of 10 job slots; each job needs one slot to run (mimic a private SRAM);
-  \item A compute cluster with a tensor engine (2 tensor cores), a vector unit and an SFU with a 4-entry FIFO.
+  \item An NPU core with a tensor engine (2 tensor cores), a vector unit and an SFU with a 4-entry FIFO;
   \item An inter-layer engine in every job slot, which prepares the next layer group;
   \item An output DMA, which copies the result back to the host.
 \end{itemize}
@@ -36,17 +36,17 @@ The study has five objectives:
 
 \begin{figure}[H]
 \centering
-\makebox[\textwidth][c]{\includegraphics[width=\dimexpr\paperwidth-2cm\relax]{SPE_AI_Accelerator_architecture.png}}
+\makebox[\textwidth][c]{\includegraphics[width=\dimexpr\paperwidth-2cm\relax]{SPE_AI_Accelerator_architecture.drawio.png}}
 \caption{System architecture}%
 \label{fig:arch}
 \end{figure}
 
 This is the accelerator as an open queueing network, read from left to right. Firstly, incoming requests
-wait in the staging ring of the input DMA and is copied to the card. It then needs a free job slot at the slot
-gate and if none is free then it is lost. Inside the card, the $q$\,/\,$\Delta$ hub sends the job between the tensor
-engine, the vector unit and the SFU, and then to the inter-layer stage, which either starts the next layer group
-($\delta_{back}$) or sends the job to the output DMA ($\delta_{out}$). The dotted region is where the job holds
-its slot, and dashed lines are losses or the SFU bypass.
+wait in the staging ring of the input DMA and are copied to the card. A request then needs a free job slot at the slot
+gate, and if none is free then it is lost. Inside the NPU core, the $(q,\Delta)$ hub sends a new job to the tensor
+engine, the vector unit or the SFU. The new job goes to the unit chosen by the initial distribution $q$, and after
+each operation the job goes back to the hub and its next node is chosen by the routing matrix $\Delta$. The next node can also be the inter-layer stage or the output DMA. The dotted region is where the job holds
+its slot.
 
 \begin{table}[H]
   \centering
@@ -65,7 +65,7 @@ its slot, and dashed lines are losses or the SFU bypass.
     6 & \ac{sfu} & M/M/1/$K$, $K_S=4$ & Runs softmax and normalisation. If the FIFO is full, the operation is approximated and the job goes on (bypass). \\
     7 & Inter-layer stage & M/M/$\infty$ & Prepares the next layer group. Every slot has its own engine, so it never waits. \\
     8 & Output \ac{dma} & M/M/1 & Copies the result back to the host and frees the slot. \\
-    9 & Routing & $q$, $\Delta$, $\delta_{back}$ & Choose the next unit after each operation, and whether the job starts another layer group. \\
+    9 & Routing & $q$, $\Delta$ & The initial distribution $q$ chooses the first unit for a new job. The routing matrix $\Delta$ chooses the next node after each operation, including, after the inter-layer stage, another layer group or the output \ac{dma}. \\
     10 & Done and loss sinks & -- & Collect the completed and the lost requests. \\
     \bottomrule
   \end{tabularx}
@@ -75,7 +75,7 @@ Together these nodes form the queueing network with feedback: jobs revisit the u
 
 \subsubsection{Job flow}
 
-A request goes through the input \ac{dma} and the slot gate to the first unit, which is chosen by $q=(q_T,q_V,q_S)$. It then moves between the units according to $\Delta$ and reaches the inter-layer stage. From there it either starts the next layer group (with probability $\delta_{back}$) or goes to the output \ac{dma} and is done.
+A request goes through the input \ac{dma} and the slot gate to the first unit, which is chosen by the initial distribution $q$. It then moves between the nodes according to the routing matrix $\Delta$ and reaches the inter-layer stage. From there, the row of the inter-layer stage in $\Delta$ decides: with probability $\delta_{back} = \delta_{LT}+\delta_{LV}+\delta_{LS} = 0.75$ the job starts the next layer group at the tensor engine, the vector unit or the \ac{sfu}, and with probability $\delta_{out} = \delta_{L,Out} = 0.25$ it goes to the output \ac{dma} and is done.
 
 \subsubsection{Lost requests}
 

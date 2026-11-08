@@ -19,30 +19,18 @@ validating the simulation.
 
 Verification checks that the model is implemented correctly:
 \begin{itemize}
-  \item Top-down modular design: each station is a separate logical process with a fixed interface, and it is
-        tested alone before the network is assembled;
-  \item Deterministic model and simplified case: one job alone, with deterministic service and with routing fixed
-        to T $\to$ V $\to$ L for one layer group, must take exactly $4.1 + 1.6 + 0.8 + 3.0 + 0.3 = 9.8$~ms (from initial values in table 5.3);
-  \item Anti-bugging: every run checks that each row of $q$ and $\Delta$ sums to 1, that every request ends in
-        exactly one outcome (done, rejected, dropped, no slot or unfinished), that the number of busy slots never
-        exceeds $N$, and that Little's law holds at every node;
-  \item Trace: the time-ordered list of events of single jobs is checked by hand, and its timestamps never decrease;
-  \item Continuity and seed independence: a small change in $\lambda$ gives a small change in the outputs, and
-        different random seeds give statistically similar results.
+  \item Top-down modular design: each station is a separate logical process with a fixed interface, and it is tested alone before the network is assembled
+  \item Deterministic model and simplified case: one job alone, with deterministic service and with routing fixed to T $\to$ V $\to$ L for one layer group, must take exactly $4.1 + 1.6 + 0.8 + 3.0 + 0.3 = 9.8$~ms (from initial values in table 5.3)
+  \item Anti-bugging: every run checks that $q$ and each row of $\Delta$ sum to 1; every request ends in exactly one outcome (done, rejected, dropped, no slot or unfinished); the number of busy slots never exceeds $N$; and Little's law holds at every node
+  \item Trace: the time-ordered list of events of single jobs is checked by hand, and its timestamps never decrease
+  \item Continuity and seed independence: a small change in $\lambda$ gives a small change in the outputs, and different random seeds give statistically similar results.
 \end{itemize}
 
 \subsubsection{Validation}
 
 Validation checks that the model represents the real system. Three aspects are validated:
 \begin{itemize}
-  \item Assumptions: the main assumptions of \cref{tab:assumptions} are replaced one at a time (deterministic
-        service, a fixed depth of 4 layer groups, periodic and bursty arrivals); if the conclusions do not change,
-        the assumption is acceptable;
-  \item Input parameter values: the baseline values are hypothetical, because no real chip is available to
-        measure; this is a limitation of the study;
-  \item Output values: the simulation is compared with theoretical results. Each node is run alone with Poisson
-        input and compared with its exact formula (M/M/1, M/M/1/$K$, M/M/$c$, M/M/$c$/$K$, M/M/$\infty$ and
-        M/M/$n$/$n$). The whole accelerator is run with $K_{in} = K_S = \infty$, the deadline off and $N = \infty$,
-        where it is an open Jackson network with feedback~\cite{jackson1963}, so the utilisation and the mean
-        response time of every node are exact.
+  \item Assumptions: the main assumptions of \cref{tab:assumptions} are replaced one at a time (deterministic service, a fixed depth of 4 layer groups, periodic and bursty arrivals); if the conclusions do not change, the assumption is acceptable
+  \item Input parameter values: the baseline values are hypothetical, because no real chip is available to measure; this is a limitation of the study
+  \item Output values: the simulation is compared with theoretical results. Each node is run alone with Poisson input and compared with its exact formula (M/M/1, M/M/1/$K$, M/M/$c$, M/M/$c$/$K$, M/M/$\infty$ and M/M/$n$/$n$). The whole accelerator is run with $K_{in} = K_S = \infty$, the deadline off and $N = \infty$, where it is an open Jackson network with feedback~\cite{jackson1963}, so the utilisation and the mean response time of every node are exact.
 \end{itemize}

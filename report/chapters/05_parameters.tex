@@ -42,9 +42,9 @@ Input size & $D_{in}$ & The size of the input of one request (MB).\\
 Output size & $D_{out}$ & The size of the result of one request (MB).\\
 Work per tensor operation & $w_T$ & The number of operations per tensor-engine visit (GOP).\\
 Real-time fraction & $p_{rt}$ & The share of requests that are dropped when their input waits reach $\tau_d$.\\
-Entry split & $q = (q_T, q_V, q_S)$ & The probabilities of the first unit of each layer group.\\
-Routing matrix & $\Delta = [\delta_{ij}]$ & The probabilities of the next node after each operation.\\
-Next-layer-group probability & $\delta_{back}$ & The probability of another layer group after the inter-layer stage; the mean number of layer groups is $1/(1-\delta_{back})$.\\
+Initial distribution & $q = (q_T, q_V, q_S, q_L, q_{Out})$ & The probabilities of the node where a new job starts (a $1\times 5$ matrix).\\
+Routing matrix & $\Delta = [\delta_{ij}]$ & The probabilities of the next node after each operation (a square $5\times 5$ matrix over T, V, S, L and Out).\\
+Next-layer-group probability & $\delta_{back}$ & Derived from routing matrix $\Delta$: $\delta_{back} = \delta_{LT}+\delta_{LV}+\delta_{LS} = 1-\delta_{L,Out}$, the probability of another layer group after the inter-layer stage; the mean number of layer groups is $1/(1-\delta_{back})$.\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -101,36 +101,48 @@ the service times of the other nodes.
 % The hardware constants are $B = 1$~GB/s, $\tau_{\ac{dma}} = 0.1$~ms, $P_{eff} = 100$~GOPS per tensor core and
 % $\tau_{op} = 0.2$~ms. The baseline request class C1 has $D_{in} = 2$~MB, $D_{out} = 0.2$~MB and $w_T = 0.14$~GOP\@.
 
-% The baseline arrival rate is $\lambda = 0.2$ requests/ms (200 requests/s). The entry split is
-% $q = (0.80,\ 0.15,\ 0.05)$ for the tensor engine, the vector unit and the \ac{sfu}\@.
+% The baseline arrival rate is $\lambda = 0.2$ requests/ms (200 requests/s). The initial distribution is
+% $q = (0.80,\ 0.15,\ 0.05,\ 0,\ 0)$ over T, V, S, L and Out.
 
-\subsection{Routing matrix \texorpdfstring{$\Delta$}{Delta}}
+\subsection{Routing Matrix \texorpdfstring{$\Delta$}{Delta} with Initial Distribution \texorpdfstring{$q$}{q}}
 
-$\delta_{ij}$ is the probability of going from node $i$ to node $j$ right after service at node $i$. The nodes are T
-(tensor engine), V (vector unit), S (\ac{sfu}) and L (inter-layer stage). $\Delta$ and $q$ give the average frequencies of the moves over the whole
+The routing for the whole system is described by the square matrix $\Delta$ with initial distribution $q$. The nodes are T (tensor engine), V (vector unit), S (\ac{sfu}), L (inter-layer stage) and Out (the output \ac{dma}). $\delta_{ij}$ is the probability of going from node $i$ to node $j$ right after service at node $i$, and every row of $\Delta$ sums to 1. Output DMA is an absorbing node, so its row is $(0,0,0,0,1)$. $\Delta$ and $q$ give the average frequencies of the moves over the whole
 mix of networks in the workload, so they are workload parameters.
 
 \begin{table}[H]
   \centering
   \caption{Routing matrix $\Delta$}\label{tab:delta}
-  \begin{tabular}{@{}lrrrr@{}}
+  \begin{tabular}{@{}lrrrrr@{}}
     \toprule
-    \textbf{From $\backslash$ To} & \textbf{T} & \textbf{V} & \textbf{S} & \textbf{L} \\
+    \textbf{From $\backslash$ To} & \textbf{T} & \textbf{V} & \textbf{S} & \textbf{L} & \textbf{Out} \\
     \midrule
-    \textbf{T}                    & 0.10       & 0.45       & 0.20       & 0.25       \\
-    \textbf{V}                    & 0.20       & 0.05       & 0.15       & 0.60       \\
-    \textbf{S}                    & 0.25       & 0.15       & 0.00       & 0.60       \\
+    \textbf{T}                    & 0.10       & 0.45       & 0.20       & 0.25       & 0.00       \\
+    \textbf{V}                    & 0.20       & 0.05       & 0.15       & 0.60       & 0.00       \\
+    \textbf{S}                    & 0.25       & 0.15       & 0.00       & 0.60       & 0.00       \\
+    \textbf{L}                    & 0.60       & 0.1125     & 0.0375     & 0.00       & 0.25       \\
+    \textbf{Out}                  & 0.00       & 0.00       & 0.00       & 0.00       & 1.00       \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The initial distribution $q$ says where a new job starts when it enters the NPU core. It is a $1\times 5$ matrix over the same five nodes.
+
+\begin{table}[H]
+  \centering
+  \caption{Initial distribution $q$}\label{tab:q}
+  \begin{tabular}{@{}lrrrrr@{}}
+    \toprule
+    \textbf{} & \textbf{T} & \textbf{V} & \textbf{S} & \textbf{L} & \textbf{Out} \\
+    \midrule
+    \textbf{$q$}                  & 0.80       & 0.15       & 0.05       & 0.00       & 0.00       \\
     \bottomrule
   \end{tabular}
 \end{table}
 
 A typical layer group starts with a tensor operation, followed by an activation on the vector unit or a softmax or normalisation on the \ac{sfu}\@. Note that a real NPU runs a deterministic routing (schedule) for each model, and that $\Delta$ is the average of these schedules over the models mix.
 
-After the inter-layer stage, the job starts another layer group with probability $\delta_{back} = 0.75$, otherwise it goes to the output \ac{dma} with probability $\delta_{out} = 0.25$. On average a
+The row of the inter-layer stage L holds the new-layer-group probabilities and the output probability. After the inter-layer stage, the job starts another layer group with probability $\delta_{back} = \delta_{LT}+\delta_{LV}+\delta_{LS} = 0.75$, which is spread over T, V and S, and otherwise it goes to the output \ac{dma} with probability $\delta_{out} = \delta_{L,Out} = 0.25$. $\delta_{back}$ is therefore not a separate parameter: it is the sum of the first three entries of row L. On average a
 job has $1/\delta_{out} = 4$ layer groups.
-
-
-The baseline entry split is $q = (0.80,\ 0.15,\ 0.05)$ for the tensor engine, the vector unit and the SFU\@.
 
 \subsection{Deadline policy for stale real-time requests}
 

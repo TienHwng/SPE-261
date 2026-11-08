@@ -26,9 +26,9 @@
 \notation{$D_{in}$, $D_{out}$}{Size of the input tensor and of the result of one request (MB)}
 \notation{$w_T$}{Work per tensor operation (GOP)}
 \notation{$p_{rt}$}{Real-time fraction of the requests}
-\notation{$q = (q_T, q_V, q_S)$}{Entry split: the probabilities of the first unit of each layer group}
-\notation{$\Delta = [\delta_{ij}]$}{Routing matrix: the probabilities of the next node after each operation}
-\notation{$\delta_{back}$, $\delta_{out}$}{Probability of another layer group, or of the output DMA, after the inter-layer stage}
+\notation{$q = (q_T, q_V, q_S, q_L, q_{Out})$}{Initial distribution (a $1\times 5$ matrix): the probabilities of the node where a new job starts}
+\notation{$\Delta = [\delta_{ij}]$}{Routing matrix (square, $5\times 5$ over T, V, S, L and Out): the probabilities of the next node after each operation}
+\notation{$\delta_{back}$, $\delta_{out}$}{Probability of another layer group ($\delta_{LT}+\delta_{LV}+\delta_{LS}$), or of the output DMA ($\delta_{L,Out}$), after the inter-layer stage; both are entries of row L of $\Delta$}
 \notation{$V_i$}{Mean number of visits of a job to node $i$}
 
 \notationgroup{Performance requirements}
