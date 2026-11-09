@@ -11,7 +11,7 @@ We count the requests that leave the output DMA during the measurement window (a
 X should be at least 95% of the offered load (arrival rate). At a baseline arrival rate λ = 0.2 requests/ms (200 requests/s), which means X is at least 190 requests/s.
 
 **Propose a scenarios or example mesurement of your system. You need to demonstrate the impactness or significant of that metric? (text description only)**
-We keep the baseline hardware and run the simulation several times, each time with a higher arrival rate. While the load is low, the throughput rises together with the arrival rate, because the accelerator at this intensity can completes almost every request. Once one unit of the accelerator is saturated, the throughput stops rising, and every extra request is lost instead of completed. The level at which the throughput stops rising is the capacity of the accelerator. It tells the designer how many applications one accelerator can serve, and the unit that is busy all the time at that point is the one that needs more servers or faster servers.
+We keep the baseline hardware and run the simulation several times, each time with a higher arrival rate. While the load is low, the throughput rises together with the arrival rate, because the accelerator at this intensity can completes almost every request. Once one unit of the accelerator is saturated, the throughput stops rising, and every extra request is lost instead of completed. The level at which the throughput stops rising is the capacity of the accelerator. It tells the designer how many applications one accelerator can serve, and the unit that is busy all the time at that point is the bottleneck, and needs more servers or faster servers.
 
 **What is the 2nd metric?**
 95th-percentile end-to-end latency W95, the time from the arrival of a request to the end of its output transfer that 95% of the completed requests do not exceed (lower is better).
@@ -28,7 +28,7 @@ A camera application sends one frame after another to the accelerator, and the r
 W95 is significant because a low average can hide late frames. For example, 20 requests have latencies of 12, 15, 17, 19, 21, 23, 25, 27, 29, 30, 32, 34, 36, 38, 41, 44, 49, 56, 101 and 111 ms. Their mean is W = 760 / 20 = 38 ms, this is below the 100 ms requirement, so the system looks fine. But W95, the latency that 19 of the 20 requests stay under is 101 ms, because 2 of the 20 frames took longer than 100 ms. Our baseline simulation gives the same result over about 20 000 requests, with W = 38 ms and W95 = 101 ms, so more than 1 in 20 frames misses the requirement even though the average seems fine.
 
 **What is the 3rd metric?**
-Lost fraction P_loss, the fraction of arriving requests that never complete (lower is better). A request is lost when the queue of the input DMA (the staging ring) is full, when it is a real-time request that waited too long for the input DMA, or when all job slots (the partitions of the on-chip memory) are busy.
+Lost fraction P_loss, the fraction of arriving requests that never complete (lower is better). A request is lost when the queue of the input DMA (the staging ring) is full, when it is a real-time request that waited too long for the input DMA, or when all job slots (the SRAM partitions of the on-chip memory) are busy.
 
 **What is the "good" value of the 3rd metric?**
 P_loss should stay below 5%, which means that at most 1 request in 20 is lost. This is our design requirement, and it matches the throughput requirement of the 1st metric.
@@ -37,7 +37,7 @@ P_loss should stay below 5%, which means that at most 1 request in 20 is lost. T
 We count the rejected, dropped and no-slot requests during the measurement window and divide their sum by the number of requests that arrived in the same window.
 
 **Propose a scenarios or example mesurement of your system. You need to demonstrate the impactness or significant of that metric? (Text description only)**
-We keep the baseline arrival rate and run the simulation with fewer and with more job slots. With few slots, many requests find all slots busy and are lost, even while the computing units are often idle. Each extra slot lets more requests in, so P_loss falls, but the requests inside then wait longer at the computing units. We also split P_loss into its three causes (a full staging ring, a real-time request that waited too long, and no free job slot) to see which resource loses the requests. The designer should build the smallest number of slots that keeps P_loss below the requirement, because every extra slot costs on-chip memory.
+We keep the baseline arrival rate and run the simulation in a variable range of number of job slots. With few slots, many requests find all slots busy and are lost, even while the computing units are often idle. When adding more slot, the accelerator lets more requests in, so P_loss falls, but the requests inside then wait longer at the queue of computing units. We also split P_loss into its three causes (a full staging ring, a real-time request that waited too long, and no free job slot) to see which resource loses the requests. The designer should build the smallest number of slots that keeps P_loss below the requirement, because every extra slot costs on-chip memory.
 
 ## Project verification
 
