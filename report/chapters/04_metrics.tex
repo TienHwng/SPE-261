@@ -50,8 +50,6 @@ and the utilizations. When it is done incorrectly, they measure reliability: $P_
 and $P_{degr}$. When it is not done, they measure availability: $P_{rej}$, $P_{drop}$, $P_{block}$, $P_{loss}$
 and $P_{unf}$.
 
-The throughputs are higher-is-better (HB), the utilizations are nominal-is-best (NB), and all other metrics are
-lower-is-better (LB). The mean queue length $L_{q,i}$ follows from $W_{q,i}$ by Little's law, so it is used only
-to check the simulation.
+The throughputs are higher-is-better (HB), the utilizations are nominal-is-best (NB), and all other metrics are lower-is-better (LB). The mean queue length $L_{q,i}$ follows from $W_{q,i}$ by Little's law, so it is used only to check the simulation.
 
-The main metrics for decisions are $P_{loss}$, $W_{sys}^{95}$, $X$ and the utilization of the bottleneck resource.
+The main metrics for decisions are, in this order of importance, $X$, $W_{sys}^{95}$ and $P_{loss}$, together with the utilization of the bottleneck resource.
