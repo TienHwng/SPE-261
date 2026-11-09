@@ -15,7 +15,7 @@ for several applications at once. Its main parts are:
   \item An output DMA, which copies the result back to the host.
 \end{itemize}
 
-\subsubsection{System workflow} The input DMA copies the request's input to the card. The job then takes a free job slot and keeps it until its result has left the card. The network runs layer group by layer group, where a layer group is a fused block of layers. In each layer group the job visits the tensor engine, the vector unit and the SFU in an order and a number of times set by the routing matrix, and then the inter-layer engine prepares the next layer group. After the last layer group, the output DMA writes the result back and the job slot is freed.
+\subsubsection{System workflow} 
 
 The input \ac{dma} copies the request's input to the card. Then the job takes a free slot and keeps it until its result is done. The network runs layer group by layer group, where a layer group is a fused block of layers. In each layer group the job visits the tensor engine, the vector unit and the \ac{sfu} in an order and a number of times set by the routing matrix, and then the inter-layer engine prepares the next layer group. After the last layer group, the output \ac{dma} writes the result back and the job slot is returned.
 
