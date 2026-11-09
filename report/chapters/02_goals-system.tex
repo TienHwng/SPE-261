@@ -15,7 +15,7 @@ for several applications at once. Its main parts are:
   \item An output DMA, which copies the result back to the host.
 \end{itemize}
 
-\subsubsection{System workflow} 
+\subsubsection{System workflow}
 
 The input \ac{dma} copies the request's input to the card. Then the job takes a free slot and keeps it until its result is done. The network runs layer group by layer group, where a layer group is a fused block of layers. In each layer group the job visits the tensor engine, the vector unit and the \ac{sfu} in an order and a number of times set by the routing matrix, and then the inter-layer engine prepares the next layer group. After the last layer group, the output \ac{dma} writes the result back and the job slot is returned.
 
@@ -26,7 +26,7 @@ The study has five objectives:
   \item Measure the baseline: the waiting times, the latency (mean and 95th percentile), the throughput, the utilisation and the lost fraction.
   \item Find the bottleneck: the resource that saturates first as the demand grows, and at which arrival rate.
   \item Baseline for the system: find the smallest $N$, $c_T$ and $c_{in}$ that keep the lost fraction below 5\% and the 95th-percentile latency below $T_{req} = 100$~ms.
-    \item Analyze the sensitivity of facters: measure the effect of the factors and of the workload type, and check the modelling assumptions.
+    \item Analyze the sensitivity of factors: measure the effect of the factors and of the workload type, and check the modelling assumptions.
   \item Validate the model: reproduce the exact results of the six single-queue models and of the whole accelerator in its validation configuration.
 \end{enumerate}
 

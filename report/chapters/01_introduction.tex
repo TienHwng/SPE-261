@@ -27,7 +27,9 @@ In the baseline, the service time of every station is exponentially distributed,
   \item \textbf{M/M/$n$/$n$}: the pool of 10 job slots, so a request that finds all slots taken is lost;
 \end{itemize}
 
-However, in the complete accelerators, the stations affect each other as the waiting areas are finite, and a job keeps its slot while it moves between stations, so the formulas no longer give exact results. Therefore, discrete-event simulation is the main evaluation technique, and the exact results after the exact results are used to validate it.
+However, in the complete accelerator, the stations affect each other: the waiting areas are finite, and a job
+keeps its slot while it moves between stations, so the formulas no longer give exact results. Therefore,
+discrete-event simulation is the main evaluation technique, and the exact results are used to validate it.
 
 The study aims to find the performance bottlenecks and to measure how much impact the factors have on the performance results of the accelerator. For example,  \ac{dma} parallelism, compute capacity (the tensor cores), memory capacity (the job slots), and buffering (the \ac{sfu} waiting line). Furthermore, to show the trade-offs between the latency, the throughput, the utilisation of each unit and the fraction of lost requests. It also checks whether the conclusions still hold when the modelling assumptions change (deterministic instead of exponential service times, a fixed instead of a random network depth, periodic or bursty instead of Poisson
 arrivals) and when the workload changes (the type and the mix of networks).
