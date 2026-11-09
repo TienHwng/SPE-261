@@ -7,7 +7,7 @@ Verification checks that the simulator is implemented correctly (self-checks, de
 Our system is an AI Accelerator chip, with main components Input DMA -> NPU Core <-> Inter-layer stage -> Output DMA. The chip is on a PCIe card and can be plugged into a host computer. Inference requests from several applications arrive at random times. Each one is copied to the card, then holds a slot in SRAM (job slot), then it visits the NPU core (tensor engine, vector unit, special-function unit) and then goes to the inter-layer stage, which prepares the activations and weights of the next layer group and sends the request back to the NPU core. This back-and-forth repeats once for every layer group until the request goes to the output DMA. A request is rejected, dropped after a timeout, or refused when a resource it needs is full.
 
 **Behaviours of the simulated system:**
-The simulated system follows the same flow as a queueing network with Poisson arrivals, exponential service times, probabilistic routing (q, Δ), finite capacities (K_in, K_S, N) and a deadline drop. Specifically,
+The simulated system follows the same flow as a queueing network with Poisson arrivals, exponential service times, probabilistic routing (q, Delta), finite capacities (K_in, K_S, N) and a deadline drop. Specifically,
 - The Input DMA has a queue with multiple servers (M/M/c/K_in), and the output DMA has a queue with 1 server (M/M/1)
 - The NPU core has 3 computing components: Tensor engine (M/M/c), Vector unit (M/M/1), Special-function unit (M/M/1/K_S).
 - The Inter-layer stage prepares the activations and weights between layers, this unit is always available for each job slot (M/M/infinity)
@@ -34,13 +34,13 @@ The deterministic runs give the same time that we compute theoretically, and non
 "Describe 3 types of system parameters, each type give me the 2 most significant ones"
 
 **1st constant:**
-DMA setup time τ_DMA = 0.1 ms, the fixed cost to start any transfer.
+DMA setup time t_DMA = 0.1 ms, the fixed cost to start any transfer.
 
 **2nd constant:**
 Tensor-core throughput P_eff = 100 GOPS per core, which sets the tensor operation time (1.6 ms for the baseline network).
 
 **1st parameter/argument:**
-Arrival rate λ = 0.2 requests/ms, given to each run as an input of the workload.
+Arrival rate lambda = 0.2 requests/ms, given to each run as an input of the workload.
 
 **2nd parameter/argument:**
 Number of job slots N = 10, given to each run as a hardware configuration input.
@@ -70,8 +70,8 @@ N = 10 slots.
 Number of tensor cores c_T (servers at the tensor engine, the computing unit with the highest demand in an inference).
 
 **Primary metrics:**
-Tensor utilisation ρ_T, mean waiting time at the tensor engine W_q,T and mean end-to-end latency W_sys.
-Reason: The tensor engine has the highest demand per job, so c_T sets how busy its servers are (ρ_T) and how long an operation waits for a free core (W_q,T), which means it also affects W_sys.
+Tensor utilisation rho_T, mean waiting time at the tensor engine W_q,T and mean end-to-end latency W_sys.
+Reason: The tensor engine has the highest demand per job, so c_T sets how busy its servers are (rho_T) and how long an operation waits for a free core (W_q,T), which means it also affects W_sys.
 
 **Operational range:**
 1 to 3 cores (levels 1, 2, 3).
@@ -83,8 +83,8 @@ c_T = 2 cores.
 Memory bandwidth B, the speed of the PCIe link between the host and the card in each direction. The input DMA engines share it, each engine gets B/c_in, so B sets the transfer time of every request. The designer controls it by choosing the PCIe generation and the number of lanes.
 
 **Primary metrics:**
-Input DMA utilisation ρ_in, stale-drop probability P_drop and mean end-to-end latency W_sys.
-Reason: The input transfer takes 0.1 ms + c_in × D_in / B, so a lower bandwidth makes every transfer longer. The input DMA gets busier (ρ_in), real-time requests wait longer and are dropped more often after the deadline (P_drop), and every request spends more time in transfers (W_sys).
+Input DMA utilisation rho_in, stale-drop probability P_drop and mean end-to-end latency W_sys.
+Reason: The input transfer takes 0.1 ms + c_in x D_in / B, so a lower bandwidth makes every transfer longer. The input DMA gets busier (rho_in), real-time requests wait longer and are dropped more often after the deadline (P_drop), and every request spends more time in transfers (W_sys).
 
 **Operational range:**
 0.5 to 2 GB/s (levels 0.5, 1, 2).
