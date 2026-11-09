@@ -69,7 +69,7 @@ Number of tensor cores c_T (servers at the tensor engine - the computing unit wi
 Tensor utilisation ρ_T, mean waiting time at the tensor engine W_q,T and mean end-to-end latency W_sys. The tensor engine has the highest demand per job, so c_T sets how busy its servers are (ρ_T) and how long an operation waits for a free core (W_{q,T}), which means it also affects W_sys.
 
 **Operational range:**
-1 to 3 cores (levels 1, 2, 3). At λ = 0.2 /ms the offered tensor load is ρ_T = λ·V_T·S_T/c_T = 0.2·4.69·1.6/c_T = 1.50, 0.75 and 0.50, so one core is overloaded.
+1 to 3 cores (levels 1, 2, 3).
 
 **Current baseline:**
 c_T = 2 cores.
