@@ -11,7 +11,7 @@ The simulated system follows the same flow as a queueing network with Poisson ar
 - The Input DMA has a queue with multiple servers (M/M/c/K_in), and the output DMA has a queue with 1 server (M/M/1)
 - The NPU core has 3 computing components: Tensor engine (M/M/c), Vector unit (M/M/1), Special-function unit (M/M/1/K_S).
 - The Inter-layer stage prepares the activations and weights between layers, this unit is always available for each job slot (M/M/infinity)
-- The M/M/N/N is represented by the job-slot (SRAM slot) mechanism, if the SRAM is full, then the job is loss.
+- The M/M/N/N queue model is represented by the job-slot (SRAM slot) mechanism, if the SRAM is full, then the job is loss.
 
 Simulated time is moved only by the bkitevsim dispatcher.
 
