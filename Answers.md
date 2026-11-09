@@ -23,7 +23,7 @@ We record the simulated arrival time and completion time of every completed requ
 W95 should be at most the latency requirement T_req = 100 ms. We chose this requirement when the accelerator runs Vision Transformer model, with can handle a camera that sends 10 frames per second.
 
 **Propose a scenarios or example mesurement of your system. You need to demonstrate the impactness or significant of that metric? (text description only)**
-
+We keep the baseline workload and run the simulation several times, each time with a different number of tensor cores. For every run we record the latency of each completed request and compute both the mean latency and W95. With fewer cores, operations wait longer at the tensor engine, and W95 grows much faster than the mean, because a few requests with many layer groups wait at every visit. With more cores W95 falls clearly, so it reacts to the compute capacity. The value matters because the mean can stay well below the latency requirement while W95 is above it, which means that more than 1 in 20 frames arrives too late even though the average looks fine. W95 therefore tells the designer whether the card really meets its latency requirement, and whether adding another tensor core is worth its cost.
 
 **What is the 3rd metric?**
 Lost fraction P_loss, the fraction of arriving requests that never complete (lower is better). A request is lost when the queue of the input DMA is full, when it is a real-time request that waited too long for the input DMA, or when all job slots (the SRAM partitions of the on-chip memory) are busy.
