@@ -5,13 +5,13 @@ Describe only 3 metrics. If you have many ones, select the most 3 important metr
 System throughput X, the number of requests that the accelerator completes per second (higher is better).
 
 **With the 1st metric, how you measure it? Give it short 1 sentence answer**
-We count the requests that leave the output DMA during the measurement window (after the warm-up) and divide that count by the length of the window in simulated time.
+We count the requests that leave the output DMA during a measurement window (after the warm-up) and divide that count by the length of the window in simulated time.
 
 **What is the "good" value of the 1st metric?**
 X should be at least 95% of the offered load (arrival rate). At a baseline arrival rate λ = 0.2 requests/ms (200 requests/s), which means X is at least 190 requests/s.
 
 **Propose a scenarios or example mesurement of your system. You need to demonstrate the impactness or significant of that metric? (text description only)**
-We keep the baseline hardware and run the simulation several times, each time with a higher arrival rate. While arrival rate load is low, the throughput rises together with the arrival rate, because the accelerator can easily handle this intensity. We increase the arrival rate until an unit of the accelerator is saturated, the throughput stops rising, and every extra request is lost instead of completed. The level at which the throughput stops rising is the capacity of the accelerator. It tells the designer the highest number of requests per second that one accelerator can complete, and the unit that is busy all the time at that point is the bottleneck, which needs more servers or faster servers.
+Our system is an AI Accelerator chip. We keep the baseline system and run the simulation several times, each time with a higher arrival rate. While arrival rate load is low, the throughput rises together with the arrival rate, because the accelerator can easily handle this intensity. We increase the arrival rate until an unit of the accelerator is saturated, the throughput stops rising, and every extra request is lost instead of completed. The level at which the throughput stops rising is the capacity of the accelerator. It tells the designer the highest number of requests per second that one accelerator can complete, and the unit that is busy all the time at that point is the bottleneck, which needs more servers or faster servers.
 
 **What is the 2nd metric?**
 95th-percentile end-to-end latency W95, the time from the arrival of a request to the end of its output transfer that 95% of the completed requests do not exceed (lower is better).
