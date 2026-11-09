@@ -1,3 +1,41 @@
+## Performance metrics
+
+**1st metric:**
+System throughput X, the number of requests that the accelerator completes per second (higher is better).
+
+**How to measure the 1st metric:**
+We count the requests that leave the output DMA during the measurement window (after the warm-up) and divide that count by the length of the window in simulated time.
+
+**"Good" value of the 1st metric:**
+X should be at least 95% of the offered load (arrival rate). At a baseline arrival rate λ = 0.2 requests/ms (200 requests/s), which means X is at least 190 requests/s.
+
+**Scenario for the 1st metric:**
+We keep the baseline hardware and run the simulation several times, each time with a higher arrival rate. While the load is low, the throughput rises together with the arrival rate, because the accelerator at this intensity can completes almost every request. Once one unit of the accelerator is saturated, the throughput stops rising, and every extra request is lost instead of completed. The level at which the throughput stops rising is the capacity of the accelerator. It tells the designer how many applications one accelerator can serve, and the unit that is busy all the time at that point is the one that needs more servers or faster servers.
+
+**2nd metric:**
+95th-percentile end-to-end latency W95, the time from the arrival of a request to the end of its output transfer that 95% of the completed requests do not exceed (lower is better).
+
+**How to measure the 2nd metric:**
+We record the simulated arrival time and completion time of every completed request after the warm-up, and we take the 95th percentile of the differences.
+
+**"Good" value of the 2nd metric:**
+W95 should be at most the latency requirement T_req = 100 ms. We chose this requirement for a camera that sends 10 frames per second: a new frame arrives every 100 ms, so the result of each frame must be ready before the next frame arrives.
+
+**Scenario for the 2nd metric:**
+A camera application sends one frame after another to the accelerator, and the result of each frame must come back before the next frame arrives. Some frames need only a few layer groups and others need many, so their latencies differ widely. We run the simulation at the baseline and compare the mean latency with W95. The mean latency can be well below the requirement while W95 is above it, which means that the average frame is on time but more than one frame in twenty comes too late. The camera application suffers from the late frames, not from the average, so the designer must size the accelerator from W95 and not from the mean latency.
+
+**3rd metric:**
+Lost fraction P_loss, the fraction of arriving requests that never complete (lower is better). A request is lost when the queue of the input DMA (the staging ring) is full, when it is a real-time request that waited too long for the input DMA, or when all job slots (the partitions of the on-chip memory) are busy.
+
+**"Good" value of the 3rd metric:**
+P_loss should stay below 5%, which means that at most 1 request in 20 is lost. This is our design requirement, and it matches the throughput requirement of the 1st metric.
+
+**How to measure the 3rd metric:**
+We count the rejected, dropped and no-slot requests during the measurement window and divide their sum by the number of requests that arrived in the same window.
+
+**Scenario for the 3rd metric:**
+We keep the baseline arrival rate and run the simulation with fewer and with more job slots. With few slots, many requests find all slots busy and are lost, even while the computing units are often idle. Each extra slot lets more requests in, so P_loss falls, but the requests inside then wait longer at the computing units. We also split P_loss into its three causes (a full staging ring, a real-time request that waited too long, and no free job slot) to see which resource loses the requests. The designer should build the smallest number of slots that keeps P_loss below the requirement, because every extra slot costs on-chip memory.
+
 ## Project verification
 
 **How to verify your project correctness:**
@@ -54,7 +92,7 @@ Queue length at the tensor engine. It changes as operations arrive and finish, a
 ## System factors
 
 **1st factor:**
-Number of job slots N (the on-card memory partitions, each request holds one for its whole inference run).
+Number of job slots N (the on-chip memory partitions, each request holds one for its whole inference run).
 
 **Primary metrics:**
 No-slot probability P_block, mean number of busy slots N_busy and 95th-percentile system latency W95.
@@ -80,7 +118,7 @@ Reason: The tensor engine has the highest demand per job, so c_T sets how busy i
 c_T = 2 cores.
 
 **3rd factor:**
-Memory bandwidth B, the speed of the PCIe link between the host and the card in each direction. The input DMA engines share it, each engine gets B/c_in, so B sets the transfer time of every request. The designer controls it by choosing the PCIe generation and the number of lanes.
+Memory bandwidth B, the speed of the PCIe link between the host and the accelerator in each direction. The input DMA engines share it, each engine gets B/c_in, so B sets the transfer time of every request. The designer controls it by choosing the PCIe generation and the number of lanes.
 
 **Primary metrics:**
 Input DMA utilisation rho_in, stale-drop probability P_drop and mean end-to-end latency W_sys.
