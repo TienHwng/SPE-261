@@ -65,12 +65,10 @@ its slot.
     6 & \ac{sfu} & M/M/1/$K$, $K_S=4$ & Runs softmax and normalisation. If the \acs{fifo} is full, the operation is approximated and the job goes on (bypass). \\
     7 & Inter-layer stage & M/M/$\infty$ & Prepares the next layer group. Every slot has its own engine, so it never waits. \\
     8 & Output \ac{dma} & M/M/1 & Copies the result back to the host and frees the slot. \\
-    9 & Routing & $q$, $\Delta$ & The initial distribution $q$ chooses the first unit for a new job. The routing matrix $\Delta$ chooses the next node after each operation, including, after the inter-layer stage, another layer group or the output \ac{dma}. \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-Together these nodes form the queueing network with feedback: jobs revisit the units within a layer group and come back for every layer group.
 
 \subsubsection{Job flow}
 
