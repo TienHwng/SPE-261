@@ -81,9 +81,9 @@ A request goes through the input \ac{dma} and the slot gate to the first unit, w
 
 A request is lost in three cases:
 \begin{itemize}
-  \item \textbf{Rejected:} the staging ring is full when the request arrives;
-  \item \textbf{Timeout Drop:} it is a real-time request that waited longer than $\tau_d$ for the input DMA, so its result would come too late;
-  \item \textbf{No slot:} no job slot is free when its input transfer ends. The card answers BUSY at once, so the host can send the request to another accelerator or to the CPU\@.
+  \item Rejected: the staging ring is full when the request arrives;
+  \item Timeout Drop: it is a real-time request that waited longer than $\tau_d$ for the input DMA, so its result would come too late;
+  \item No slot: no job slot is free when its input transfer ends. The card answers BUSY at once, so the host can send the request to another accelerator or to the CPU\@.
 \end{itemize}
 
 \subsection{Asynchronous operation model}\label{sec:async}
@@ -120,7 +120,7 @@ The table below lists what each logical process does without blocking.
     \midrule
     Host & Poisson source & Sends a request and goes on. It does not wait for the reply before it sends the next request. \\
     Input \ac{dma} & M/M/$c$/$K$ & The staging ring is the message buffer. If the ring is full, it replies reject at once, so the sender never waits. \\
-    Slot gate & M/M/$n$/$n$ & Gives out the job slots. If no slot is free, it replies busy at once. \\
+    Slot gate & M/M/$n$/$n$ & Gives out the job slots. If no slot is free, it replies busy. \\
     Job slot & One server of M/M/$n$/$n$ & One coroutine. It posts one operation, suspends, and resumes when the reply comes. \\
     Tensor engine, vector unit, output \ac{dma} & M/M/$c$, M/M/1, M/M/1 & Queue the operation and reply only after the service ends. \\
     \ac{sfu} & M/M/1/$K$ & If the FIFO is full, it replies skipped at once and the job goes on. \\
@@ -146,7 +146,7 @@ resumed. It resumes in both cases: the future is resolved by a reply, or it is c
 
 \subsubsection{Timeouts, failures and cancellation}
 
-The table below lists each timeout, failure and cancellation, how the model handles it, and the metric that counts it.
+The table below lists each timeout, failure and cancellation, how the model handles it, and the metric for it.
 
 \begin{table}[H]
   \centering
@@ -172,7 +172,7 @@ The table below lists each timeout, failure and cancellation, how the model hand
 
 The events follow six rules:
 \begin{itemize}
-  \item Time: only the event loop moves simulated time. Wall-clock time is never used.
+  \item Time: only the event loop moves simulated time. Wall-clock time is not used.
   \item Messages: a message has a timestamp at or after the current time of its sender.
   \item Same timestamp: when two events happen at the same time, the event that frees a resource is processed first. A finished service frees its server before a new arrival comes in, and a request that starts its transfer at the deadline is served. When a reply and the host timeout happen at the same time, the reply is processed first.
   \item Late timer: a deadline timer for a request whose transfer has started is ignored.
@@ -187,13 +187,13 @@ one to our design.
 
 \begin{table}[H]
   \centering
-  \caption{Required components of the assignment and our design}\label{tab:asyncmap}
+  \caption{Required components and our design}\label{tab:asyncmap}
   \small
   \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.27\textwidth}L@{}}
     \toprule
     \textbf{Component} & \textbf{In our design} \\
     \midrule
-    Event queue & The event queue of \texttt{bkitevsim}, a ladder queue~\cite{tang2005}, keeps the pending events in timestamp order. \\
+    Event queue & The event queue of \texttt{bkitevsim}, a ladder queue, keeps the pending events in timestamp order. \\
     Asynchronous task scheduler & \texttt{BkSysCoEventLoop} of the framework. The host and the $N$ job slots are coroutines, and the stations do their work in \texttt{handle\_event}. \\
     Completion notification & A reply with the request id and the operation sequence number resolves the future in the pending table, and the suspended coroutine resumes. \\
     Synchronisation and causality & The event-ordering rules above: one simulated clock, no message into the past, a fixed order for equal timestamps, and each future resolved or cancelled exactly once. \\
