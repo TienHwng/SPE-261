@@ -1,29 +1,27 @@
 \section{Factors to study}\label{sec:factors}
 
 Factors are the parameters of \cref{sec:parameters} that we vary, and the values that a factor takes are its
-levels. Most are system parameters that the designer controls; the arrival rate and the network depth are
-workload parameters that the designer must plan for. The arrival rate and the four hardware resources are
+levels. The factors are split in the same way as the parameters. System factors (\cref{tab:sysfactors}) are system
+parameters that the designer controls, and workload factors (\cref{tab:wlfactors}) are workload parameters that
+the designer must plan for. The arrival rate and the four hardware resources ($N$, $c_T$, $c_{in}$ and $B$) are
 needed to find the bottleneck and to size the accelerator; the staging ring capacity, the \ac{sfu} capacity, the
-deadline policy, the network depth and the link loss probability are added for the sensitivity analysis. The
-baseline levels are $\lambda = 0.2$~/ms, $N = 10$, $c_T = 2$, $c_{in} = 2$, $B = 1$~GB/s, $K_{in} = 16$, $K_S = 4$,
-a deadline of $(10~\text{ms}, 0.5)$, $\delta_{back} = 0.75$ and $p_{link} = 0.001$.
+input deadline, the real-time fraction, the network depth and the link loss probability are added for the
+sensitivity analysis. The baseline levels are $\lambda = 0.2$~/ms, $N = 10$, $c_T = 2$, $c_{in} = 2$, $B = 1$~GB/s,
+$K_{in} = 16$, $K_S = 4$, $\tau_d = 10$~ms, $p_{rt} = 0.5$, $\delta_{back} = 0.75$ and $p_{link} = 0.001$.
 
-In the asynchronous model of \cref{sec:async}, the deadline policy is the timeout and cancellation factor. The
+In the asynchronous model of \cref{sec:async}, the input deadline is the timeout and cancellation factor. The
 staging ring capacity is the message buffer of the non-blocking send, and the \ac{sfu} capacity is the buffer size
 of a non-blocking enqueue.
 
-\subsection{Factors for the bottleneck and sizing objectives}
+\subsection{System factors}
 
 \begin{table}[H]
   \centering
-  \caption{Factors for the bottleneck and sizing objectives}\label{tab:primary}
+  \caption{System factors}\label{tab:sysfactors}
   \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.17\textwidth}@{}}
     \toprule
     \textbf{Factor} & \textbf{Levels} & \textbf{Why it matters} & \textbf{Main metrics affected} \\
     \midrule
-    Arrival rate $\lambda$ (/ms) & 0.1, 0.2, 0.3 &
-      It sets the load on every unit. &
-      $X$, $W_{sys}^{95}$, $P_{loss}$, $\rho_i$ \\
     Number of job slots $N$ & 1, 4, 10, 16 &
       The main cause of lost requests; $N = 1$ runs one job at a time. &
       $P_{block}$, $\bar{N}_{busy}$, $W_{sys}^{95}$ \\
@@ -36,34 +34,40 @@ of a non-blocking enqueue.
     Memory bandwidth $B$ (GB/s) & 0.5, 1, 2 &
       It sets the transfer time of every request. &
       $\rho_{in}$, $P_{drop}$, $W_{sys}$ \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
-
-\subsection{Factors for the sensitivity analysis}
-
-\begin{table}[H]
-  \centering
-  \caption{Factors for the sensitivity analysis}\label{tab:secondary}
-  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.17\textwidth}@{}}
-    \toprule
-    \textbf{Factor} & \textbf{Levels} & \textbf{Why it matters} & \textbf{Main metrics affected} \\
-    \midrule
     Staging ring capacity $K_{in}$ & 4, 8, 16 &
       It is the message buffer of the non-blocking send, and it sets how often the reject reply happens. &
       $P_{rej}$, $P_{drop}$, $W_{q,in}$ \\
     \ac{sfu} capacity $K_S$ & 2, 4, $\infty$ &
       The trade-off between approximate operations and waiting at the \ac{sfu}\@. &
       $P_{skip}$, $P_{degr}$, $W_{q,S}$ \\
-    Deadline policy $(\tau_d,\ p_{rt})$ & Off, (10~ms, 0.5), (5~ms, 1.0) &
-      How strict the real-time clients are. &
-      $P_{drop}$, $P_{loss}$ \\
-    Network depth $\delta_{back}$ (row L of $\Delta$) & 0.5, 0.75, 0.875 &
-      On average 2, 4 and 8 layer groups; deeper networks hold their slots longer. &
-      $W_{sys}$, $P_{block}$, $V_i$ \\
+    Input deadline $\tau_d$ & Off, 10~ms, 5~ms &
+      How long a real-time request may wait for the input \ac{dma} before it is dropped. &
+      $P_{drop}$, $P_{late,in}$, $P_{loss}$ \\
     Link loss probability $p_{link}$ & 0, 0.001, 0.01 &
       It sets how often the host must rely on its timeout. &
       $P_{comm}$, $P_{loss}$, $W_{fail}$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Workload factors}
+
+\begin{table}[H]
+  \centering
+  \caption{Workload factors}\label{tab:wlfactors}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.17\textwidth}@{}}
+    \toprule
+    \textbf{Factor} & \textbf{Levels} & \textbf{Why it matters} & \textbf{Main metrics affected} \\
+    \midrule
+    Arrival rate $\lambda$ (/ms) & 0.1, 0.2, 0.3 &
+      It sets the load on every unit. &
+      $X$, $W_{sys}^{95}$, $P_{loss}$, $\rho_i$ \\
+    Real-time fraction $p_{rt}$ & 0.5, 1.0 &
+      How many clients need their results in real time; only real-time requests are dropped at $\tau_d$. &
+      $P_{drop}$, $P_{late,in}$, $P_{loss}$ \\
+    Network depth $\delta_{back}$ (row L of $\Delta$) & 0.5, 0.75, 0.875 &
+      On average 2, 4 and 8 layer groups; deeper networks hold their slots longer. &
+      $W_{sys}$, $P_{block}$, $V_i$ \\
     \bottomrule
   \end{tabularx}
 \end{table}
