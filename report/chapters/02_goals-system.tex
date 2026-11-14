@@ -27,7 +27,7 @@ The study has five objectives:
   \item Find the bottleneck: the resource that saturates first as the demand grows, and at which arrival rate.
   \item Baseline for the system: find the smallest $N$, $c_T$ and $c_{in}$ that keep the lost fraction below 5\% and the 95th-percentile latency below $T_{req} = 100$~ms.
     \item Analyze the sensitivity of factors: measure the effect of the factors and of the workload type, and check the modelling assumptions.
-  \item Validate the model: reproduce the exact results of the six single-queue models and of the whole accelerator in its validation configuration.
+  \item Validate the model: reproduce the exact results of the six single-queue models and of the whole accelerator in its validation configuration, and check that the asynchronous model reproduces the same exact results, so the message layer does not change the queueing behaviour.
 \end{enumerate}
 
 \subsection{System components}
@@ -57,7 +57,7 @@ its slot.
     \toprule
     \textbf{\#} & \textbf{Component} & \textbf{Queueing model} & \textbf{Represents} \\
     \midrule
-    1 & Request source & Poisson, rate $\lambda$ & Requests from many applications. \\
+    1 & Host & Poisson, rate $\lambda$ & Requests from many applications. The host sends without waiting and holds one future per request. \\
     2 & Input \ac{dma} & M/M/$c$/$K$, $c_{in}=2$, $K_{in}=16$ & Two engines share one FCFS staging ring. A request that finds the ring full is rejected; a request that waits longer than $\tau_d$ is dropped. \\
     3 & Job-slot pool & M/M/$n$/$n$, $N=10$ & A job keeps one slot from the end of its input transfer to the end of its output transfer. If no slot is free, the request is lost. \\
     4 & Tensor engine & M/M/$c$, $c_T=2$ & Two tensor cores run \ac{gemm} and convolution operations. \\
@@ -66,7 +66,7 @@ its slot.
     7 & Inter-layer stage & M/M/$\infty$ & Prepares the next layer group. Every slot has its own engine, so it never waits. \\
     8 & Output \ac{dma} & M/M/1 & Copies the result back to the host and frees the slot. \\
     9 & Routing & $q$, $\Delta$ & The initial distribution $q$ chooses the first unit for a new job. The routing matrix $\Delta$ chooses the next node after each operation, including, after the inter-layer stage, another layer group or the output \ac{dma}. \\
-    10 & Done and loss sinks & -- & Collect the completed and the lost requests. \\
+    10 & Replies to the host & -- & Complete, reject, dropped or busy. Each reply resolves the future of its request. \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -86,12 +86,124 @@ A request is lost in three cases:
   \item \textbf{No slot:} no job slot is free when its input transfer ends. The card answers BUSY at once, so the host can send the request to another accelerator or to the CPU\@.
 \end{itemize}
 
+\subsection{Asynchronous operation model}\label{sec:async}
+
+The queueing network above says where a request waits. This subsection says how a request moves between the
+stations. Each station is a \ac{lp} of the simulation, and the processes talk only by non-blocking messages. A process
+never stops to wait for an answer, because every wait is resolved by a later event. \Cref{fig:async} shows the
+messages of one request.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{accelerator_async_sequence.drawio.png}
+\caption{Messages of one request}%
+\label{fig:async}
+\end{figure}
+
+The host submits the request and keeps a future for it. A reject, dropped or busy reply ends the request. Otherwise
+the job is assigned to a job slot $i$. The job slot posts one operation at a time to a unit and waits for its done or
+skip reply. After each layer group, it waits for its inter-layer delay. At the end, the job slot sends the finish
+notice, which is the complete reply, to the host and releases its slot.
+
+\subsubsection{Non-blocking operations}
+
+The table below lists what each logical process does without blocking.
+
+\begin{table}[H]
+  \centering
+  \caption{Non-blocking operations}\label{tab:nonblocking}
+  \small
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}p{0.2\textwidth}L@{}}
+    \toprule
+    \textbf{Logical process} & \textbf{Queueing model} & \textbf{Non-blocking behaviour} \\
+    \midrule
+    Host & Poisson source & Sends a request and goes on. It does not wait for the reply before it sends the next request. \\
+    Input \ac{dma} & M/M/$c$/$K$ & The staging ring is the message buffer. If the ring is full, it replies reject at once, so the sender never waits. \\
+    Slot gate & M/M/$n$/$n$ & Gives out the job slots. If no slot is free, it replies busy at once. \\
+    Job slot & One server of M/M/$n$/$n$ & One coroutine. It posts one operation, suspends, and resumes when the reply comes. \\
+    Tensor engine, vector unit, output \ac{dma} & M/M/$c$, M/M/1, M/M/1 & Queue the operation and reply only after the service ends. \\
+    \ac{sfu} & M/M/1/$K$ & If the FIFO is full, it replies skipped at once and the job goes on. \\
+    Inter-layer stage & M/M/$\infty$ & No queue. The job slot only waits for its own delay. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsubsection{Pending requests}
+
+A pending request or job waits for one event only:
+\begin{itemize}
+  \item Host: one future per request. It is resolved by one reply: complete, reject, dropped or busy.
+  \item Staging ring: a free \ac{dma} engine or the deadline timer, whichever comes first.
+  \item Job slot: the reply of the one operation it posted, or the end of its inter-layer delay.
+\end{itemize}
+
+\subsubsection{Completion notification}
+
+Every reply carries the request id and the sequence number of the operation. The receiver finds the id in its
+pending table and resolves the future of that request. The coroutine that was suspended on this future is then
+resumed.
+
+\subsubsection{Timeouts, failures and cancellation}
+
+The table below lists each timeout, failure and cancellation, how the model handles it, and the metric that counts it.
+
+\begin{table}[H]
+  \centering
+  \caption{Timeouts, failures and cancellation}\label{tab:failures}
+  \small
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.27\textwidth}L>{\raggedright\arraybackslash}p{0.17\textwidth}@{}}
+    \toprule
+    \textbf{Situation} & \textbf{Mechanism} & \textbf{Metric} \\
+    \midrule
+    Staging ring full & Reject reply at once. & $P_{rej}$ \\
+    Real-time request waits $\tau_d$ & A deadline event at the arrival time plus $\tau_d$ removes the request from the ring (cancelled), and the reply is dropped. & $P_{drop}$ \\
+    Best-effort request waits $\tau_d$ & The same timer only marks it late; it keeps waiting. & $P_{late,in}$ \\
+    No free job slot & Busy reply at once. & $P_{block}$ \\
+    \ac{sfu} FIFO full & Skipped reply at once; the job is marked degraded. & $P_{skip}$, $P_{degr}$ \\
+    Run ends with work still inside & The pending futures are cancelled. & $P_{unf}$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsubsection{Event ordering}
+
+The events follow five rules:
+\begin{itemize}
+  \item Time: only the event loop moves simulated time. Wall-clock time is never used.
+  \item Messages: a message has a timestamp at or after the current time of its sender.
+  \item Same timestamp: a service completion comes before an arrival, and a transfer start comes before a deadline expiry.
+  \item Stale reply: a reply whose id is not in the pending table is discarded and counted.
+  \item Future: every future is resolved exactly once.
+\end{itemize}
+
+\subsubsection{Required components of the assignment}
+
+Section 5.1 of the assignment lists five components that the simulated system must have. The table below maps each
+one to our design.
+
+\begin{table}[H]
+  \centering
+  \caption{Required components of the assignment and our design}\label{tab:asyncmap}
+  \small
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.27\textwidth}L@{}}
+    \toprule
+    \textbf{Component} & \textbf{In our design} \\
+    \midrule
+    Event queue & The event queue of \texttt{bkitevsim}, a ladder queue~\cite{tang2005}, keeps the pending events in timestamp order. \\
+    Asynchronous task scheduler & \texttt{BkSysCoEventLoop} of the framework. The host and the $N$ job slots are coroutines, and the stations do their work in \texttt{handle\_event}. \\
+    Completion notification & A reply with the request id and the operation sequence number resolves the future in the pending table, and the suspended coroutine resumes. \\
+    Synchronisation and causality & The event-ordering rules above: one simulated clock, no message into the past, a fixed order for equal timestamps, and each future resolved exactly once. \\
+    Task lifecycle management & Creation: the host submits a request. Completion: the complete reply. Timeouts and cancellation: the deadline $\tau_d$ and the end of the run (\cref{tab:failures}). Communication failures: the reject, busy and skipped replies; the replies themselves are delivered reliably. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
 \subsection{System scope}\label{sec:scope}
 
 \subsubsection{Boundary}
 
-The system starts when a request reaches the input \ac{dma}. It ends when the output \ac{dma} has written the
-result back, or when the request is lost.
+The system starts when the host submits a request. It ends when the host receives a reply (complete, reject,
+dropped or busy).
 
 \begin{table}[H]
   \centering
@@ -103,7 +215,7 @@ result back, or when the request is lost.
     Request arrivals & Poisson, periodic or bursty arrivals. \\
     Input \ac{dma} & Queueing, a full staging ring, and the drop of stale real-time requests. \\
     Slot allocation & One slot per job; a request is lost when no slot is free. \\
-    Compute units & Queueing at each unit, and the \ac{fifo} limit at the \ac{sfu}. \\
+    Compute units & Queueing at each unit, and the FIFO limit at the \ac{sfu}. \\
     Routing & Revisits within a layer group and a loop over layer groups. \\
     Output and loss & The release of the slot, and the counting of completed and lost requests. \\
     \bottomrule
@@ -136,6 +248,9 @@ The following table lists the simplifications of the model and how the study che
     Fixed bandwidth share $B/c_{in}$ per input engine & The transfer time does not depend on how many engines are busy. & $c_{in}$ and $B$ as factors. \\
     Unlimited queues at the tensor engine, the vector unit and the output \ac{dma} & A waiting operation stays in its job's slot, so at most $N$ jobs wait. & Bounded by $N$ in every run. \\
     Slot grant and \ac{sfu} bypass take no time & Both are short compared with the service times. & Not varied. \\
+    Replies are delivered reliably & Hardware faults are out of scope, so no message is lost. & Not varied. \\
+    Replies take no time & A reply is a short control message, like the slot grant. & Not varied. \\
+    The host does not retry after a reject or busy reply & A retry would make the arrivals depend on the losses, so they would not be Poisson. & Not varied. \\
     \bottomrule
   \end{tabularx}
 \end{table}

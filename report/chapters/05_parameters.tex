@@ -21,7 +21,9 @@ Memory bandwidth & $B$ & The bandwidth of the host link in each direction (GB/s)
 Service rates & $\mu_{in}$, $\mu_T$, $\mu_V$, $\mu_S$, $\mu_L$, $\mu_{out}$ & The service rate of one server at each node (/ms).\\
 Service-time distribution & -- & Exponential at every node in the baseline.\\
 Input deadline & $\tau_d$ & The input wait after which a real-time request is stale.\\
+Reply delay & -- & Zero: a reply (reject, busy, skipped, dropped or complete) takes no simulated time.\\
 Queue discipline & -- & Every node serves in \ac{fcfs} order.\\
+Same-timestamp order & -- & A service completion comes before an arrival, and a transfer start before a deadline expiry.\\
 \bottomrule
 \end{tabularx}
 \end{table}

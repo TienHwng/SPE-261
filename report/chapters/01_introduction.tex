@@ -16,6 +16,8 @@ This project studies the performance of such a multi-tenant edge AI inference ac
 
 The accelerator is modelled as a queueing network with feedback. The requests arrive from outside according to a random arrival process, and every resource is a station with a queue and one or more servers. The network executes in groups of layers, and a request returns to the compute units once per layer group, so we observe that the network has feedback. The next unit after each operation is chosen by probabilistic routing. These probabilities approximate how often the mix of networks in the workload, an operation on one unit is followed by an operation on another. Therefore, they are statistical properties of the workload.
 
+The accelerator is also driven by non-blocking messages. The host submits a request and does not wait for the reply before it sends the next one. Every request and every operation ends with a later reply, which notifies its completion. The study models this asynchronous operation on top of the queueing network (\cref{sec:async}).
+
 In the baseline, the service time of every station is exponentially distributed, so each station is a queueing model with exact results. Our group decided to observe all six single-queue models required, all of which appear as resources of the accelerator:
 
 \begin{itemize}
@@ -29,7 +31,7 @@ In the baseline, the service time of every station is exponentially distributed,
 
 However, in the complete accelerator, the stations affect each other: the waiting areas are finite, and a job
 keeps its slot while it moves between stations, so the formulas no longer give exact results. Therefore,
-discrete-event simulation is the main evaluation technique, and the exact results are used to validate it.
+\ac{des} is the main evaluation technique, and the exact results are used to validate it.
 
 The study aims to find the performance bottlenecks and to measure how much impact the factors have on the performance results of the accelerator. For example,  \ac{dma} parallelism, compute capacity (the tensor cores), memory capacity (the job slots), and buffering (the \ac{sfu} waiting line). Furthermore, to show the trade-offs between the latency, the throughput, the utilisation of each unit and the fraction of lost requests. It also checks whether the conclusions still hold when the modelling assumptions change (deterministic instead of exponential service times, a fixed instead of a random network depth, periodic or bursty instead of Poisson
 arrivals) and when the workload changes (the type and the mix of networks).

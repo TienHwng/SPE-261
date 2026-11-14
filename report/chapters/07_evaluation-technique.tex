@@ -8,6 +8,12 @@ results are no longer correct. Simulation does not need these assumptions. For m
 no prototype of the accelerator exists. Only the \texttt{bkitevsim} dispatcher moves simulated time, wall-clock time
 is never used to model service.
 
+The asynchronous task scheduler is \texttt{BkSysCoEventLoop} of the framework. The host and the $N$ job slots are
+coroutines, and the stations do their work in \texttt{handle\_event}. The deadline $\tau_d$ is an event scheduled in
+simulated time, at the arrival time plus $\tau_d$. The bucket width of the \texttt{bkitevsim} event queue is set to at
+least the run length divided by 1024, because the queue wraps around after 1024 buckets and would otherwise return
+events out of time order.
+
 The techniques are used as follows. First, the single-queue formulas give the arrival rate at which each unit
 saturates, which sets the range of the factor levels; simulation then studies the performance in that range. Since
 all results are suspect until they are validated, the exact analytical results are also the reference for
@@ -23,6 +29,9 @@ Verification checks that the model is implemented correctly:
   \item Deterministic model and simplified case: one job alone, with deterministic service and with routing fixed to T $\to$ V $\to$ L for one layer group, must take exactly $4.1 + 1.6 + 0.8 + 3.0 + 0.3 = 9.8$~ms (from the baseline values in \cref{tab:baseline})
   \item Anti-bugging: every run checks that $q$ and each row of $\Delta$ sum to 1; every request ends in exactly one outcome (done, rejected, dropped, no slot or unfinished); the number of busy slots never exceeds $N$; and Little's law holds at every node (at the input \ac{dma}, counting the waits of dropped requests);
   \item Trace: the time-ordered list of events of single jobs is checked by hand, and its timestamps never decrease
+  \item Futures: every future is resolved exactly once
+  \item Stale replies: no unexpected stale reply is counted
+  \item Message trace: the messages of one job match the sequence in \cref{fig:async}
   \item Continuity and seed independence: a small change in $\lambda$ gives a small change in the outputs, and different random seeds give statistically similar results.
 \end{itemize}
 

@@ -56,7 +56,3 @@ The utilisations above are offered values, from $\rho_i = \lambda V_i S_i / c_i$
 visits of a request to node $i$ (from the traffic equations, $V_T = 4.69$) and $S_i$ its mean service time. For
 example, in W3 a C3 tensor operation takes $S_T = 0.2 + 0.42~\text{GOP} / 100~\text{GOPS} = 4.4$~ms, so the tensor engine is offered $\rho_T = 0.08 \times 4.69 \times 4.4 / 2 = 0.83$. The utilisations measured in the
 simulation are lower by the fraction of requests that are lost.
-
-
-The bucket width of the \texttt{bkitevsim} event queue is set to at least the run length divided by 1024,
-   because the queue wraps around after 1024 buckets and would otherwise return events out of time order.
