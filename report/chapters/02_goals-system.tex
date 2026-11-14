@@ -103,7 +103,8 @@ messages of one request.
 The host submits the request and keeps a future for it. A reject, dropped or busy reply ends the request. Otherwise
 the job is assigned to a job slot $i$. The job slot posts one operation at a time to a unit and waits for its done or
 skip reply. After each layer group, it waits for its inter-layer delay. At the end, the job slot sends the finish
-notice, which is the complete reply, to the host and releases its slot.
+notice, which is the complete reply, to the host and releases its slot. The figure draws the input \ac{dma} and the
+slot gate as one lifeline, but they are two logical processes (\cref{tab:nonblocking}).
 
 \subsubsection{Non-blocking operations}
 
@@ -156,7 +157,7 @@ The table below lists each timeout, failure and cancellation, how the model hand
     \textbf{Situation} & \textbf{Mechanism} & \textbf{Metric} \\
     \midrule
     Staging ring full & Reject reply at once. & $P_{rej}$ \\
-    Real-time request waits $\tau_d$ & A deadline event at the arrival time plus $\tau_d$ removes the request from the ring (cancelled), and the reply is dropped. & $P_{drop}$ \\
+    Real-time request waits $\tau_d$ & If the request is still waiting, a deadline event at the arrival time plus $\tau_d$ removes it from the ring (cancelled), and a dropped reply is sent. & $P_{drop}$ \\
     Best-effort request waits $\tau_d$ & The same timer only marks it late; it keeps waiting. & $P_{late,in}$ \\
     No free job slot & Busy reply at once. & $P_{block}$ \\
     \ac{sfu} FIFO full & Skipped reply at once; the job is marked degraded. & $P_{skip}$, $P_{degr}$ \\
@@ -167,13 +168,14 @@ The table below lists each timeout, failure and cancellation, how the model hand
 
 \subsubsection{Event ordering}
 
-The events follow five rules:
+The events follow six rules:
 \begin{itemize}
   \item Time: only the event loop moves simulated time. Wall-clock time is never used.
   \item Messages: a message has a timestamp at or after the current time of its sender.
   \item Same timestamp: a service completion comes before an arrival, and a transfer start comes before a deadline expiry.
-  \item Stale reply: a reply whose id is not in the pending table is discarded and counted.
-  \item Future: every future is resolved exactly once.
+  \item Late timer: a deadline timer for a request whose transfer has started is ignored.
+  \item Stale reply: a reply whose id is not in the pending table is discarded and counted. Replies are reliable and take no time, so this count must be zero.
+  \item Future: every future is resolved or cancelled exactly once.
 \end{itemize}
 
 \subsubsection{Required components of the assignment}
@@ -192,7 +194,7 @@ one to our design.
     Event queue & The event queue of \texttt{bkitevsim}, a ladder queue~\cite{tang2005}, keeps the pending events in timestamp order. \\
     Asynchronous task scheduler & \texttt{BkSysCoEventLoop} of the framework. The host and the $N$ job slots are coroutines, and the stations do their work in \texttt{handle\_event}. \\
     Completion notification & A reply with the request id and the operation sequence number resolves the future in the pending table, and the suspended coroutine resumes. \\
-    Synchronisation and causality & The event-ordering rules above: one simulated clock, no message into the past, a fixed order for equal timestamps, and each future resolved exactly once. \\
+    Synchronisation and causality & The event-ordering rules above: one simulated clock, no message into the past, a fixed order for equal timestamps, and each future resolved or cancelled exactly once. \\
     Task lifecycle management & Creation: the host submits a request. Completion: the complete reply. Timeouts and cancellation: the deadline $\tau_d$ and the end of the run (\cref{tab:failures}). Communication failures: the reject, busy and skipped replies; the replies themselves are delivered reliably. \\
     \bottomrule
   \end{tabularx}
@@ -226,7 +228,8 @@ dropped or busy).
 
 The model does not include training or the accuracy of the results, the exact order of operations of each
 network (the routing gives only average frequencies), clock-cycle timing and caches, power and heat, the
-latency of the host operating system and of PCIe, blocking between units, or hardware faults.
+latency of the host operating system and of PCIe, an upstream unit that stops because a downstream queue is full,
+or hardware faults.
 
 \subsubsection{Modelling assumptions}
 
