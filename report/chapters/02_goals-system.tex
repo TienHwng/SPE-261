@@ -172,7 +172,7 @@ The events follow six rules:
 \begin{itemize}
   \item Time: only the event loop moves simulated time. Wall-clock time is never used.
   \item Messages: a message has a timestamp at or after the current time of its sender.
-  \item Same timestamp: a service completion comes before an arrival, and a transfer start comes before a deadline expiry.
+  \item Same timestamp: when two events happen at the same time, the event that frees a resource is processed first. A finished service frees its server before a new arrival comes in, and a request that starts its transfer at the deadline is served.
   \item Late timer: a deadline timer for a request whose transfer has started is ignored.
   \item Stale reply: a reply whose id is not in the pending table is discarded and counted. Replies are reliable and take no time, so this count must be zero.
   \item Future: every future is resolved or cancelled exactly once.
