@@ -10,7 +10,7 @@ for several applications at once. Its main parts are:
   \item An input DMA with 2 engines, which copies each request's input from the host into a 16-entry staging
         ring on the card;
   \item A pool of 10 job slots; each job needs one slot to run (mimic a private SRAM);
-  \item An NPU core with a tensor engine (2 tensor cores), a vector unit and an SFU with a 4-entry FIFO;
+  \item An NPU core with a tensor engine (2 tensor cores), a vector unit and an SFU with a 4-entry \ac{fifo};
   \item An inter-layer engine in every job slot, which prepares the next layer group;
   \item An output DMA, which copies the result back to the host.
 \end{itemize}
@@ -62,11 +62,10 @@ its slot.
     3 & Job-slot pool & M/M/$n$/$n$, $N=10$ & A job keeps one slot from the end of its input transfer to the end of its output transfer. If no slot is free, the request is lost. \\
     4 & Tensor engine & M/M/$c$, $c_T=2$ & Two tensor cores run \ac{gemm} and convolution operations. \\
     5 & Vector unit & M/M/1 & Runs element-wise, pooling and activation operations. \\
-    6 & \ac{sfu} & M/M/1/$K$, $K_S=4$ & Runs softmax and normalisation. If the FIFO is full, the operation is approximated and the job goes on (bypass). \\
+    6 & \ac{sfu} & M/M/1/$K$, $K_S=4$ & Runs softmax and normalisation. If the \acs{fifo} is full, the operation is approximated and the job goes on (bypass). \\
     7 & Inter-layer stage & M/M/$\infty$ & Prepares the next layer group. Every slot has its own engine, so it never waits. \\
     8 & Output \ac{dma} & M/M/1 & Copies the result back to the host and frees the slot. \\
     9 & Routing & $q$, $\Delta$ & The initial distribution $q$ chooses the first unit for a new job. The routing matrix $\Delta$ chooses the next node after each operation, including, after the inter-layer stage, another layer group or the output \ac{dma}. \\
-    10 & Replies to the host & -- & Complete, reject, dropped or busy. Each reply resolves the future of its request. \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -86,7 +85,7 @@ A request is lost in three cases:
   \item No slot: no job slot is free when its input transfer ends. The card answers BUSY at once, so the host can send the request to another accelerator or to the CPU\@.
 \end{itemize}
 
-\subsection{Asynchronous operation model}\label{sec:async}
+\subsection{Asynchronous operation}\label{sec:async}
 
 The queueing network above says where a request waits. This subsection says how a request moves between the
 stations. Each station is a \ac{lp} of the simulation, and the processes talk only by non-blocking messages. A process
@@ -104,7 +103,9 @@ The host submits the request and keeps a future for it. A reject, dropped or bus
 the job is assigned to a job slot $i$. The job slot posts one operation at a time to a unit and waits for its done or
 skip reply. After each layer group, it waits for its inter-layer delay. At the end, the job slot sends the finish
 notice, which is the complete reply, to the host and releases its slot. The figure draws the input \ac{dma} and the
-slot gate as one lifeline, but they are two logical processes (\cref{tab:nonblocking}).
+slot gate as one lifeline, but they are two logical processes (\cref{tab:nonblocking}). The opt frame at the bottom
+shows a communication failure: when a submit or a reply is lost on the \ac{pcie} link, no reply reaches the host, and
+the host timeout $\tau_h$ cancels the future.
 
 \subsubsection{Non-blocking operations}
 
@@ -114,17 +115,17 @@ The table below lists what each logical process does without blocking.
   \centering
   \caption{Non-blocking operations}\label{tab:nonblocking}
   \small
-  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}p{0.2\textwidth}L@{}}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.25\textwidth}L@{}}
     \toprule
-    \textbf{Logical process} & \textbf{Queueing model} & \textbf{Non-blocking behaviour} \\
+    \textbf{Logical process} & \textbf{Non-blocking behaviour} \\
     \midrule
-    Host & Poisson source & Sends a request and goes on. It does not wait for the reply before it sends the next request. \\
-    Input \ac{dma} & M/M/$c$/$K$ & The staging ring is the message buffer. If the ring is full, it replies reject at once, so the sender never waits. \\
-    Slot gate & M/M/$n$/$n$ & Gives out the job slots. If no slot is free, it replies busy. \\
-    Job slot & One server of M/M/$n$/$n$ & One coroutine. It posts one operation, suspends, and resumes when the reply comes. \\
-    Tensor engine, vector unit, output \ac{dma} & M/M/$c$, M/M/1, M/M/1 & Queue the operation and reply only after the service ends. \\
-    \ac{sfu} & M/M/1/$K$ & If the FIFO is full, it replies skipped at once and the job goes on. \\
-    Inter-layer stage & M/M/$\infty$ & No queue. The job slot only waits for its own delay. \\
+    Host & Sends a request and goes on. It does not wait for the reply before it sends the next request. \\
+    Input \ac{dma} & The staging ring is the message buffer. If the ring is full, it replies reject at once, so the sender never waits. \\
+    Slot gate & Gives out the job slots. If no slot is free, it replies busy. \\
+    Job slot & One coroutine. It posts one operation, suspends, and resumes when the reply comes. \\
+    Tensor engine, vector unit, output \ac{dma} & Queue the operation and reply only after the service ends. \\
+    \ac{sfu} & If the \acs{fifo} is full, it replies skipped at once and the job goes on. \\
+    Inter-layer stage & No queue. The job slot only waits for its own delay. \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -160,7 +161,7 @@ The table below lists each timeout, failure and cancellation, how the model hand
     Real-time request waits $\tau_d$ & If the request is still waiting, a deadline event at the arrival time plus $\tau_d$ removes it from the ring (cancelled), and a dropped reply is sent. & $P_{drop}$ \\
     Best-effort request waits $\tau_d$ & The same timer only marks it late; it keeps waiting. & $P_{late,in}$ \\
     No free job slot & Busy reply at once. & $P_{block}$ \\
-    \ac{sfu} FIFO full & Skipped reply at once; the job is marked degraded. & $P_{skip}$, $P_{degr}$ \\
+    \ac{sfu} \acs{fifo} full & Skipped reply at once; the job is marked degraded. & $P_{skip}$, $P_{degr}$ \\
     Submit or reply lost on the \ac{pcie} link & A host timeout event at the submission time plus $\tau_h$ cancels the future. & $P_{comm}$ \\
     Reply arrives after the host timeout & The reply is discarded as a stale reply and counted. & Stale-reply count \\
     Run ends with work still inside & The pending futures are cancelled. & $P_{unf}$ \\
@@ -216,10 +217,12 @@ dropped or busy), or when its host timeout cancels the request.
     \toprule
     \textbf{Part} & \textbf{Included behaviour} \\
     \midrule
+    Host and replies & Non-blocking submission, one future per request, the reply that resolves it (complete, reject, dropped or busy), and the host timeout $\tau_h$ that cancels it. \\
     Request arrivals & Poisson, periodic or bursty arrivals. \\
+    \ac{pcie} link & The loss of a submit or a reply with probability $p_{link}$; the latency of the link is out of scope. \\
     Input \ac{dma} & Queueing, a full staging ring, and the drop of stale real-time requests. \\
     Slot allocation & One slot per job; a request is lost when no slot is free. \\
-    Compute units & Queueing at each unit, and the FIFO limit at the \ac{sfu}. \\
+    Compute units & Queueing at each unit, and the \acs{fifo} limit at the \ac{sfu}. \\
     Routing & Revisits within a layer group and a loop over layer groups. \\
     Output and loss & The release of the slot, and the counting of completed and lost requests. \\
     Host and PCIe link & Futures, replies, the host timeout and messages lost on the link. \\

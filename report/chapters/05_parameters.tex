@@ -111,7 +111,7 @@ the service times of the other nodes.
 
 \subsection{Routing Matrix \texorpdfstring{$\Delta$}{Delta} with Initial Distribution \texorpdfstring{$q$}{q}}
 
-The routing for the whole system is described by the square matrix $\Delta$ with initial distribution $q$. The nodes are T (tensor engine), V (vector unit), S (\ac{sfu}), L (inter-layer stage) and Out (the output \ac{dma}). $\delta_{ij}$ is the probability of going from node $i$ to node $j$ right after service at node $i$, and every row of $\Delta$ sums to 1. Output DMA is an absorbing node, so its row is $(0,0,0,0,1)$. $\Delta$ and $q$ give the average frequencies of the moves over the whole
+The routing for the whole system is described by the square matrix $\Delta$ with initial distribution $q$. The nodes are T (tensor engine), V (vector unit), S (\ac{sfu}), L (inter-layer stage) and Out (the output \ac{dma}). $\delta_{ij}$ is the probability of going from node $i$ to node $j$ right after service at node $i$, and the rows T, V, S and L each sum to 1. A job that finishes at node $i$ leaves the system with probability $1-\sum_j \delta_{ij}$. After the output \ac{dma} the job always leaves the system, so row Out is all zeros. $\Delta$ and $q$ give the average frequencies of the moves over the whole
 mix of networks in the workload, so they are workload parameters.
 
 \begin{table}[H]
@@ -125,7 +125,7 @@ mix of networks in the workload, so they are workload parameters.
     \textbf{V}                    & 0.20       & 0.05       & 0.15       & 0.60       & 0.00       \\
     \textbf{S}                    & 0.25       & 0.15       & 0.00       & 0.60       & 0.00       \\
     \textbf{L}                    & 0.60       & 0.1125     & 0.0375     & 0.00       & 0.25       \\
-    \textbf{Out}                  & 0.00       & 0.00       & 0.00       & 0.00       & 1.00       \\
+    \textbf{Out}                  & 0.00       & 0.00       & 0.00       & 0.00       & 0.00       \\
     \bottomrule
   \end{tabular}
 \end{table}

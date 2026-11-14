@@ -4,66 +4,81 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="ll-host" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=56;fillColor=#ffffff;strokeColor=#000000;" value="Host&amp;nbsp;&lt;br&gt;Sends requests" vertex="1">
-          <mxGeometry height="400" width="130" x="40" y="40" as="geometry" />
+        <mxCell id="ll-host" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=56;fillColor=#ffffff;strokeColor=#000000;fontFamily=Times New Roman;" value="Host&amp;nbsp;&lt;br&gt;Sends requests" vertex="1">
+          <mxGeometry height="520" width="130" x="40" y="40" as="geometry" />
         </mxCell>
-        <mxCell id="ll-dma" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=56;fillColor=#ffffff;strokeColor=#000000;" value="Input DMA&lt;br&gt;Ring, slot gate" vertex="1">
-          <mxGeometry height="400" width="130" x="200" y="40" as="geometry" />
+        <mxCell id="ll-dma" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=56;fillColor=#ffffff;strokeColor=#000000;fontFamily=Times New Roman;" value="Input DMA&lt;br&gt;Ring, slot gate" vertex="1">
+          <mxGeometry height="520" width="130" x="200" y="40" as="geometry" />
         </mxCell>
-        <mxCell id="ll-slot" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=56;fillColor=#ffffff;strokeColor=#000000;" value="Job slot i&lt;br&gt;One of N coroutines" vertex="1">
-          <mxGeometry height="400" width="130" x="360" y="40" as="geometry" />
+        <mxCell id="ll-slot" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=56;fillColor=#ffffff;strokeColor=#000000;fontFamily=Times New Roman;" value="Job slot i&lt;br&gt;One of N coroutines" vertex="1">
+          <mxGeometry height="520" width="130" x="360" y="40" as="geometry" />
         </mxCell>
-        <mxCell id="ll-unit" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=56;fillColor=#ffffff;strokeColor=#000000;" value="Unit server&lt;br&gt;T, V, SFU, out" vertex="1">
-          <mxGeometry height="400" width="130" x="520" y="40" as="geometry" />
+        <mxCell id="ll-unit" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=56;fillColor=#ffffff;strokeColor=#000000;fontFamily=Times New Roman;" value="Unit server&lt;br&gt;T, V, SFU, out" vertex="1">
+          <mxGeometry height="520" width="130" x="520" y="40" as="geometry" />
         </mxCell>
-        <mxCell id="frame-loop" parent="1" style="shape=umlFrame;whiteSpace=wrap;html=1;width=50;height=22;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="loop" vertex="1">
+        <mxCell id="frame-loop" parent="1" style="shape=umlFrame;whiteSpace=wrap;html=1;width=50;height=22;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;" value="loop" vertex="1">
           <mxGeometry height="130" width="320" x="345" y="222" as="geometry" />
         </mxCell>
-        <mxCell id="m1" edge="1" parent="1" style="endArrow=open;endSize=8;html=1;rounded=0;verticalAlign=bottom;labelBackgroundColor=none;" value="Submit, keep future">
+        <mxCell id="m1" edge="1" parent="1" style="endArrow=open;endSize=8;html=1;rounded=0;verticalAlign=bottom;labelBackgroundColor=none;fontFamily=Times New Roman;" value="Submit, keep future">
           <mxGeometry height="50" relative="1" width="50" as="geometry">
             <mxPoint x="105" y="130" as="sourcePoint" />
             <mxPoint x="265" y="130" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="m2" edge="1" parent="1" style="endArrow=open;endSize=8;html=1;rounded=0;verticalAlign=bottom;dashed=1;labelBackgroundColor=none;" value="Reject, dropped, busy">
+        <mxCell id="m2" edge="1" parent="1" style="endArrow=open;endSize=8;html=1;rounded=0;verticalAlign=bottom;dashed=1;labelBackgroundColor=none;fontFamily=Times New Roman;" value="Reject, dropped, busy">
           <mxGeometry height="50" relative="1" width="50" as="geometry">
             <mxPoint x="265" y="170" as="sourcePoint" />
             <mxPoint x="105" y="170" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="m3" edge="1" parent="1" style="endArrow=open;endSize=8;html=1;rounded=0;verticalAlign=bottom;labelBackgroundColor=none;" value="Assign job">
+        <mxCell id="m3" edge="1" parent="1" style="endArrow=open;endSize=8;html=1;rounded=0;verticalAlign=bottom;labelBackgroundColor=none;fontFamily=Times New Roman;" value="Assign job">
           <mxGeometry height="50" relative="1" width="50" as="geometry">
             <mxPoint x="265" y="210" as="sourcePoint" />
             <mxPoint x="425" y="210" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="m4" edge="1" parent="1" style="endArrow=open;endSize=8;html=1;rounded=0;verticalAlign=bottom;labelBackgroundColor=none;" value="Operation request">
+        <mxCell id="m4" edge="1" parent="1" style="endArrow=open;endSize=8;html=1;rounded=0;verticalAlign=bottom;labelBackgroundColor=none;fontFamily=Times New Roman;" value="Operation request">
           <mxGeometry height="50" relative="1" width="50" as="geometry">
             <mxPoint x="425" y="260" as="sourcePoint" />
             <mxPoint x="585" y="260" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="m5" edge="1" parent="1" style="endArrow=open;endSize=8;html=1;rounded=0;verticalAlign=bottom;dashed=1;labelBackgroundColor=none;" value="Done or skip">
+        <mxCell id="m5" edge="1" parent="1" style="endArrow=open;endSize=8;html=1;rounded=0;verticalAlign=bottom;dashed=1;labelBackgroundColor=none;fontFamily=Times New Roman;" value="Done or skip">
           <mxGeometry height="50" relative="1" width="50" as="geometry">
             <mxPoint x="585" y="295" as="sourcePoint" />
             <mxPoint x="425" y="295" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="box-inter" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" value="Inter-layer delay" vertex="1">
+        <mxCell id="box-inter" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontFamily=Times New Roman;" value="Inter-layer delay" vertex="1">
           <mxGeometry height="28" width="130" x="360" y="310" as="geometry" />
         </mxCell>
-        <mxCell id="m6" edge="1" parent="1" style="endArrow=open;endSize=8;html=1;rounded=0;verticalAlign=bottom;dashed=1;labelBackgroundColor=none;" value="Finish notice">
+        <mxCell id="m6" edge="1" parent="1" style="endArrow=open;endSize=8;html=1;rounded=0;verticalAlign=bottom;dashed=1;labelBackgroundColor=none;fontFamily=Times New Roman;" value="Finish notice">
           <mxGeometry height="50" relative="1" width="50" x="0.5" as="geometry">
             <mxPoint as="offset" />
             <mxPoint x="425" y="385" as="sourcePoint" />
             <mxPoint x="105" y="385" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="m7" edge="1" parent="1" style="endArrow=open;endSize=8;html=1;rounded=0;verticalAlign=bottom;labelBackgroundColor=none;" value="Release slot">
+        <mxCell id="m7" edge="1" parent="1" style="endArrow=open;endSize=8;html=1;rounded=0;verticalAlign=bottom;labelBackgroundColor=none;fontFamily=Times New Roman;" value="Release slot">
           <mxGeometry height="50" relative="1" width="50" as="geometry">
             <mxPoint x="425" y="420" as="sourcePoint" />
             <mxPoint x="265" y="420" as="targetPoint" />
           </mxGeometry>
+        </mxCell>
+        <mxCell id="frame-lost" parent="1" style="shape=umlFrame;whiteSpace=wrap;html=1;width=40;height=22;fillColor=none;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;" value="opt" vertex="1">
+          <mxGeometry height="105" width="330" x="25" y="448" as="geometry" />
+        </mxCell>
+        <mxCell id="guard-lost" parent="1" style="text;html=1;align=left;verticalAlign=middle;labelBackgroundColor=#ffffff;fontFamily=Times New Roman;" value="[a submit or a reply is lost on the PCIe link]" vertex="1">
+          <mxGeometry height="22" width="270" x="72" y="448" as="geometry" />
+        </mxCell>
+        <mxCell id="m8" edge="1" parent="1" style="endArrow=cross;endSize=8;html=1;rounded=0;verticalAlign=bottom;labelBackgroundColor=none;fontFamily=Times New Roman;" value="Submit or reply lost">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <mxPoint x="105" y="495" as="sourcePoint" />
+            <mxPoint x="250" y="495" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="box-timeout" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontFamily=Times New Roman;" value="Host timeout τ&lt;sub&gt;h&lt;/sub&gt;:&lt;br&gt;cancel the future" vertex="1">
+          <mxGeometry height="36" width="130" x="40" y="508" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
