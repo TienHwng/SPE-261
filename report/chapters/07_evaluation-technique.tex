@@ -42,6 +42,6 @@ Validation checks that the model represents the real system. Three aspects are v
   \item Assumptions: the main assumptions of \cref{tab:assumptions} are replaced one at a time (deterministic service, a fixed depth of 4 layer groups, periodic and bursty arrivals); if the conclusions do not change, the assumption is acceptable; otherwise the results are reported under
    both assumptions.
   \item Input parameter values: the baseline values are hypothetical, because no real chip is available to measure; this is a limitation of the study
-  \item Output values: the simulation is compared with theoretical results. Each node is run alone with Poisson input and compared with its exact formula (M/M/1, M/M/1/$K$, M/M/$c$, M/M/$c$/$K$, M/M/$\infty$ and M/M/$n$/$n$). The accelerator is run with $K_{in} = K_S = \infty$, the deadline off and $N = \infty$, where it is an open Jackson network with feedback, so the utilisation and the mean response time of every
+  \item Output values: the simulation is compared with theoretical results. Each node is run alone with Poisson input and compared with its exact formula (M/M/1, M/M/1/$K$, M/M/$c$, M/M/$c$/$K$, M/M/$\infty$ and M/M/$n$/$n$). The accelerator is run with $K_{in} = K_S = \infty$, the deadline off and $N = 200$, where it is an open Jackson network with feedback, so the utilisation and the mean response time of every
 node are exact (Jackson theorem). All these comparisons with exact results use $p_{link} = 0$.
 \end{itemize}
