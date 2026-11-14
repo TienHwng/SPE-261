@@ -17,6 +17,8 @@
 \notation{$B$}{Memory bandwidth of the host link in each direction (GB/s)}
 \notation{$\mu_i$}{Service rate of one server at node $i$ (/ms); $1/\mu_i$ is the mean service time (ms)}
 \notation{$\tau_d$}{Input deadline: the input wait after which a real-time request is stale (ms)}
+\notation{$p_{link}$}{Link loss probability: the probability that a message on the PCIe link is lost}
+\notation{$\tau_h$}{Host timeout: the time after submission at which the host cancels a pending future (ms)}
 \notation{$H$}{Slot holding time: the job's whole stay in its job slot (ms)}
 
 \notationgroup{Workload parameters}
@@ -60,3 +62,4 @@
 \notation{$P_{unf}$}{Unfinished fraction}
 \notation{$L_{sys}$}{Outstanding requests: the time-average number of unresolved futures at the host}
 \notation{$W_{fail}$}{Mean time from submission to a failure reply, over lost requests (ms)}
+\notation{$P_{comm}$}{Communication-failure probability: the fraction of requests that end by the host timeout}

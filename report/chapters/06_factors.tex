@@ -4,9 +4,9 @@ Factors are the parameters of \cref{sec:parameters} that we vary, and the values
 levels. Most are system parameters that the designer controls; the arrival rate and the network depth are
 workload parameters that the designer must plan for. The arrival rate and the four hardware resources are
 needed to find the bottleneck and to size the accelerator; the staging ring capacity, the \ac{sfu} capacity, the
-deadline policy and the network depth are added for the sensitivity analysis. The baseline levels are
-$\lambda = 0.2$~/ms, $N = 10$, $c_T = 2$, $c_{in} = 2$, $B = 1$~GB/s, $K_{in} = 16$, $K_S = 4$, a deadline of
-$(10~\text{ms}, 0.5)$ and $\delta_{back} = 0.75$.
+deadline policy, the network depth and the link loss probability are added for the sensitivity analysis. The
+baseline levels are $\lambda = 0.2$~/ms, $N = 10$, $c_T = 2$, $c_{in} = 2$, $B = 1$~GB/s, $K_{in} = 16$, $K_S = 4$,
+a deadline of $(10~\text{ms}, 0.5)$, $\delta_{back} = 0.75$ and $p_{link} = 0.001$.
 
 In the asynchronous model of \cref{sec:async}, the deadline policy is the timeout and cancellation factor. The
 staging ring capacity is the message buffer of the non-blocking send, and the \ac{sfu} capacity is the buffer size
@@ -61,6 +61,9 @@ of a non-blocking enqueue.
     Network depth $\delta_{back}$ (row L of $\Delta$) & 0.5, 0.75, 0.875 &
       On average 2, 4 and 8 layer groups; deeper networks hold their slots longer. &
       $W_{sys}$, $P_{block}$, $V_i$ \\
+    Link loss probability $p_{link}$ & 0, 0.001, 0.01 &
+      It sets how often the host must rely on its timeout. &
+      $P_{comm}$, $P_{loss}$, $W_{fail}$ \\
     \bottomrule
   \end{tabularx}
 \end{table}

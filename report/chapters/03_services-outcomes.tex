@@ -32,14 +32,13 @@ Each service can be done correctly, done incorrectly, or not done. The table bel
 \toprule
 \textbf{Service} & \textbf{Done correctly} & \textbf{Done incorrectly} & \textbf{Not done} \\
 \midrule
-S1. Input transfer & The transfer starts within $\tau_d$. & Late start: a best-effort request waited at least $\tau_d$. & Rejected: the staging ring is full. Dropped: a real-time request waited $\tau_d$. \\
+S1. Input transfer & The transfer starts within $\tau_d$. & Late start: a best-effort request waited at least $\tau_d$. & Rejected: the staging ring is full. Dropped: a real-time request waited $\tau_d$. Lost: the submit is lost on the \ac{pcie} link. \\
 S2. Slot allocation & A slot is assigned at once. & Idle job slot: the job waits in a unit queue while its slot is unused. & No slot: all $N$ slots are taken, so the request is lost. \\
 S3. Tensor compute & The operation starts within $W^{*}$. & Late operation: the wait is at least $W^{*}$. & Unfinished: the operation is still in the queue at $T_{end}$. \\
 S4. Vector and special functions & The operation starts within $W^{*}$. & Late operation: the wait is at least $W^{*}$. Approximate operation (when the \ac{sfu} FIFO is full). & Unfinished: the operation is still in the queue at $T_{end}$. \\
 S5. Inter-layer stage & Done with no wait. & -- & Unfinished: the job is still in the inter-layer stage at $T_{end}$. \\
-S6. Output and completion & The result is returned within $T_{req}$, with all operations exact. & Requirement miss: the latency is greater than $T_{req}$. Degraded result: at least one operation was approximated. & Unfinished: the job still hold the slot at $T_{end}$. \\
+S6. Output and completion & The result is returned within $T_{req}$, with all operations exact. & Requirement miss: the latency is greater than $T_{req}$. Degraded result: at least one operation was approximated. & Unfinished: the job still hold the slot at $T_{end}$. Lost: the reply is lost on the \ac{pcie} link, so the host times out. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-% A request that is still inside the accelerator at $T_{end}$ is counted as unfinished, at the service where it is waiting.

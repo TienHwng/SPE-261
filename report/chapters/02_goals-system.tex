@@ -133,7 +133,7 @@ The table below lists what each logical process does without blocking.
 
 A pending request or job waits for one event only:
 \begin{itemize}
-  \item Host: one future per request. It is resolved by one reply: complete, reject, dropped or busy.
+  \item Host: one future per request. It waits for one reply (complete, reject, dropped or busy) or its host timeout, whichever comes first.
   \item Staging ring: a free \ac{dma} engine or the deadline timer, whichever comes first.
   \item Job slot: the reply of the one operation it posted, or the end of its inter-layer delay.
 \end{itemize}
@@ -142,7 +142,7 @@ A pending request or job waits for one event only:
 
 Every reply carries the request id and the sequence number of the operation. The receiver finds the id in its
 pending table and resolves the future of that request. The coroutine that was suspended on this future is then
-resumed.
+resumed. It resumes in both cases: the future is resolved by a reply, or it is cancelled by the host timeout.
 
 \subsubsection{Timeouts, failures and cancellation}
 
@@ -161,6 +161,8 @@ The table below lists each timeout, failure and cancellation, how the model hand
     Best-effort request waits $\tau_d$ & The same timer only marks it late; it keeps waiting. & $P_{late,in}$ \\
     No free job slot & Busy reply at once. & $P_{block}$ \\
     \ac{sfu} FIFO full & Skipped reply at once; the job is marked degraded. & $P_{skip}$, $P_{degr}$ \\
+    Submit or reply lost on the \ac{pcie} link & A host timeout event at the submission time plus $\tau_h$ cancels the future. & $P_{comm}$ \\
+    Reply arrives after the host timeout & The reply is discarded as a stale reply and counted. & Stale-reply count \\
     Run ends with work still inside & The pending futures are cancelled. & $P_{unf}$ \\
     \bottomrule
   \end{tabularx}
@@ -172,9 +174,9 @@ The events follow six rules:
 \begin{itemize}
   \item Time: only the event loop moves simulated time. Wall-clock time is never used.
   \item Messages: a message has a timestamp at or after the current time of its sender.
-  \item Same timestamp: when two events happen at the same time, the event that frees a resource is processed first. A finished service frees its server before a new arrival comes in, and a request that starts its transfer at the deadline is served.
+  \item Same timestamp: when two events happen at the same time, the event that frees a resource is processed first. A finished service frees its server before a new arrival comes in, and a request that starts its transfer at the deadline is served. When a reply and the host timeout happen at the same time, the reply is processed first.
   \item Late timer: a deadline timer for a request whose transfer has started is ignored.
-  \item Stale reply: a reply whose id is not in the pending table is discarded and counted. Replies are reliable and take no time, so this count must be zero.
+  \item Stale reply: a reply whose id is not in the pending table is discarded and counted. A stale reply happens only for a request that the host timeout has already cancelled.
   \item Future: every future is resolved or cancelled exactly once.
 \end{itemize}
 
@@ -195,7 +197,7 @@ one to our design.
     Asynchronous task scheduler & \texttt{BkSysCoEventLoop} of the framework. The host and the $N$ job slots are coroutines, and the stations do their work in \texttt{handle\_event}. \\
     Completion notification & A reply with the request id and the operation sequence number resolves the future in the pending table, and the suspended coroutine resumes. \\
     Synchronisation and causality & The event-ordering rules above: one simulated clock, no message into the past, a fixed order for equal timestamps, and each future resolved or cancelled exactly once. \\
-    Task lifecycle management & Creation: the host submits a request. Completion: the complete reply. Timeouts and cancellation: the deadline $\tau_d$ and the end of the run (\cref{tab:failures}). Communication failures: the reject, busy and skipped replies; the replies themselves are delivered reliably. \\
+    Task lifecycle management & Creation: the host submits a request. Completion: the complete reply. Timeouts and cancellation: the deadline $\tau_d$, the host timeout $\tau_h$ and the end of the run (\cref{tab:failures}). Refused requests: the reject, busy and skipped replies. Communication failures: a submit or reply lost on the \ac{pcie} link, detected by the host timeout $\tau_h$. \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -205,7 +207,7 @@ one to our design.
 \subsubsection{Boundary}
 
 The system starts when the host submits a request. It ends when the host receives a reply (complete, reject,
-dropped or busy).
+dropped or busy), or when its host timeout cancels the request.
 
 \begin{table}[H]
   \centering
@@ -229,7 +231,7 @@ dropped or busy).
 The model does not include training or the accuracy of the results, the exact order of operations of each
 network (the routing gives only average frequencies), clock-cycle timing and caches, power and heat, the
 latency of the host operating system and of PCIe, an upstream unit that stops because a downstream queue is full,
-or hardware faults.
+or other hardware faults; a link error is modelled only as a lost message.
 
 \subsubsection{Modelling assumptions}
 
@@ -251,9 +253,10 @@ The following table lists the simplifications of the model and how the study che
     Fixed bandwidth share $B/c_{in}$ per input engine & The transfer time does not depend on how many engines are busy. & $c_{in}$ and $B$ as factors. \\
     Unlimited queues at the tensor engine, the vector unit and the output \ac{dma} & A waiting operation stays in its job's slot, so at most $N$ jobs wait. & Bounded by $N$ in every run. \\
     Slot grant and \ac{sfu} bypass take no time & Both are short compared with the service times. & Not varied. \\
-    Replies are delivered reliably & Hardware faults are out of scope, so no message is lost. & Not varied. \\
+    Messages inside the card are delivered reliably & On-chip paths are much more reliable than the external link. & Not varied. \\
+    A message on the \ac{pcie} link is lost independently with probability $p_{link}$ & It is the simplest failure model of the link. & $p_{link}$ as a factor. \\
     Replies take no time & A reply is a short control message, like the slot grant. & Not varied. \\
-    The host does not retry after a reject or busy reply & A retry would make the arrivals depend on the losses, so they would not be Poisson. & Not varied. \\
+    The host does not retry after a reject or busy reply, or after the host timeout & A retry would make the arrivals depend on the losses, so they would not be Poisson. & Not varied. \\
     \bottomrule
   \end{tabularx}
 \end{table}

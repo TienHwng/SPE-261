@@ -35,25 +35,29 @@ Mean busy slots & $\bar{N}_{busy}$ & The time-average number of held slots; $\ba
 \toprule
 \textbf{Metric} & \textbf{Symbol} & \textbf{Definition} \\
 \midrule
-System throughput & $X$ & The number of requests completed per second. \\
-Lost fraction & $P_{loss}$ & $(\text{rejected} + \text{dropped} + \text{no slot}) / \text{arrived}$. \\
-End-to-end latency & $W_{sys}$, $W_{sys}^{95}$ & The mean and the 95th percentile of the time from arrival to done, over completed requests. \\
+System throughput & $X$ & The number of requests completed per second, counted from the complete replies that the host receives. \\
+Lost fraction & $P_{loss}$ & $(\text{rejected} + \text{dropped} + \text{no slot} + \text{communication failure}) / \text{arrived}$. \\
+End-to-end latency & $W_{sys}$, $W_{sys}^{95}$ & The mean and the 95th percentile of the time from arrival to done, over the complete replies that the host receives. \\
 Requirement-miss probability & $P_{req}$ & $P(\text{latency} > T_{req})$. \\
 Degraded-result probability & $P_{degr}$ & The fraction of completed requests with at least one approximated operation. \\
 Unfinished fraction & $P_{unf}$ & The fraction of requests still inside at $T_{end}$ (workload W5 only). \\
 Outstanding requests & $L_{sys}$ & The time-average number of unresolved futures at the host. \\
-Time to failure reply & $W_{fail}$ & The mean time from submission to a reject, dropped or busy reply, over lost requests. \\
+Time to failure reply & $W_{fail}$ & The mean time from submission to a reject, dropped or busy reply, or to the host timeout, over lost requests. \\
+Communication-failure probability & $P_{comm}$ & The fraction of requests that end by the host timeout (mostly lost messages, rarely a very slow request). \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 In the steady-state runs, requests still inside at the end of the run are excluded. $L_{sys}$ and $W_{fail}$ are
-checked with Little's law, $L_{sys} = \lambda \left[ (1 - P_{loss}) W_{sys} + P_{loss} W_{fail} \right]$.
+checked with Little's law, $L_{sys} = \lambda \left[ (1 - P_{loss}) W_{sys} + P_{loss} W_{fail} \right]$. For a
+communication failure, $W_{fail}$ includes the whole host timeout $\tau_h$, so it rises sharply when $p_{link}$ grows.
+A request whose complete reply is lost counts only as a communication failure. The card has already done the work and
+held a slot for the whole stay, so this is the costly case.
 
 When a service is done correctly, the metrics measure the performance like the waiting times, the latency, the throughputs
 and the utilizations. When it is done incorrectly, they measure reliability: $P_{late,i}$, $P_{skip}$, $P_{req}$
-and $P_{degr}$. When it is not done, they measure availability: $P_{rej}$, $P_{drop}$, $P_{block}$, $P_{loss}$
-and $P_{unf}$.
+and $P_{degr}$. When it is not done, they measure availability: $P_{rej}$, $P_{drop}$, $P_{block}$, $P_{comm}$,
+$P_{loss}$ and $P_{unf}$.
 
 The throughputs are higher-is-better (HB), the utilizations are nominal-is-best (NB), and all other metrics are lower-is-better (LB). The mean queue length $L_{q,i}$ follows from $W_{q,i}$ by Little's law, so it is used only to check the simulation.
 
