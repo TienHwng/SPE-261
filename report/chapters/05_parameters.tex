@@ -28,8 +28,7 @@ Queue discipline & -- & Every node serves in \ac{fcfs} order.\\
 \bottomrule
 \end{tabularx}
 \end{table}
-The host timeout is $\tau_h = 200$~ms so a request ends by the host timeout almost only when a
-message is lost on the link.
+The host timeout is $\tau_h = 1000$~ms, ten times $T_{req}$ and above the latency of every normal request, so a request ends by the host timeout only when a message is lost on the link.
 
 \subsection{Workload parameters}
 
