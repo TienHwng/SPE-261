@@ -179,28 +179,6 @@ The events follow six rules:
   \item Future: every future is resolved or cancelled exactly once.
 \end{itemize}
 
-\subsubsection{Required components of the assignment}
-
-Section 5.1 of the assignment lists five components that the simulated system must have. The table below maps each
-one to our design.
-
-\begin{table}[H]
-  \centering
-  \caption{Required components and our design}\label{tab:asyncmap}
-  \small
-  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.27\textwidth}L@{}}
-    \toprule
-    \textbf{Component} & \textbf{In our design} \\
-    \midrule
-    Event queue & The event queue of \texttt{bkitevsim}, a ladder queue, keeps the pending events in timestamp order. \\
-    Asynchronous task scheduler & \texttt{BkSysCoEventLoop} of the framework. The host and the $N$ job slots are coroutines, and the stations do their work in \texttt{handle\_event}. \\
-    Completion notification & A reply with the request id and the operation sequence number resolves the future in the pending table, and the suspended coroutine resumes. \\
-    Synchronisation and causality & The event-ordering rules above: one simulated clock, no message into the past, a fixed order for equal timestamps, and each future resolved or cancelled exactly once. \\
-    Task lifecycle management & Creation: the host submits a request. Completion: the complete reply. Timeouts and cancellation: the deadline $\tau_d$, the host timeout $\tau_h$ and the end of the run (\cref{tab:failures}). Refused requests: the reject, busy and skipped replies. Communication failures: a submit or reply lost on the \ac{pcie} link, detected by the host timeout $\tau_h$. \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
-
 \subsection{System scope}\label{sec:scope}
 
 \subsubsection{Boundary}
