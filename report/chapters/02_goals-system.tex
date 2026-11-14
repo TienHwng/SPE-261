@@ -257,8 +257,8 @@ The following table lists the simplifications of the model and how the study che
     Slot grant and \ac{sfu} bypass take no time & Both are short compared with the service times. & Not varied. \\
     Messages inside the card are delivered reliably & On-chip paths are much more reliable than the external link. & Not varied. \\
     A message on the \ac{pcie} link is lost independently with probability $p_{link}$ & It is the simplest failure model of the link. & $p_{link}$ as a factor. \\
-    Replies take no time & A reply is a short control message, like the slot grant. & Not varied. \\
-    The host does not retry after a reject or busy reply, or after the host timeout & A retry would make the arrivals depend on the losses, so they would not be Poisson. & Not varied. \\
+    Replies take no time & A reply is a short message. & Not varied. \\
+    % The host does not retry after a reject or busy reply, or after the host timeout & A retry would make the arrivals depend on the losses, so they would not be Poisson. & Not varied. \\
     \bottomrule
   \end{tabularx}
 \end{table}
