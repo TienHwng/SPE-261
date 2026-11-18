@@ -19,8 +19,8 @@
 #    Git installed elsewhere?  make <target> GIT_BASH=D:/Tools/Git/bin/bash.exe
 # ---------------------------------------------------------------------------
 ifeq ($(OS),Windows_NT)
-    # On Windows "python3" is usually only the Microsoft Store stub
-    PYTHON ?= python
+    # uv picks the interpreter from .python-version on every OS
+    PYTHON ?= uv run python
     ifndef MSYSTEM
         empty :=
         space := $(empty) $(empty)
@@ -50,10 +50,10 @@ ifeq ($(OS),Windows_NT)
         export PATH := $(subst /bin/bash.exe,/usr/bin,$(GIT_BASH));$(PATH)
     endif
 else
-    PYTHON ?= python3
+    PYTHON ?= uv run python
 endif
 
-PIP ?= $(PYTHON) -m pip
+PIP ?= uv pip
 
 .PHONY: help samples scenario-coroutine app-distributed app-synchronous run-apps clean clean-all report clean-report clean-report-all install test test-verbose
 
