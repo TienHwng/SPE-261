@@ -20,7 +20,18 @@ from collections import defaultdict
 import heapq
 
 from .ladder_queue import LadderQueue
-from ..core.event import Event
+from bkitevsim import fixes as _fixes
+
+if not _fixes.IS_FIXED:  # [IS_FIXED] F12: original import (circular when bkitevsim.queues is imported first)
+    from ..core.event import Event
+
+
+def _bind_event() -> None:
+    """F12: when this module was imported with the fix, bind `Event` on first use
+    (by then bkitevsim.core is fully loaded). No-op for the original import."""
+    global Event
+    if "Event" not in globals():
+        from ..core.event import Event
 
 T = TypeVar('T')
 
@@ -33,6 +44,7 @@ class PriorityQueue(Generic[T]):
     """
     
     def __init__(self, bucket_width: float = 1.0):
+        _bind_event()  # [IS_FIXED] F12
         self._queue = LadderQueue[Event](bucket_width=bucket_width)
         self._sequence = 0
         self._heap: List[tuple] = []  # Fallback for non-Event items

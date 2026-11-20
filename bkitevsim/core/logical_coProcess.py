@@ -25,6 +25,7 @@ import typing as tp
 from .event import Event
 from .logical_process import BkSysLogicalProcess, BkSysLogicalProcessState
 from bkitevsim.queues import PriorityQueue
+from bkitevsim import fixes as _fixes
 
 logger = logging.getLogger(__name__)
 
@@ -115,6 +116,9 @@ class BkSysCoEventLoop:
         # Callbacks
         self._on_event: tp.Optional[tp.Callable[[Event], None]] = None
         self._on_lp_complete: tp.Optional[tp.Callable[[int], None]] = None
+
+        # [IS_FIXED] flag read once, at construction; coroutine LPs follow their loop
+        self._fixed = _fixes.IS_FIXED
     
     @property
     def current_time(self) -> float:
@@ -151,6 +155,8 @@ class BkSysCoEventLoop:
         
         Args: None
         """
+        if self._fixed:  # [IS_FIXED] F8
+            return self._create_lp_tasks_fixed()
         for lp_id, coro_factory in list(self._lp_coroutines.items()):
             if callable(coro_factory):
                 coro = coro_factory()
@@ -163,6 +169,8 @@ class BkSysCoEventLoop:
         Args:
             event: The event to schedule.
         """
+        if self._fixed:  # [IS_FIXED] F6
+            return self._schedule_event_fixed(event)
         self._event_queue.push(event)
         # Waiters are notified in _process_events_at_current_time when the event's timestamp is reached
     
@@ -199,6 +207,8 @@ class BkSysCoEventLoop:
         Raises:
             TIMEOUT_ERROR: If timeout expires before event arrives.
         """
+        if self._fixed:  # [IS_FIXED] F3
+            return await self._wait_for_event_fixed(lp_id, event_type, timeout)
         future = self.create_future()
         self._event_waiters[event_type].append((lp_id, future))
         self._lp_status[lp_id] = BkSysCoLPStatus.WAITING_EVENT
@@ -229,6 +239,8 @@ class BkSysCoEventLoop:
         Returns:
             Current virtual time (>= target_time).
         """
+        if self._fixed:  # [IS_FIXED] F8
+            return await self._wait_until_time_fixed(lp_id, target_time)
         if target_time <= self._current_time:
             return self._current_time
         
@@ -262,6 +274,8 @@ class BkSysCoEventLoop:
         Returns:
             True if time advanced, False otherwise.
         """
+        if self._fixed:  # [IS_FIXED] F10
+            return self._advance_time_to_next_event_fixed()
         # Get next event time peek priority from event queue
         next_event_time = self._event_queue.peek_priority()
         
@@ -323,6 +337,8 @@ class BkSysCoEventLoop:
         Returns:
             Number of events processed.
         """
+        if self._fixed:  # [IS_FIXED] F5, F7
+            return self._process_events_at_current_time_fixed()
         # check existed events at current time (non-empty event queue)            
         count = 0
         while not self._event_queue.is_empty():
@@ -388,6 +404,8 @@ class BkSysCoEventLoop:
         Returns:
             Dictionary with simulation statistics.
         """
+        if self._fixed:  # [IS_FIXED] F4, F7, F9
+            return await self._run_async_fixed(max_iterations)
         # Create tasks for all registered LPs
         self._create_lp_tasks()
         
@@ -517,6 +535,247 @@ class BkSysCoEventLoop:
         """
         self._running = False
 
+    # ======================================================================
+    # [IS_FIXED] Fixed versions. Used only when the loop was built with
+    # IS_FIXED = True (see bkitevsim/fixes.py); the originals above are untouched.
+    # ======================================================================
+    def _create_lp_tasks_fixed(self) -> None:
+        """F8: same as the original, and counts stats['coroutines_scheduled']."""
+        for lp_id, coro_factory in list(self._lp_coroutines.items()):
+            if callable(coro_factory):
+                task = asyncio.create_task(coro_factory())
+                self._lp_coroutines[lp_id] = task
+                self.stats["coroutines_scheduled"] += 1
+
+    def _schedule_event_fixed(self, event: Event) -> None:
+        """F6: refuse events in the simulated past (causality violation)."""
+        if event.timestamp < self._current_time:
+            raise ValueError(
+                f"Causality violation: {event!r} is scheduled at t={event.timestamp} "
+                f"but simulated time is already t={self._current_time}")
+        self._event_queue.push(event)
+
+    def _start_sim_timer(self, lp_id: int, timeout: tp.Optional[float]):
+        """F3: a future that the loop resolves when SIMULATED time reaches now + timeout."""
+        if not timeout:  # same meaning as the original `if timeout:`
+            return None
+        timer = self.create_future()
+        deadline = self._current_time + timeout
+        self._time_waiters.push((deadline, lp_id, timer), priority=deadline)
+        return timer
+
+    @staticmethod
+    def _cancel_sim_timer(timer) -> None:
+        # A cancelled timer is skipped (lazily dropped) by _advance_time_to_next_event_fixed,
+        # so it does not make the loop jump to its deadline.
+        if timer is not None and not timer.done():
+            timer.cancel()
+
+    async def _wait_for_event_fixed(self, lp_id: int, event_type: str,
+                                    timeout: float = None) -> Event:
+        """F3: timeout counted in SIMULATED time, raises TIMEOUT_ERROR (asyncio.TimeoutError).
+
+        Original: asyncio.wait_for() counts wall-clock seconds, and when it fires the
+        code raises the undefined name EVENT_TIMEOUT_ERROR -> NameError.
+        """
+        future = self.create_future()
+        self._event_waiters[event_type].append((lp_id, future))
+        self._lp_status[lp_id] = BkSysCoLPStatus.WAITING_EVENT
+        self._lp_waiting_for[lp_id] = event_type
+        timer = self._start_sim_timer(lp_id, timeout)
+        try:
+            if timer is None:
+                event = await future
+            else:
+                await asyncio.wait({future, timer}, return_when=FIRST_COMPLETED)
+                if not future.done():
+                    raise TIMEOUT_ERROR(f"Timeout waiting for event type '{event_type}' "
+                                        f"after {timeout} simulated time units")
+                event = future.result()
+            self.stats["context_switches"] += 1  # F8: the LP is resumed
+            return event
+        finally:
+            self._lp_status[lp_id] = BkSysCoLPStatus.READY
+            self._cancel_sim_timer(timer)
+            if not future.done():
+                future.cancel()
+                self._event_waiters[event_type] = [
+                    (lid, f) for lid, f in self._event_waiters[event_type] if f is not future]
+
+    async def _wait_until_time_fixed(self, lp_id: int, target_time: float) -> float:
+        """F8: same as the original, and counts stats['context_switches']."""
+        if target_time <= self._current_time:
+            return self._current_time
+        future = self.create_future()
+        self._time_waiters.push((target_time, lp_id, future), priority=target_time)
+        self._lp_status[lp_id] = BkSysCoLPStatus.WAITING_TIME
+        self._lp_waiting_for[lp_id] = target_time
+        try:
+            await future
+            self.stats["context_switches"] += 1
+            return self._current_time
+        finally:
+            self._lp_status[lp_id] = BkSysCoLPStatus.READY
+
+    def _drop_cancelled_time_waiters(self) -> None:
+        while not self._time_waiters.is_empty():
+            _, _, future = self._time_waiters.peek()
+            if not future.done():
+                return
+            self._time_waiters.pop()
+
+    def _advance_time_to_next_event_fixed(self) -> bool:
+        """F10: next time = min(next event, next live timer) using only the public
+        PriorityQueue API (the original also scanned LadderQueue._buckets / _heap)."""
+        self._drop_cancelled_time_waiters()
+        next_event_time = self._event_queue.peek_priority()
+        next_waiter_time = None if self._time_waiters.is_empty() else self._time_waiters.peek()[0]
+
+        next_time = None
+        if next_event_time is not None and next_event_time <= self.end_time:
+            next_time = next_event_time
+        if next_waiter_time is not None and next_waiter_time <= self.end_time:
+            if next_time is None or next_waiter_time < next_time:
+                next_time = next_waiter_time
+        if next_time is None:
+            return False
+
+        self._current_time = next_time
+        while not self._time_waiters.is_empty() and self._time_waiters.peek()[0] <= next_time:
+            _, lp_id, future = self._time_waiters.pop()
+            if not future.done():
+                future.set_result(next_time)
+                self._lp_status[lp_id] = BkSysCoLPStatus.READY
+        return True
+
+    def _process_events_at_current_time_fixed(self) -> int:
+        """F5: each event wakes at most ONE waiter of its receiver (FIFO), not all of them.
+        F7: an exception raised by handle_event propagates out of run()."""
+        count = 0
+        while not self._event_queue.is_empty():
+            next_priority = self._event_queue.peek_priority()
+            if next_priority is None or next_priority > self._current_time:
+                break
+            event = self._event_queue.pop()
+            if event is None:
+                break
+            if self._on_event:
+                self._on_event(event)
+
+            lp_instance = self._lp_instances.get(event.receiver_id)
+            if lp_instance is not None:
+                lp_instance.set_local_virt_time(event.timestamp)
+                logger.debug(f"SYNC: LP {event.receiver_id} -> {event.timestamp:.3f} "
+                             f"(GVT={self._current_time:.3f})")
+                lp_instance.handle_event(event)  # F7: not wrapped in try/except
+            else:
+                logger.warning(f"No LP {event.receiver_id} registered, dropping {event!r}")
+
+            waiters = self._event_waiters.get(event.event_type, [])
+            for i, (lp_id, future) in enumerate(waiters):
+                if lp_id == event.receiver_id and not future.done():
+                    future.set_result(event)
+                    self._lp_status[lp_id] = BkSysCoLPStatus.READY
+                    del waiters[i]
+                    break  # F5: one waiter per event
+            self._event_waiters[event.event_type] = [(lid, f) for lid, f in waiters
+                                                     if not f.done()]
+            count += 1
+            self.stats["events_processed"] += 1
+        return count
+
+    async def _settle(self, max_passes: int = 1_000_000) -> None:
+        """F4: yield to asyncio until NO callback is ready, i.e. every task of every LP
+        is blocked. Only then is it safe to advance simulated time.
+
+        The original yields exactly 3 times and decides 'blocked' from one status per
+        LP, which is wrong as soon as an LP runs several tasks (gather / TaskGroup /
+        create_task): a finished child sets the LP to READY forever and the loop
+        spins without advancing time.
+        """
+        ready = getattr(asyncio.get_running_loop(), "_ready", None)
+        if ready is None:  # non-CPython loop without a ready queue: original heuristic
+            for _ in range(3):
+                await asyncio.sleep(0)
+            return
+        for _ in range(max_passes):
+            await asyncio.sleep(0)
+            if not ready:
+                return
+        raise RuntimeError("LP coroutines never became idle: is an LP busy-looping on "
+                           "asyncio.sleep(0) instead of waiting in simulated time?")
+
+    def _reap_finished_tasks(self) -> None:
+        """F7: an LP coroutine that raised stops the simulation with that exception."""
+        for lp_id, task in list(self._lp_coroutines.items()):
+            if isinstance(task, asyncio.Task) and task.done() \
+                    and self._lp_status.get(lp_id) != BkSysCoLPStatus.TERMINATED:
+                self._lp_status[lp_id] = BkSysCoLPStatus.TERMINATED
+                if self._on_lp_complete:
+                    self._on_lp_complete(lp_id)
+                if not task.cancelled() and task.exception() is not None:
+                    raise RuntimeError(f"LP {lp_id} coroutine failed") from task.exception()
+
+    def _log_end(self) -> None:
+        """F9: correct end-of-run message (the original condition is inverted)."""
+        alive = {lp_id: self._lp_waiting_for.get(lp_id)
+                 for lp_id, task in self._lp_coroutines.items()
+                 if isinstance(task, asyncio.Task) and not task.done()}
+        if not alive:
+            logger.info("All LPs terminated - simulation complete")
+            return
+        stranded = {lp_id: w for lp_id, w in alive.items()
+                    if self._lp_status.get(lp_id) == BkSysCoLPStatus.WAITING_EVENT}
+        if stranded:
+            logger.warning(f"No events or timers left before end_time={self.end_time}; "
+                           f"LPs waiting for events that will never arrive: {stranded}")
+        else:
+            logger.info(f"Reached end_time={self.end_time} - simulation complete "
+                        f"(LPs still waiting: {alive})")
+
+    async def _run_async_fixed(self, max_iterations: int = None) -> tp.Dict:
+        """F4 + F7 + F9. One iteration:
+            1. let every coroutine run until all are blocked        (_settle)
+            2. deliver every event at the current time; if any, go to 1
+            3. otherwise jump to the next event / timer; if none, stop
+        """
+        self._create_lp_tasks()
+        self._running = True
+        start_wall = time.perf_counter()
+        iteration = 0
+        logger.info(f"Starting coroutine event loop (end_time={self.end_time}, IS_FIXED)")
+        try:
+            await self._settle()
+            while self._running:
+                if max_iterations and iteration >= max_iterations:
+                    logger.info(f"Reached max iterations ({max_iterations})")
+                    break
+                self._reap_finished_tasks()
+                if self._process_events_at_current_time() > 0:
+                    await self._settle()
+                    continue
+                if not self._advance_time_to_next_event():
+                    self._log_end()
+                    break
+                logger.debug(f"Advanced time to {self._current_time}")
+                await self._settle()
+                iteration += 1
+            self._reap_finished_tasks()
+        finally:
+            self._running = False
+            pending = [t for t in self._lp_coroutines.values()
+                       if isinstance(t, asyncio.Task) and not t.done()]
+            for t in pending:
+                t.cancel()
+            if pending:
+                await asyncio.gather(*pending, return_exceptions=True)
+            self.stats["wall_time"] = time.perf_counter() - start_wall
+            logger.info(f"Coroutine event loop finished. "
+                        f"Events: {self.stats['events_processed']}, "
+                        f"Switches: {self.stats['context_switches']}, "
+                        f"Wall time: {self.stats['wall_time']:.4f}s")
+        return self.get_stats()
+
 
 class BkSysCoLogicalProcess(BkSysLogicalProcess):
     """
@@ -632,6 +891,8 @@ class BkSysCoLogicalProcess(BkSysLogicalProcess):
             TIMEOUT_ERROR: If timeout expires before event arrives.
             RuntimeError: If event loop is not set.
         """
+        if self._event_loop is not None and self._event_loop._fixed:  # [IS_FIXED] F1, F2
+            return await self._wait_for_fixed(event_type, timeout)
         if not self._event_loop:
             raise RuntimeError("Event loop not set")
         return await self._event_loop.wait_for_event(self.lp_id, event_type, timeout)
@@ -666,6 +927,8 @@ class BkSysCoLogicalProcess(BkSysLogicalProcess):
             TIMEOUT_ERROR: If timeout expires before any event arrives.
             RuntimeError: If event loop is not set.
         """
+        if self._event_loop is not None and self._event_loop._fixed:  # [IS_FIXED] F2, F3
+            return await self._wait_for_multiple_fixed(event_types, timeout)
         if not self._event_loop:
             raise RuntimeError("Event loop not set")
         
@@ -729,6 +992,70 @@ class BkSysCoLogicalProcess(BkSysLogicalProcess):
                 self._event_loop._event_waiters[et] = [(lid, f) for lid, f in waiters if lid != self.lp_id]
             raise
     
+    # ======================================================================
+    # [IS_FIXED] Fixed versions, used when this LP's event loop has IS_FIXED = True.
+    # ======================================================================
+    def _discard_pending(self, event: Event) -> None:
+        """Remove one specific event (by identity) from the pending buffer, if present."""
+        for i, pending_event in enumerate(self._pending_events):
+            if pending_event is event:
+                del self._pending_events[i]
+                return
+
+    async def _wait_for_fixed(self, event_type: str, timeout: float = None) -> Event:
+        """F1: an event that arrived while this LP was not waiting is taken from the
+        buffer instead of being lost. F2: the buffered copy of the event that woke us
+        is dropped, so it is not returned a second time. F3: see wait_for_event."""
+        for i, pending_event in enumerate(self._pending_events):
+            if pending_event.event_type == event_type:
+                return self._pending_events.pop(i)
+        event = await self._event_loop.wait_for_event(self.lp_id, event_type, timeout)
+        self._discard_pending(event)
+        return event
+
+    async def _wait_for_multiple_fixed(self, event_types: tp.List[str],
+                                       timeout: float = None) -> Event:
+        """F2: no duplicate (buffered copy dropped). F3: timeout in SIMULATED time and
+        raises TIMEOUT_ERROR (the original's asyncio.wait(timeout=) is wall-clock and
+        then hits RuntimeError("No future completed")). Results ordered by timestamp
+        (the original read them from an unordered set)."""
+        loop = self._event_loop
+        for i, pending_event in enumerate(self._pending_events):
+            if pending_event.event_type in event_types:
+                return self._pending_events.pop(i)
+
+        futures = []
+        for et in event_types:
+            future = loop.create_future()
+            loop._event_waiters[et].append((self.lp_id, future))
+            futures.append((et, future))
+        loop._lp_status[self.lp_id] = BkSysCoLPStatus.WAITING_EVENT
+        loop._lp_waiting_for[self.lp_id] = event_types
+        timer = loop._start_sim_timer(self.lp_id, timeout)
+        try:
+            waitset = [f for _, f in futures] + ([timer] if timer is not None else [])
+            await asyncio.wait(waitset, return_when=FIRST_COMPLETED)
+            events = sorted((f.result() for _, f in futures if f.done() and not f.cancelled()),
+                            key=lambda e: e.timestamp)
+            if not events:
+                raise TIMEOUT_ERROR(f"Timeout waiting for event types {event_types} "
+                                    f"after {timeout} simulated time units")
+            loop.stats["context_switches"] += 1
+            event = events[0]
+            self._discard_pending(event)
+            for other in events[1:]:
+                if not any(p is other for p in self._pending_events):
+                    self._pending_events.append(other)
+            return event
+        finally:
+            loop._lp_status[self.lp_id] = BkSysCoLPStatus.READY
+            loop._cancel_sim_timer(timer)
+            for et, future in futures:
+                if not future.done():
+                    future.cancel()
+                loop._event_waiters[et] = [(lid, f) for lid, f in loop._event_waiters[et]
+                                           if f is not future]
+
     # Abstract method implementations
     def initialize(self) -> None:
         """Initialize is handled by coroutine_run."""

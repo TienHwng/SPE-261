@@ -24,9 +24,14 @@ import threading
 # Binary search library
 import bisect
 
-from ..core.event import Event
+from bkitevsim import fixes as _fixes
 
-T = TypeVar('T', bound=Event)
+if not _fixes.IS_FIXED:  # [IS_FIXED] F12: original import (circular when bkitevsim.queues is imported first)
+    from ..core.event import Event
+
+    T = TypeVar('T', bound=Event)
+else:  # F12 fixed: Event is only needed for type hints, so no runtime import
+    T = TypeVar('T', bound='Event')
 
 
 class LadderQueue(Generic[T]):
@@ -59,6 +64,7 @@ class LadderQueue(Generic[T]):
         self._entry_count = 0
         self._lock = threading.RLock()
         self._size = 0
+        self._fixed = _fixes.IS_FIXED  # [IS_FIXED] flag read once, at construction
     
     def _get_bucket_index(self, timestamp: float) -> int:
         """Calculate bucket index for a given timestamp.
@@ -69,7 +75,18 @@ class LadderQueue(Generic[T]):
         Returns:
             The bucket index for the given timestamp.
         """
+        if self._fixed:  # [IS_FIXED] F11
+            return self._get_bucket_index_fixed(timestamp)
         return int(timestamp / self.bucket_width) % self.num_buckets
+
+    def _get_bucket_index_fixed(self, timestamp: float) -> int:
+        """F11: no `% num_buckets`.
+
+        Buckets are kept in a dict and popped in increasing index order, so wrapping
+        the index made an event at t >= num_buckets * bucket_width land in a low
+        bucket and pop BEFORE earlier events (silent out-of-order delivery).
+        """
+        return int(timestamp // self.bucket_width)
     
     def _get_bucket_min_time(self, bucket_idx: int) -> float:
         """Get the minimum timestamp for a bucket index.
