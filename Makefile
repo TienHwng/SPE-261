@@ -77,6 +77,14 @@ help:
 # Run samples
 samples: scenario-coroutine app-distributed app-synchronous
 
+# IS_FIXED=1 runs the team's bkitevsim fixes, unset/0 runs the instructor's original code
+# (see bkitevsim/fixes.py). Works on every target, e.g. `make scenario-coroutine IS_FIXED=1`.
+export IS_FIXED
+
+# Component tests of the bkitevsim fixes (each bug: original shows it, fixed does not)
+test:
+	$(PYTHON) -m unittest discover -s tests -v
+
 # Run coroutine event loop example (network simulation)
 scenario-coroutine:
 	@echo "Running coroutine network simulation example..."
