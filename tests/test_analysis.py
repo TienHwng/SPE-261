@@ -1,0 +1,104 @@
+"""Tests of the analysis helpers against published values (consistency checks)."""
+from __future__ import annotations
+
+import math
+import unittest
+
+from analysis import queueing_formulas as qf
+from analysis.confidence_interval import f_survival, mean_ci, t_quantile
+from analysis.factorial_design import sign_table_analysis, two_factor_anova
+from analysis.run_summary import percentile, summarize_run
+
+
+class TestQueueingFormulas(unittest.TestCase):
+    def test_mm1(self):
+        result = qf.mm1(lam=0.04, service_ms=20.0)  # rho = 0.8
+        self.assertAlmostEqual(result["W"], 100.0)   # s / (1 - rho)
+        self.assertAlmostEqual(result["L"], 4.0)
+
+    def test_md1_waits_half_of_mm1(self):
+        self.assertAlmostEqual(qf.md1(0.04, 20.0)["Wq"], qf.mm1(0.04, 20.0)["Wq"] / 2)
+
+    def test_erlang_c_known_value(self):
+        # c = 2, a = 1: C = (1/2) / (1 + 1 + 1/2) ... = 1/3 (textbook value)
+        self.assertAlmostEqual(qf.erlang_c(2, 1.0), 1 / 3)
+
+    def test_mmc_with_one_server_is_mm1(self):
+        self.assertAlmostEqual(qf.mmc(0.03, 20.0, 1)["W"], qf.mm1(0.03, 20.0)["W"])
+
+    def test_mmck_with_large_k_is_mmc(self):
+        self.assertAlmostEqual(qf.mmck(0.15, 20.0, 4, 400)["W"], qf.mmc(0.15, 20.0, 4)["W"], places=6)
+
+    def test_mm1k_blocking(self):
+        # M/M/1/K: P_K = (1 - rho) rho^K / (1 - rho^(K+1))
+        rho, k = 0.9, 5
+        expected = (1 - rho) * rho ** k / (1 - rho ** (k + 1))
+        self.assertAlmostEqual(qf.mmck(0.045, 20.0, 1, k)["P_block"], expected)
+
+    def test_unstable_raises(self):
+        with self.assertRaises(ValueError):
+            qf.mm1(0.05, 20.0)
+
+
+class TestDistributions(unittest.TestCase):
+    def test_t_table_values(self):
+        # Jain, Appendix table A.4 (two-sided 95%)
+        for df, value in ((1, 12.706), (2, 4.303), (4, 2.776), (8, 2.306), (30, 2.042)):
+            self.assertAlmostEqual(t_quantile(0.975, df), value, places=3)
+
+    def test_f_survival(self):
+        # F(0.95; 1, 8) = 5.32 and F(0.95; 3, 16) = 3.24 from the F table
+        self.assertAlmostEqual(f_survival(5.318, 1, 8), 0.05, places=3)
+        self.assertAlmostEqual(f_survival(3.239, 3, 16), 0.05, places=3)
+
+    def test_mean_ci(self):
+        mean, half = mean_ci([1.0, 2.0, 3.0])
+        self.assertAlmostEqual(mean, 2.0)
+        self.assertAlmostEqual(half, 4.303 * 1.0 / math.sqrt(3), places=3)
+
+
+class TestFactorialDesign(unittest.TestCase):
+    def test_sign_table_recovers_known_model(self):
+        # y = 10 + 3 xA - 2 xB + 1 xA xB, plus +-0.5 noise that cancels in each cell
+        replicates = {}
+        for a in (-1, 1):
+            for b in (-1, 1):
+                y = 10 + 3 * a - 2 * b + a * b
+                replicates[(a, b)] = [y - 0.5, y + 0.5]
+        result = sign_table_analysis(["A", "B"], replicates)
+        effects = {e["term"]: e["effect"] for e in result["effects"]}
+        self.assertAlmostEqual(effects["I"], 10)
+        self.assertAlmostEqual(effects["A"], 3)
+        self.assertAlmostEqual(effects["B"], -2)
+        self.assertAlmostEqual(effects["AB"], 1)
+        shares = sum(e["variation_fraction"] for e in result["effects"][1:]) + result["sse_fraction"]
+        self.assertAlmostEqual(shares, 1.0)
+
+    def test_two_factor_anova_shares_sum_to_one(self):
+        data = {("x", 1): [1.0, 1.2], ("x", 2): [2.0, 2.1], ("y", 1): [1.5, 1.4], ("y", 2): [3.0, 3.3]}
+        result = two_factor_anova(data)
+        self.assertAlmostEqual(sum(row["variation_fraction"] for row in result["rows"]), 1.0)
+
+
+class TestRunSummary(unittest.TestCase):
+    def test_percentile_nearest_rank(self):
+        values = list(range(1, 101))
+        self.assertEqual(percentile(values, 0.95), 95)
+        self.assertEqual(percentile(values, 0.50), 50)
+
+    def test_warmup_rows_are_dropped(self):
+        def row(t_send, status="OK"):
+            return {"status": status, "cpu_ms_req": 10.0, "t_send": t_send, "t_recv_server": t_send,
+                    "t_io_start": t_send, "t_io_done": t_send + 100, "t_cpu_start": t_send + 100,
+                    "t_cpu_end": t_send + 110, "t_reply": t_send + 110, "t_recv_client": t_send + 111,
+                    "net_overhead": 1.0}
+        rows = [row(500.0), row(1500.0), row(2500.0, "REJ")]
+        summary = summarize_run(rows, warmup_s=1.0, duration_s=3.0)
+        self.assertEqual(summary["n_sent"], 2)
+        self.assertEqual(summary["n_ok"], 1)
+        self.assertAlmostEqual(summary["R_mean_ms"], 111.0)
+        self.assertAlmostEqual(summary["not_done_fraction"], 0.5)
+
+
+if __name__ == "__main__":
+    unittest.main()
