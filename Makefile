@@ -55,7 +55,7 @@ endif
 
 PIP ?= uv pip
 
-.PHONY: help demo samples scenario-coroutine app-distributed app-synchronous run-apps clean clean-all report clean-report clean-report-all install test test-verbose
+.PHONY: help demo verify measure simulate validate analyze pipeline samples scenario-coroutine app-distributed app-synchronous run-apps clean clean-all report clean-report clean-report-all install test test-verbose
 
 # Default target
 help:
@@ -68,6 +68,13 @@ help:
 	@echo "  app-distributed    - Run distributed sequential dispatcher app"
 	@echo "  app-synchronous    - Run simple synchronous app (no asyncio)"
 	@echo "  run-apps           - Run a specific app (EXAMPLE=module_name)"
+	@echo "  test               - Unit tests (framework fixes, model, analysis, protocol)"
+	@echo "  verify             - Phase 2 step 6a: simulation model vs formulas"
+	@echo "  measure PHASE=1|2  - Measure the real systems (do not use the PC meanwhile)"
+	@echo "  simulate PHASE=..  - Calibrate and simulate every measured cell"
+	@echo "  validate PHASE=..  - Simulation vs measurements"
+	@echo "  analyze PHASE=..   - Tables, effects / ANOVA, figures"
+	@echo "  pipeline PHASE=..  - measure + simulate + validate + analyze"
 	@echo "  clean              - Clean build artifacts"
 	@echo "  report             - Build report/main.pdf with latexmk (aux files in report/build/)"
 	@echo "  clean-report       - Remove LaTeX auxiliary files in report/ (keeps main.pdf)"
@@ -88,6 +95,20 @@ demo:
 # Component tests of the bkitevsim fixes (each bug: original shows it, fixed does not)
 test:
 	$(PYTHON) -m unittest discover -s tests -v
+
+# Phase 2 pipeline (docs/phase2/README.md). PHASE=1 or 2 (default 2).
+PHASE ?= 2
+verify:              ## step 6a: simulation model vs queueing formulas (~1 min)
+	$(PYTHON) -m experiments.verify_simulator
+measure:             ## step 8: real-system campaign, resumable (phase 1 ~15 min, phase 2 ~1.5 h)
+	$(PYTHON) -m experiments.run_measurements --phase $(PHASE)
+simulate:            ## calibrate on the lowest lambda, simulate every measured cell
+	$(PYTHON) -m experiments.run_simulations --phase $(PHASE)
+validate:            ## step 6b: simulation vs measurements (+-10%)
+	$(PYTHON) -m experiments.validate_model --phase $(PHASE)
+analyze:             ## step 9: cells with CI, 2^3 effects / ANOVA, figures
+	$(PYTHON) -m experiments.analyze_results --phase $(PHASE)
+pipeline: measure simulate validate analyze
 
 # Run coroutine event loop example (network simulation)
 scenario-coroutine:
