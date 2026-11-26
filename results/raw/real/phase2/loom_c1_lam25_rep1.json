@@ -1,0 +1,28 @@
+{
+ "mechanism": "loom",
+ "num_cores": 1,
+ "rate_per_s": 25.0,
+ "rep": 1,
+ "phase": "phase2",
+ "duration_s": 30.0,
+ "warmup_s": 5.0,
+ "io_wait_ms": 100.0,
+ "cpu_mean_ms": 20.0,
+ "max_in_system": 200,
+ "num_threads": 16,
+ "banner": "READY loom port=64754 iterations_per_us=1698.872 carriers=1",
+ "server_cpus": [
+  0
+ ],
+ "client_cpus": [
+  8,
+  10
+ ],
+ "server_cpu_s_after_warmup": 12.4531,
+ "num_sent": 735,
+ "sending_s": 29.96,
+ "send_late_p50_ms": 0.754,
+ "send_late_p99_ms": 1.967,
+ "num_refused": 0,
+ "num_connection_errors": 0
+}

@@ -1,0 +1,31 @@
+{
+ "mechanism": "threads_gil",
+ "num_cores": 4,
+ "rate_per_s": 40.0,
+ "rep": 3,
+ "phase": "phase2",
+ "duration_s": 30.0,
+ "warmup_s": 5.0,
+ "io_wait_ms": 100.0,
+ "cpu_mean_ms": 20.0,
+ "max_in_system": 200,
+ "num_threads": 16,
+ "banner": "READY threads port=63550 iterations_per_us=32.693 threads=16 gil=True",
+ "server_cpus": [
+  0,
+  2,
+  4,
+  6
+ ],
+ "client_cpus": [
+  8,
+  10
+ ],
+ "server_cpu_s_after_warmup": 20.4219,
+ "num_sent": 1271,
+ "sending_s": 30.0,
+ "send_late_p50_ms": 0.69,
+ "send_late_p99_ms": 1.976,
+ "num_refused": 0,
+ "num_connection_errors": 0
+}

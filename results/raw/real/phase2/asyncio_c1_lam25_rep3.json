@@ -1,0 +1,28 @@
+{
+ "mechanism": "asyncio",
+ "num_cores": 1,
+ "rate_per_s": 25.0,
+ "rep": 3,
+ "phase": "phase2",
+ "duration_s": 30.0,
+ "warmup_s": 5.0,
+ "io_wait_ms": 100.0,
+ "cpu_mean_ms": 20.0,
+ "max_in_system": 200,
+ "num_threads": 16,
+ "banner": "READY asyncio port=62018 iterations_per_us=33.681",
+ "server_cpus": [
+  0
+ ],
+ "client_cpus": [
+  8,
+  10
+ ],
+ "server_cpu_s_after_warmup": 11.5938,
+ "num_sent": 785,
+ "sending_s": 29.95,
+ "send_late_p50_ms": 0.728,
+ "send_late_p99_ms": 1.955,
+ "num_refused": 0,
+ "num_connection_errors": 0
+}
