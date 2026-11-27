@@ -3,10 +3,10 @@
     uv run python -m simulation.build_model --mechanism loom --num-cores 4 --rate 160 --rep 1
 
 Mapping of mechanisms to model parameters (dev-spec.md, section 5):
-    asyncio      c = 1,         no thread pool
-    threads      c = cores,     ThreadPool(T)
-    threads_gil  c = 1,         ThreadPool(T)
-    loom         c = carriers,  no thread pool
+    asyncio      c = 1,         no thread pool,  one job per server, compute first
+    threads      c = cores,     ThreadPool(T),   processor sharing
+    threads_gil  c = 1,         ThreadPool(T),   processor sharing (the GIL)
+    loom         c = carriers,  no thread pool,  one job per server, compute first
 """
 from __future__ import annotations
 
@@ -45,6 +45,9 @@ class ModelSettings:
     cpu_scale: float = 1.0               # compute time = cpu_ms_req * cpu_scale
     cpu_fixed_ms: float | None = None    # verification only: constant compute time (M/D/c)
     compute_first: bool = False          # queue order on the CPU, see CpuLP
+    sharing: bool = False                # processor sharing on the CPU (kernel threads), see CpuLP
+    backlog: int | None = None           # connections that can wait to be read; None = no limit
+    read_gil_wait_ms: float = 0.0        # GIL only: wait for the GIL before a read, see CpuLP
     warmup_ms: float = config.WARMUP_S * 1000
 
 
@@ -60,7 +63,8 @@ class SimulationResult:
 def settings_for(mechanism: str, num_cores: int, **overrides) -> ModelSettings:
     num_threads = config.NUM_THREADS if config.uses_thread_pool(mechanism) else None
     settings = {"num_cpu_servers": config.cpu_servers(mechanism, num_cores), "num_threads": num_threads,
-                "compute_first": config.COMPUTE_FIRST[mechanism]}
+                "compute_first": config.COMPUTE_FIRST[mechanism], "sharing": config.CPU_SHARING[mechanism],
+                "backlog": config.BACKLOG, "read_gil_wait_ms": config.read_gil_wait_ms(mechanism)}
     settings.update(overrides)
     return ModelSettings(**settings)
 
@@ -86,11 +90,12 @@ def create_server_sim(settings: ModelSettings, workload: list[Request]) -> tuple
         "socket": SocketLP(SOCKET_LP_ID, client_lp_id=CLIENT_LP_ID, app_lp_id=app_lp_id,
                            cpu_lp_id=CPU_LP_ID, read_on_cpu=settings.read_on_cpu,
                            max_in_system=settings.max_in_system, network_delay_ms=settings.network_delay_ms,
-                           warmup_ms=settings.warmup_ms),
+                           warmup_ms=settings.warmup_ms, backlog=settings.backlog),
         "io_wait": IoWaitLP(IO_WAIT_LP_ID, cpu_lp_id=CPU_LP_ID, io_wait_ms=settings.io_wait_ms),
-        "cpu": CpuLP(CPU_LP_ID, app_lp_id=app_lp_id, reply_lp_id=cpu_reply_lp_id,
+        "cpu": CpuLP(CPU_LP_ID, read_done_lp_id=SOCKET_LP_ID, reply_lp_id=cpu_reply_lp_id,
                      num_servers=settings.num_cpu_servers, cpu_scale=settings.cpu_scale, read_ms=settings.read_ms,
-                     cpu_fixed_ms=settings.cpu_fixed_ms, compute_first=settings.compute_first),
+                     cpu_fixed_ms=settings.cpu_fixed_ms, compute_first=settings.compute_first,
+                     sharing=settings.sharing, read_gil_wait_ms=settings.read_gil_wait_ms),
         "collector": CollectorLP(COLLECTOR_LP_ID),
     }
     if settings.num_threads is not None:
