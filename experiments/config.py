@@ -53,6 +53,36 @@ COMPUTE_FIRST = {
 }
 
 
+# How the CPU is shared (simulation/cpu_lp.py). Kernel threads are preempted by
+# the OS (or take turns on the GIL), so they share the cores; a coroutine or a
+# virtual thread keeps its loop or carrier until it yields.
+CPU_SHARING = {
+    "asyncio": False,
+    "threads": True,
+    "threads_gil": True,
+    "loom": False,
+}
+
+# Connections that can wait to be read before the OS refuses new ones. The
+# servers ask for 1024, but the overloaded runs on this Windows machine show a
+# much smaller queue. experiments/run_simulations.py estimates it from the
+# measurements (Little's law) and passes it to the model; this default is only
+# for ad hoc runs.
+BACKLOG = 280
+
+
+# The GIL (mechanism 2'): a thread that wants the GIL back while another thread
+# computes waits for the switch interval, sys.getswitchinterval() = 5 ms by
+# default. The main thread of real_system/servers/thread_server.py lets the GIL
+# go twice per request (listener.accept and conn.recv), so it waits twice.
+GIL_SWITCH_INTERVAL_MS = 5.0
+GIL_RELEASES_PER_READ = 2
+
+
+def read_gil_wait_ms(mechanism: str) -> float:
+    return GIL_RELEASES_PER_READ * GIL_SWITCH_INTERVAL_MS if mechanism == "threads_gil" else 0.0
+
+
 def cpu_servers(mechanism: str, num_cores: int) -> int:
     """How many requests can compute at once, given c pinned cores.
 
