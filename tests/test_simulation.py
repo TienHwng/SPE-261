@@ -23,7 +23,7 @@ class TestConservationAndLittle(unittest.TestCase):
         self.assertEqual(len(result.rows), len(workload))
         self.assertEqual(sorted(row["req_id"] for row in result.rows), list(range(len(workload))))
         socket = result.lp_stats["socket"]
-        self.assertEqual(socket["received"], socket["admitted"] + socket["rejected"])
+        self.assertEqual(socket["received"], socket["refused"] + socket["admitted"] + socket["rejected"])
         self.assertGreater(socket["rejected"], 0)  # overloaded on purpose: c = 2 at rho = 1.5
 
     def test_littles_law(self):
@@ -31,8 +31,9 @@ class TestConservationAndLittle(unittest.TestCase):
         settings = ModelSettings(num_cpu_servers=4, warmup_ms=0.0)
         result = run_simulation(settings, workload)
         # Over the whole run (no warm-up cut, everything finished), the area
-        # under N(t) is exactly the sum of the times in the system.
-        total_in_system_ms = sum(row["t_reply"] - row["t_send"] for row in result.rows)
+        # under N(t) is exactly the sum of the times in the system. N counts
+        # what K counts: from the read to the reply.
+        total_in_system_ms = sum(row["t_reply"] - row["t_recv_server"] for row in result.rows)
         self.assertAlmostEqual(result.mean_in_system * result.end_ms, total_in_system_ms, delta=1.0)
 
 
@@ -78,16 +79,87 @@ class TestDeterministicTraces(unittest.TestCase):
         rows = run_simulation(ModelSettings(num_cpu_servers=1, max_in_system=2), workload).rows
         self.assertEqual([row["status"] for row in rows], ["OK", "OK", "REJ", "REJ", "REJ"])
 
+    def test_k_is_checked_after_the_read(self):
+        # Like the real servers, a rejected request is read first (it costs a read).
+        workload = [Request(i, i * 0.0001, 10.0) for i in range(3)]
+        rows = run_simulation(ModelSettings(num_cpu_servers=1, max_in_system=1, read_ms=2.0), workload).rows
+        self.assertEqual([row["status"] for row in rows], ["OK", "REJ", "REJ"])
+        self.assertAlmostEqual(rows[1]["t_recv_client"], 4.0)  # waited for read 0, then its own read
+        self.assertAlmostEqual(rows[2]["t_recv_client"], 6.0)
+
+    def test_full_backlog_refuses(self):
+        # One CPU busy reading for 5 ms; only 2 connections may wait to be read.
+        workload = [Request(i, i * 0.0001, 10.0) for i in range(4)]
+        rows = run_simulation(ModelSettings(num_cpu_servers=1, read_ms=5.0, backlog=2), workload).rows
+        self.assertEqual([row["status"] for row in rows], ["OK", "OK", "REFUSED", "REFUSED"])
+
+    def test_processor_sharing_trace(self):
+        # Two 10 ms computes start together on one shared core: each runs at
+        # half speed, so both end 20 ms later. On two cores: 10 ms each.
+        workload = [Request(0, 0.0, 10.0), Request(1, 0.0, 10.0)]
+        one = run_simulation(ModelSettings(num_cpu_servers=1, sharing=True), workload).rows
+        two = run_simulation(ModelSettings(num_cpu_servers=2, sharing=True), workload).rows
+        for row in one:
+            self.assertAlmostEqual(row["t_cpu_end"] - row["t_cpu_start"], 20.0)
+        for row in two:
+            self.assertAlmostEqual(row["t_cpu_end"] - row["t_cpu_start"], 10.0)
+
+    def test_processor_sharing_short_job_leaves_first(self):
+        # 30 ms and 10 ms start together on one core: the short one ends at 20,
+        # then the long one has 20 ms left alone and ends at 40.
+        workload = [Request(0, 0.0, 30.0), Request(1, 0.0, 10.0)]
+        rows = run_simulation(ModelSettings(num_cpu_servers=1, sharing=True), workload).rows
+        self.assertAlmostEqual(rows[1]["t_cpu_end"] - rows[1]["t_cpu_start"], 20.0)
+        self.assertAlmostEqual(rows[0]["t_cpu_end"] - rows[0]["t_cpu_start"], 40.0)
+
 
 class TestAgainstIndependentCode(unittest.TestCase):
+    def assert_same_as_reference(self, settings: ModelSettings, workload: list[Request]) -> None:
+        rows = run_simulation(settings, workload).rows
+        reference = simulate_reference(workload, settings.num_cpu_servers, settings.io_wait_ms, settings.read_ms,
+                                       settings.max_in_system, settings.compute_first, settings.sharing,
+                                       settings.num_threads, settings.backlog, settings.read_gil_wait_ms)
+        self.assertEqual(len(rows), len(reference))
+        for row in rows:
+            expected = reference[row["req_id"]]
+            if isinstance(expected, str):
+                self.assertEqual(row["status"], expected)
+            else:
+                self.assertEqual(row["status"], "OK")
+                self.assertAlmostEqual(response_ms(row), expected, delta=0.01)
+
     def test_same_times_as_reference_implementation(self):
         workload = make_workload(160, 20, 20.0, seed=5)
         for compute_first in (False, True):
-            settings = ModelSettings(num_cpu_servers=4, read_ms=0.5, compute_first=compute_first)
-            rows = run_simulation(settings, workload).rows
-            reference = simulate_reference(workload, 4, 100.0, 0.5, settings.max_in_system, compute_first)
-            for row in rows:
-                self.assertAlmostEqual(response_ms(row), reference[row["req_id"]], delta=0.01)
+            self.assert_same_as_reference(ModelSettings(num_cpu_servers=4, read_ms=0.5, compute_first=compute_first),
+                                          workload)
+
+    def test_processor_sharing_with_a_pool_same_as_reference(self):
+        workload = make_workload(80, 20, 20.0, seed=6)  # rho 0.8 on two cores
+        self.assert_same_as_reference(ModelSettings(num_cpu_servers=2, num_threads=16, read_ms=0.3, sharing=True),
+                                      workload)
+
+    def test_gil_wait_before_a_read_same_as_reference(self):
+        workload = make_workload(45, 20, 20.0, seed=8)  # rho 0.9 on the GIL
+        self.assert_same_as_reference(ModelSettings(num_cpu_servers=1, num_threads=16, read_ms=0.3, sharing=True,
+                                                    read_gil_wait_ms=10.0, backlog=50), workload)
+
+    def test_gil_wait_only_while_something_computes(self):
+        # Request 1 arrives while request 0 computes (100-150 ms): its read
+        # waits 10 ms for the GIL. Request 0's own read found an idle CPU.
+        workload = [Request(0, 0.0, 50.0), Request(1, 0.120, 10.0)]
+        rows = run_simulation(ModelSettings(num_cpu_servers=1, num_threads=4, sharing=True,
+                                            read_gil_wait_ms=10.0), workload).rows
+        self.assertAlmostEqual(rows[0]["t_recv_server"], 0.0)
+        self.assertAlmostEqual(rows[1]["t_recv_server"], 130.0)
+
+    def test_overload_with_backlog_same_as_reference(self):
+        # rho 3 on one server: K, REJ and REFUSED all happen.
+        workload = make_workload(150, 15, 20.0, seed=7)
+        for sharing, threads in ((False, None), (True, 16)):
+            self.assert_same_as_reference(ModelSettings(num_cpu_servers=1, num_threads=threads, read_ms=1.0,
+                                                        sharing=sharing, compute_first=not sharing,
+                                                        max_in_system=40, backlog=30), workload)
 
     def test_compute_first_serves_a_waiting_compute_before_a_read(self):
         # Request 0 computes from about 100 to 150 ms. While it does, request 2
