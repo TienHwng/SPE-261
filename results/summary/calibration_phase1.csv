@@ -1,0 +1,5 @@
+mechanism,c,calibrated_at_lambda,reps_used,cpu_scale,read_raw_ms,read_ms,network_delay_ms
+asyncio,1,10.0,3,0.882,0.2274,0.2274,0.3988
+asyncio,4,40.0,3,0.9665,0.2661,0.2661,0.4145
+loom,1,10.0,3,0.9649,0.5513,0.5513,0.362
+loom,4,40.0,3,0.9203,0.5802,0.5802,0.2773
