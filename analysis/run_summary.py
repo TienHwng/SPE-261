@@ -68,6 +68,11 @@ def summarize_run(rows: list[dict], warmup_s: float, duration_s: float, server_c
         "cpu_req_mean_ms": mean_or_nan([r["cpu_ms_req"] for r in ok]),
         "net_overhead_mean_ms": mean_or_nan([r["net_overhead"] for r in ok]),
         "net_overhead_p10_ms": percentile(sorted(r["net_overhead"] for r in ok), 0.10),
+        # From sending until the server has read the request: network plus the
+        # wait in the accept backlog (connections not yet read).
+        "read_wait_mean_ms": mean_or_nan([r["t_recv_server"] - r["t_send"] for r in ok]),
+        # Connections the server read (answered OK or REJ), per second.
+        "read_per_s": (len(ok) + sum(1 for r in analysed if r["status"] == "REJ")) / window_s,
     }
     # Little's law gives the mean number in the server without sampling N(t).
     summary["N_little"] = summary["throughput_per_s"] * summary["R_mean_ms"] / 1000
