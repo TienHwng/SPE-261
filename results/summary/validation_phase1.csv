@@ -1,9 +1,9 @@
-mechanism,c,lambda,rho_nominal,real_R_mean_ms,real_R_ci_ms,sim_R_mean_ms,sim_R_ci_ms,rel_error,sim_inside_real_ci,diag_sim_R_mean_ms,diag_rel_error,diag_accepted,formula_R_ms,formula_method,real_not_done,sim_not_done,real_cpu_wait_ms,sim_cpu_wait_ms,real_thread_wait_ms,sim_thread_wait_ms,calibration_point,overloaded,accepted
-asyncio,1,10.0,0.2,129.6164,16.7124,128.8126,15.3844,-0.0062,True,128.8746,-0.0057,True,121.7576,lower bound (one CPU visit),0.0,0.0,5.7045,5.0302,0.0029,0.0,True,False,True
-asyncio,1,40.0,0.8,417.5742,292.6495,353.2141,233.6241,-0.1541,True,423.1925,0.0135,True,160.6981,lower bound (one CPU visit),0.0,0.0,153.3181,123.7177,0.0017,0.0,False,False,False
-asyncio,4,40.0,0.2,467.9468,434.272,476.5045,384.8495,0.0183,True,473.4859,0.0118,True,186.2864,lower bound (one CPU visit),0.0,0.0,177.4328,186.6469,0.0016,0.0,True,False,True
-asyncio,4,160.0,0.8,7131.6169,474.5032,4018.4701,219.4858,-0.4365,False,4130.0645,-0.4209,False,nan,unstable (rho >= 1),0.6983,0.6898,1977.9228,1947.9064,0.0011,0.0,False,True,False
-loom,1,10.0,0.2,135.2154,15.0332,132.9736,18.1351,-0.0166,True,133.0174,-0.0163,True,124.5772,lower bound (one CPU visit),0.0,0.0,9.3082,5.9562,0.0278,0.0,True,False,True
-loom,1,40.0,0.8,574.8382,586.5693,475.1517,378.7369,-0.1734,True,570.8598,-0.0069,True,191.3648,lower bound (one CPU visit),0.0,0.0,241.1119,183.2011,0.0072,0.0,False,False,False
-loom,4,40.0,0.2,119.8616,4.1031,119.368,3.2277,-0.0041,True,119.3817,-0.004,True,119.3427,lower bound (one CPU visit),0.0,0.0,0.8412,0.0233,0.0069,0.0,True,False,True
-loom,4,160.0,0.8,606.2625,352.3073,296.7083,85.9086,-0.5106,True,632.2144,0.0428,True,129.3281,lower bound (one CPU visit),0.0,0.0,255.3691,90.1455,0.0016,0.0,False,False,False
+mechanism,c,lambda,rho_nominal,real_R_mean_ms,real_R_ci_ms,sim_R_mean_ms,sim_R_ci_ms,rel_error,sim_inside_real_ci,diag_sim_R_mean_ms,diag_rel_error,diag_accepted,real_not_done,sim_not_done,real_throughput,sim_throughput,throughput_rel_error,real_read_wait_ms,sim_read_wait_ms,real_cpu_wait_ms,sim_cpu_wait_ms,real_thread_wait_ms,sim_thread_wait_ms,calibration_point,overloaded,accepted
+asyncio,1,10.0,0.2,129.6164,16.7124,128.8126,15.3844,-0.0062,True,128.8746,-0.0057,True,0.0,0.0,10.9333,10.9333,0.0,6.4538,6.2834,5.7045,5.0302,0.0029,0.0,True,False,True
+asyncio,1,40.0,0.8,417.5742,292.6495,353.2141,233.6241,-0.1541,True,423.1925,0.0135,True,0.0,0.0,39.8,39.84,0.001,145.2179,111.6834,153.3181,123.7177,0.0017,0.0,False,False,False
+asyncio,4,40.0,0.2,467.9468,434.272,476.5045,384.8495,0.0183,True,473.4859,0.0118,True,0.0,0.0,39.8267,39.84,0.0003,171.083,170.3599,177.4328,186.6469,0.0016,0.0,True,False,True
+asyncio,4,160.0,0.8,7131.6169,474.5032,5197.3385,539.8798,-0.2712,False,5643.5789,-0.2087,False,0.6983,0.6798,48.3733,51.28,0.0601,5032.7733,3214.2932,1977.9228,1863.5909,0.0011,0.0,False,True,False
+loom,1,10.0,0.2,135.2154,15.0332,132.9736,18.1351,-0.0166,True,133.0174,-0.0163,True,0.0,0.0,10.9333,10.9333,0.0,6.8376,7.9468,9.3082,5.9562,0.0278,0.0,True,False,True
+loom,1,40.0,0.8,574.8382,586.5693,475.1517,378.7369,-0.1734,True,570.8598,-0.0069,True,0.0,0.0,39.8267,39.84,0.0003,213.464,172.5364,241.1119,183.2011,0.0072,0.0,False,False,False
+loom,4,40.0,0.2,119.8616,4.1031,119.368,3.2277,-0.0041,True,119.3817,-0.004,True,0.0,0.0,39.8267,39.84,0.0003,0.5053,0.8956,0.8412,0.0233,0.0069,0.0,True,False,True
+loom,4,160.0,0.8,606.2625,352.3073,296.7083,85.9086,-0.5106,True,632.2144,0.0428,True,0.0,0.0,160.3467,160.3467,0.0,228.9269,88.0061,255.3691,90.1455,0.0016,0.0,False,False,False
