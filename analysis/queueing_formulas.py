@@ -63,7 +63,7 @@ def mmck(lam: float, service_ms: float, num_servers: int, max_in_system: int) ->
 
 
 def mechanism_reference(lam: float, io_wait_ms: float, cpu_ms: float, num_cpu_servers: int,
-                        num_threads: int | None, read_on_cpu: bool = False) -> dict:
+                        num_threads: int | None) -> dict:
     """Analytical mean response time of the server model, where one exists.
 
     No thread pool (asyncio, Loom): the fixed I/O wait is an infinite-server
@@ -77,16 +77,9 @@ def mechanism_reference(lam: float, io_wait_ms: float, cpu_ms: float, num_cpu_se
 
     Otherwise (pool and fewer cores, e.g. the GIL case) there is no closed
     form, and only the simulation can answer.
-
-    read_on_cpu: the request is also READ by a CPU server (the real servers do
-    this), so it queues for the CPU twice. The two visits are correlated and
-    there is no closed form; we return the one-visit value, which is a LOWER
-    BOUND (the read can only add waiting). The simulation gives the real value.
     """
     if num_threads is None:
         cpu = mmc(lam, cpu_ms, num_cpu_servers)
-        if read_on_cpu:
-            return {"W": io_wait_ms + cpu["W"], "Wq": cpu["Wq"], "method": "lower bound (one CPU visit)"}
         return {"W": io_wait_ms + cpu["W"], "Wq": cpu["Wq"], "method": "exact (M/M/c behind a delay)"}
     if num_cpu_servers >= num_threads:
         hold_ms = io_wait_ms + cpu_ms
