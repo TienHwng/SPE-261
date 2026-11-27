@@ -6,7 +6,6 @@ own marker, so the lines can be told apart without colour.
 """
 from __future__ import annotations
 
-import math
 from pathlib import Path
 
 import matplotlib
@@ -41,7 +40,7 @@ def _rho(row: dict) -> float:
 
 
 def plot_validation(table: list[dict], out_dir: Path, tag: str) -> list[Path]:
-    """One figure per c: measured R (points with 95% CI), simulated R (dashed), formula (dotted)."""
+    """One figure per c: measured R (points with 95% CI) and simulated R (dashed)."""
     out_dir.mkdir(parents=True, exist_ok=True)
     paths = []
     for c in sorted({row["c"] for row in table}):
@@ -57,14 +56,10 @@ def plot_validation(table: list[dict], out_dir: Path, tag: str) -> list[Path]:
                         label=f"{label}: measured")
             ax.plot(x, [r["sim_R_mean_ms"] for r in rows], color=style["color"], linestyle="--", linewidth=1.5,
                     marker=style["marker"], markersize=8, markerfacecolor="none", label=f"{label}: simulated")
-            formula = [(xi, r["formula_R_ms"]) for xi, r in zip(x, rows) if not math.isnan(r["formula_R_ms"])]
-            if formula:
-                ax.plot([p[0] for p in formula], [p[1] for p in formula], color=style["color"], linestyle=":",
-                        linewidth=1.5)
         ax.set_yscale("log")
         ax.set_xlabel("nominal utilisation rho = lambda * s_cpu / c", color=TEXT_COLOR)
         ax.set_ylabel("mean response time R (ms, log scale)", color=TEXT_COLOR)
-        ax.set_title(f"Measured vs simulated, c = {c} (dotted: formula)", color="#0b0b0b", loc="left")
+        ax.set_title(f"Measured vs simulated, c = {c}", color="#0b0b0b", loc="left")
         _style_axes(ax)
         ax.legend(fontsize=7, frameon=False, loc="upper left")
         fig.tight_layout()
