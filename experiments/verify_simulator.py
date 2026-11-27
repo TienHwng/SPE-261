@@ -10,12 +10,19 @@ because the closed forms assume one CPU visit per request:
     Loom-like     c = 2, 4   ->  d_io + M/M/c
     constant CPU  c = 1      ->  d_io + M/D/1   (degeneracy: cpu_scale = 0)
     admission     d_io = 0, K = 5  ->  M/M/1/K, also checks P(block)
+    processor sharing (kernel threads), c = 1  ->  d_io + s / (1 - rho), for
+                  exponential AND constant demands (PS is insensitive to the
+                  demand distribution, a second degeneracy check)
+    processor sharing, c = 2, exponential  ->  d_io + M/M/2 (same birth-death
+                  chain as two FIFO servers)
 - approximate case (must be within 5%):
     thread pool with c >= T  ->  Allen-Cunneen M/G/T
 - the read step on the CPU has no closed form (the two CPU visits of a
   request are correlated), so it is checked request by request against an
   independent implementation that does not use bkitevsim
-  (simulation/reference_queue.py)
+  (simulation/reference_queue.py), with both queue orders, with processor
+  sharing and a thread pool, with the GIL wait before a read, and in overload
+  where K (REJ) and the backlog (REFUSED) both act
 - consistency: a pool with T = 10 000 threads must give exactly the same
   rows as no pool at all, and every run must conserve requests.
 
@@ -63,6 +70,16 @@ def build_cases() -> list[dict]:
                   "settings": ModelSettings(num_cpu_servers=1, io_wait_ms=0.0, max_in_system=5,
                                             read_on_cpu=False, warmup_ms=WARMUP_MS),
                   "formula": mm1k["W"], "formula_block": mm1k["P_block"], "lam": lam})
+    lam = 0.8 / S_MS
+    for label, fixed in (("M/M/1-PS", None), ("M/D/1-PS", S_MS)):
+        cases.append({"name": f"{label} behind d_io, rho=0.8", "kind": "exact",
+                      "settings": ModelSettings(num_cpu_servers=1, read_on_cpu=False, sharing=True,
+                                                cpu_fixed_ms=fixed, warmup_ms=WARMUP_MS),
+                      "formula": D_IO_MS + S_MS / (1 - 0.8), "lam": lam})
+    lam = 0.8 * 2 / S_MS
+    cases.append({"name": "M/M/2-PS behind d_io, rho=0.8", "kind": "exact",
+                  "settings": ModelSettings(num_cpu_servers=2, read_on_cpu=False, sharing=True, warmup_ms=WARMUP_MS),
+                  "formula": D_IO_MS + qf.mmc(lam, S_MS, 2)["W"], "lam": lam})
     threads = config.NUM_THREADS
     lam = 0.8 * threads / (D_IO_MS + S_MS)
     cases.append({"name": f"M/G/{threads} pool, c={threads}, pool load 0.8", "kind": "approx",
@@ -80,24 +97,59 @@ def check_pool_degeneracy(duration_s: float) -> bool:
     return without_pool == huge_pool
 
 
-def check_against_reference(num_servers: int, rho: float, duration_s: float,
-                            compute_first: bool) -> tuple[bool, float]:
+def check_against_reference(settings: ModelSettings, rho: float, duration_s: float) -> tuple[bool, float]:
     """Same workload through the LP model and the independent implementation.
 
-    Returns (passed, largest per-request difference in ms). The rows are
-    rounded to 0.001 ms, hence the small tolerance.
+    Every request must get the same status (OK, REJ, REFUSED) and, when OK,
+    the same response time. Returns (passed, largest difference in ms). The
+    rows are rounded to 0.001 ms, hence the small tolerance.
     """
-    rate_per_s = rho * num_servers / S_MS * 1000
+    rate_per_s = rho * settings.num_cpu_servers / S_MS * 1000
     workload = make_workload(rate_per_s, duration_s, S_MS, seed=7)
-    settings = ModelSettings(num_cpu_servers=num_servers, read_ms=0.5, max_in_system=config.MAX_IN_SYSTEM,
-                             compute_first=compute_first)
     rows = run_simulation(settings, workload).rows
-    reference = simulate_reference(workload, num_servers, D_IO_MS, 0.5, config.MAX_IN_SYSTEM, compute_first)
-    model = {row["req_id"]: row["t_recv_client"] - row["t_send"] for row in rows if row["status"] == "OK"}
-    if model.keys() != reference.keys():
-        return False, float("inf")
-    largest_gap = max(abs(model[i] - reference[i]) for i in model)
-    return largest_gap < 0.01, largest_gap
+    reference = simulate_reference(workload, settings.num_cpu_servers, settings.io_wait_ms, settings.read_ms,
+                                   settings.max_in_system, settings.compute_first, settings.sharing,
+                                   settings.num_threads, settings.backlog, settings.read_gil_wait_ms)
+    largest_gap = 0.0
+    for row in rows:
+        expected = reference.get(row["req_id"])
+        if isinstance(expected, str) or row["status"] != "OK":
+            if row["status"] != expected:
+                return False, float("inf")
+            continue
+        largest_gap = max(largest_gap, abs(row["t_recv_client"] - row["t_send"] - expected))
+    # Processor sharing updates the work left of every job at every event, so over a
+    # 120 s overloaded run float rounding adds up to about 0.01 ms (1e-7 relative).
+    tolerance_ms = 0.05 if settings.sharing else 0.01
+    return largest_gap < tolerance_ms and len(rows) == len(reference), largest_gap
+
+
+def reference_cases() -> list[tuple[str, ModelSettings, float]]:
+    K = config.MAX_IN_SYSTEM
+    cases = []
+    for compute_first in (False, True):
+        order = "compute first" if compute_first else "FIFO"
+        for c, rho in ((1, 0.5), (1, 0.9), (4, 0.9)):
+            cases.append((f"read step, {order}, c={c}, rho={rho}",
+                          ModelSettings(num_cpu_servers=c, read_ms=0.5, max_in_system=K, compute_first=compute_first),
+                          rho))
+    for c, rho in ((1, 0.9), (4, 0.9)):
+        cases.append((f"sharing + pool T=16, c={c}, rho={rho}",
+                      ModelSettings(num_cpu_servers=c, num_threads=config.NUM_THREADS, read_ms=0.3, sharing=True,
+                                    max_in_system=K), rho))
+    cases.append(("sharing + pool + GIL wait 10 ms, rho=0.9",
+                  ModelSettings(num_cpu_servers=1, num_threads=config.NUM_THREADS, read_ms=0.3, sharing=True,
+                                read_gil_wait_ms=10.0, max_in_system=K, backlog=config.BACKLOG), 0.9))
+    for sharing in (False, True):
+        cases.append((f"overload rho=2, K and backlog, {'sharing + pool' if sharing else 'compute first'}",
+                      ModelSettings(num_cpu_servers=1, num_threads=config.NUM_THREADS if sharing else None,
+                                    # 0.37, not 0.5: back-to-back reads of 0.5 ms end exactly when an
+                                    # I/O wait of 100 ms does, and the two programs may order such
+                                    # simultaneous events differently (both are correct).
+                                    read_ms=0.37, sharing=sharing, compute_first=not sharing,
+                                    read_gil_wait_ms=10.0 if sharing else 0.0,
+                                    max_in_system=K, backlog=config.BACKLOG), 2.0))
+    return cases
 
 
 def main() -> None:
@@ -140,13 +192,11 @@ def main() -> None:
         all_passed = all_passed and passed
         table.append(line)
 
-    for compute_first in (False, True):
-        order = "compute first" if compute_first else "FIFO"
-        for num_servers, rho in ((1, 0.5), (1, 0.9), (4, 0.9)):
-            passed, gap = check_against_reference(num_servers, rho, min(args.duration_s, 120.0), compute_first)
-            table.append({"case": f"read step, {order}, c={num_servers}, rho={rho}: = independent code",
-                          "kind": "consistency", "max_gap_ms": round(gap, 4), "passed": passed})
-            all_passed = all_passed and passed
+    for name, settings, rho in reference_cases():
+        passed, gap = check_against_reference(settings, rho, min(args.duration_s, 120.0))
+        table.append({"case": f"{name}: = independent code", "kind": "consistency",
+                      "max_gap_ms": round(gap, 4), "passed": passed})
+        all_passed = all_passed and passed
 
     degenerate_ok = check_pool_degeneracy(min(args.duration_s, 120.0))
     table.append({"case": "pool with T = 10000 gives the same rows as no pool", "kind": "consistency",
@@ -173,7 +223,7 @@ def main() -> None:
                       f"{line['ci_half_ms']:.2f} ms | err {100 * line['rel_error']:+.2f}%")
         elif "max_gap_ms" in line:
             detail = f"largest per-request gap {line['max_gap_ms']} ms"
-        print(f"[{status}] {line['case']:45s} {detail}")
+        print(f"[{status}] {line['case']:62s} {detail}")
     print(f"\n{'all checks passed' if all_passed else 'SOME CHECKS FAILED'}; table in {out_path}")
     if not all_passed:
         raise SystemExit(1)
