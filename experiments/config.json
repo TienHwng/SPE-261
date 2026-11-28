@@ -1,0 +1,49 @@
+{
+  "_note": "Design grid: 36 cells per rep (mechanisms below, eventloop only c=1). Default runs use c_default; c=8 runs with --c 8 after c=1,2,4 and is reported as a hardware limit (physical_cores), not validation evidence. warmup_s, duration_s, reps are provisional until the transient check (README.md).",
+  "d_io_ms": 100,
+  "s_cpu_ms": 20,
+  "mechanisms": {
+    "eventloop_py312": [
+      1
+    ],
+    "threads_py313": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "virtual_java21": [
+      1,
+      2,
+      4,
+      8
+    ]
+  },
+  "c_default": [
+    1,
+    2,
+    4
+  ],
+  "rho_offered_levels": [
+    0.2,
+    0.5,
+    0.8,
+    0.9
+  ],
+  "reps": 5,
+  "warmup_s": 10,
+  "duration_s": 60,
+  "drain_s": 10,
+  "host": "127.0.0.1",
+  "port": 9000,
+  "python312": "python3.12",
+  "python313t": "python3.13t",
+  "java": "java",
+  "python_client": "python3.12",
+  "client_cpu": null,
+  "sim_service": "empirical",
+  "sim_io": "empirical",
+  "sim_net": "empirical",
+  "d_net_ms": 1.0,
+  "physical_cores": 6
+}

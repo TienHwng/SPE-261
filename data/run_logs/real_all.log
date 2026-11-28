@@ -1,0 +1,566 @@
+python3 -m experiments.run_matrix --mode real --only eventloop_py312
+20 cells to run in real mode, estimated 0.44 h (26 min)
+2026-11-27 23:53:04,277 - run_matrix - INFO - [1/20] eventloop_py312_c1_l10_r1.csv
+2026-11-27 23:54:16,601 - loadgen - INFO - sent=703 unfinished=0 schedule lag mean=1.470 ms max=102.323 ms
+2026-11-27 23:54:16,612 - loadgen - INFO - wrote 703 rows to /Users/leuyentran/Documents/SPE-261/data/real/eventloop_py312_c1_l10_r1.csv
+2026-11-27 23:54:16,643 - run_matrix - INFO - sanity eventloop_py312_c1_l10_r1.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.22253608974929, 'max_cpu_overlap': 1, 'capacity_per_s': 49.44978194435738}
+2026-11-27 23:54:16,643 - run_matrix - INFO - [2/20] eventloop_py312_c1_l10_r2.csv
+2026-11-27 23:55:28,914 - loadgen - INFO - sent=713 unfinished=0 schedule lag mean=0.949 ms max=71.709 ms
+2026-11-27 23:55:28,925 - loadgen - INFO - wrote 713 rows to /Users/leuyentran/Documents/SPE-261/data/real/eventloop_py312_c1_l10_r2.csv
+2026-11-27 23:55:28,956 - run_matrix - INFO - sanity eventloop_py312_c1_l10_r2.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.579082044946528, 'max_cpu_overlap': 1, 'capacity_per_s': 48.59303237218803}
+2026-11-27 23:55:28,956 - run_matrix - INFO - [3/20] eventloop_py312_c1_l10_r3.csv
+2026-11-27 23:56:41,229 - loadgen - INFO - sent=704 unfinished=0 schedule lag mean=0.862 ms max=63.214 ms
+2026-11-27 23:56:41,240 - loadgen - INFO - wrote 704 rows to /Users/leuyentran/Documents/SPE-261/data/real/eventloop_py312_c1_l10_r3.csv
+2026-11-27 23:56:41,271 - run_matrix - INFO - sanity eventloop_py312_c1_l10_r3.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.145071549849078, 'max_cpu_overlap': 1, 'capacity_per_s': 49.63993289998971}
+2026-11-27 23:56:41,272 - run_matrix - INFO - [4/20] eventloop_py312_c1_l10_r4.csv
+2026-11-27 23:57:53,530 - loadgen - INFO - sent=700 unfinished=0 schedule lag mean=0.774 ms max=29.589 ms
+2026-11-27 23:57:53,541 - loadgen - INFO - wrote 700 rows to /Users/leuyentran/Documents/SPE-261/data/real/eventloop_py312_c1_l10_r4.csv
+2026-11-27 23:57:53,570 - run_matrix - INFO - sanity eventloop_py312_c1_l10_r4.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.594534388950894, 'max_cpu_overlap': 1, 'capacity_per_s': 48.55657239507715}
+2026-11-27 23:57:53,570 - run_matrix - INFO - [5/20] eventloop_py312_c1_l10_r5.csv
+2026-11-27 23:59:05,770 - loadgen - INFO - sent=706 unfinished=0 schedule lag mean=0.840 ms max=59.899 ms
+2026-11-27 23:59:05,782 - loadgen - INFO - wrote 706 rows to /Users/leuyentran/Documents/SPE-261/data/real/eventloop_py312_c1_l10_r5.csv
+2026-11-27 23:59:05,813 - run_matrix - INFO - sanity eventloop_py312_c1_l10_r5.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.12903385324451, 'max_cpu_overlap': 1, 'capacity_per_s': 49.6794832425012}
+2026-11-27 23:59:05,813 - run_matrix - INFO - [6/20] eventloop_py312_c1_l25_r1.csv
+2026-11-28 00:00:18,192 - loadgen - WARNING - sent=1785 unfinished=0 schedule lag mean=3.055 ms max=259.389 ms
+2026-11-28 00:00:18,220 - loadgen - INFO - wrote 1785 rows to /Users/leuyentran/Documents/SPE-261/data/real/eventloop_py312_c1_l25_r1.csv
+2026-11-28 00:00:18,281 - run_matrix - INFO - sanity eventloop_py312_c1_l25_r1.csv: {'lost': 0, 'disorder': 0, 's_mean': 21.550180677739846, 'max_cpu_overlap': 1, 'capacity_per_s': 46.40332324605265}
+2026-11-28 00:00:18,282 - run_matrix - INFO - [7/20] eventloop_py312_c1_l25_r2.csv
+2026-11-28 00:01:30,535 - loadgen - INFO - sent=1728 unfinished=0 schedule lag mean=0.698 ms max=1.407 ms
+2026-11-28 00:01:30,560 - loadgen - INFO - wrote 1728 rows to /Users/leuyentran/Documents/SPE-261/data/real/eventloop_py312_c1_l25_r2.csv
+2026-11-28 00:01:30,602 - run_matrix - INFO - sanity eventloop_py312_c1_l25_r2.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.564820324933088, 'max_cpu_overlap': 1, 'capacity_per_s': 51.112148406781756}
+2026-11-28 00:01:30,602 - run_matrix - INFO - [8/20] eventloop_py312_c1_l25_r3.csv
+2026-11-28 00:02:42,659 - loadgen - INFO - sent=1810 unfinished=0 schedule lag mean=0.715 ms max=1.730 ms
+2026-11-28 00:02:42,684 - loadgen - INFO - wrote 1810 rows to /Users/leuyentran/Documents/SPE-261/data/real/eventloop_py312_c1_l25_r3.csv
+2026-11-28 00:02:42,727 - run_matrix - INFO - sanity eventloop_py312_c1_l25_r3.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.29074410285739, 'max_cpu_overlap': 1, 'capacity_per_s': 49.28355485293305}
+2026-11-28 00:02:42,727 - run_matrix - INFO - [9/20] eventloop_py312_c1_l25_r4.csv
+2026-11-28 00:03:54,883 - loadgen - INFO - sent=1734 unfinished=0 schedule lag mean=0.759 ms max=1.560 ms
+2026-11-28 00:03:54,907 - loadgen - INFO - wrote 1734 rows to /Users/leuyentran/Documents/SPE-261/data/real/eventloop_py312_c1_l25_r4.csv
+2026-11-28 00:03:54,946 - run_matrix - INFO - sanity eventloop_py312_c1_l25_r4.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.85792029357699, 'max_cpu_overlap': 1, 'capacity_per_s': 50.35774065038665}
+2026-11-28 00:03:54,947 - run_matrix - INFO - [10/20] eventloop_py312_c1_l25_r5.csv
+2026-11-28 00:05:07,080 - loadgen - INFO - sent=1740 unfinished=0 schedule lag mean=0.770 ms max=2.273 ms
+2026-11-28 00:05:07,105 - loadgen - INFO - wrote 1740 rows to /Users/leuyentran/Documents/SPE-261/data/real/eventloop_py312_c1_l25_r5.csv
+2026-11-28 00:05:07,144 - run_matrix - INFO - sanity eventloop_py312_c1_l25_r5.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.458922778600932, 'max_cpu_overlap': 1, 'capacity_per_s': 48.87842878247494}
+2026-11-28 00:05:07,145 - run_matrix - INFO - [11/20] eventloop_py312_c1_l40_r1.csv
+2026-11-28 00:06:19,602 - loadgen - INFO - sent=2865 unfinished=0 schedule lag mean=0.999 ms max=2.733 ms
+2026-11-28 00:06:19,640 - loadgen - INFO - wrote 2865 rows to /Users/leuyentran/Documents/SPE-261/data/real/eventloop_py312_c1_l40_r1.csv
+2026-11-28 00:06:19,695 - run_matrix - INFO - sanity eventloop_py312_c1_l40_r1.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.986941416475787, 'max_cpu_overlap': 1, 'capacity_per_s': 50.032667788562804}
+2026-11-28 00:06:19,696 - run_matrix - INFO - [12/20] eventloop_py312_c1_l40_r2.csv
+2026-11-28 00:07:32,470 - loadgen - INFO - sent=2818 unfinished=0 schedule lag mean=0.669 ms max=2.455 ms
+2026-11-28 00:07:32,509 - loadgen - INFO - wrote 2818 rows to /Users/leuyentran/Documents/SPE-261/data/real/eventloop_py312_c1_l40_r2.csv
+2026-11-28 00:07:32,561 - run_matrix - INFO - sanity eventloop_py312_c1_l40_r2.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.969280126502618, 'max_cpu_overlap': 1, 'capacity_per_s': 50.07691782904235}
+2026-11-28 00:07:32,562 - run_matrix - INFO - [13/20] eventloop_py312_c1_l40_r3.csv
+2026-11-28 00:08:44,907 - loadgen - INFO - sent=2836 unfinished=0 schedule lag mean=0.652 ms max=1.798 ms
+2026-11-28 00:08:44,945 - loadgen - INFO - wrote 2836 rows to /Users/leuyentran/Documents/SPE-261/data/real/eventloop_py312_c1_l40_r3.csv
+2026-11-28 00:08:44,997 - run_matrix - INFO - sanity eventloop_py312_c1_l40_r3.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.607212857567877, 'max_cpu_overlap': 1, 'capacity_per_s': 51.001639410163584}
+2026-11-28 00:08:44,998 - run_matrix - INFO - [14/20] eventloop_py312_c1_l40_r4.csv
+2026-11-28 00:09:57,523 - loadgen - INFO - sent=2814 unfinished=0 schedule lag mean=0.679 ms max=58.876 ms
+2026-11-28 00:09:57,564 - loadgen - INFO - wrote 2814 rows to /Users/leuyentran/Documents/SPE-261/data/real/eventloop_py312_c1_l40_r4.csv
+2026-11-28 00:09:57,618 - run_matrix - INFO - sanity eventloop_py312_c1_l40_r4.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.44608500466418, 'max_cpu_overlap': 1, 'capacity_per_s': 48.90911877613142}
+2026-11-28 00:09:57,619 - run_matrix - INFO - [15/20] eventloop_py312_c1_l40_r5.csv
+2026-11-28 00:11:10,408 - loadgen - INFO - sent=2846 unfinished=0 schedule lag mean=0.655 ms max=45.249 ms
+2026-11-28 00:11:10,448 - loadgen - INFO - wrote 2846 rows to /Users/leuyentran/Documents/SPE-261/data/real/eventloop_py312_c1_l40_r5.csv
+2026-11-28 00:11:10,502 - run_matrix - INFO - sanity eventloop_py312_c1_l40_r5.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.504275549153416, 'max_cpu_overlap': 1, 'capacity_per_s': 51.270809699127994}
+2026-11-28 00:11:10,503 - run_matrix - INFO - [16/20] eventloop_py312_c1_l45_r1.csv
+2026-11-28 00:12:23,392 - loadgen - INFO - sent=3206 unfinished=0 schedule lag mean=0.662 ms max=53.795 ms
+2026-11-28 00:12:23,437 - loadgen - INFO - wrote 3206 rows to /Users/leuyentran/Documents/SPE-261/data/real/eventloop_py312_c1_l45_r1.csv
+2026-11-28 00:12:23,495 - run_matrix - INFO - sanity eventloop_py312_c1_l45_r1.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.526307104233272, 'max_cpu_overlap': 1, 'capacity_per_s': 51.212960784745704}
+2026-11-28 00:12:23,496 - run_matrix - INFO - [17/20] eventloop_py312_c1_l45_r2.csv
+2026-11-28 00:13:36,743 - loadgen - INFO - sent=3154 unfinished=0 schedule lag mean=0.783 ms max=72.111 ms
+2026-11-28 00:13:36,787 - loadgen - INFO - wrote 3154 rows to /Users/leuyentran/Documents/SPE-261/data/real/eventloop_py312_c1_l45_r2.csv
+2026-11-28 00:13:36,846 - run_matrix - INFO - sanity eventloop_py312_c1_l45_r2.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.119674266556355, 'max_cpu_overlap': 1, 'capacity_per_s': 49.70259392629611}
+2026-11-28 00:13:36,847 - run_matrix - INFO - [18/20] eventloop_py312_c1_l45_r3.csv
+2026-11-28 00:14:49,737 - loadgen - INFO - sent=3172 unfinished=0 schedule lag mean=0.900 ms max=66.176 ms
+2026-11-28 00:14:49,781 - loadgen - INFO - wrote 3172 rows to /Users/leuyentran/Documents/SPE-261/data/real/eventloop_py312_c1_l45_r3.csv
+2026-11-28 00:14:49,839 - run_matrix - INFO - sanity eventloop_py312_c1_l45_r3.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.14774017526403, 'max_cpu_overlap': 1, 'capacity_per_s': 49.633357949877144}
+2026-11-28 00:14:49,840 - run_matrix - INFO - [19/20] eventloop_py312_c1_l45_r4.csv
+2026-11-28 00:16:02,879 - loadgen - INFO - sent=3160 unfinished=0 schedule lag mean=1.016 ms max=66.769 ms
+2026-11-28 00:16:02,923 - loadgen - INFO - wrote 3160 rows to /Users/leuyentran/Documents/SPE-261/data/real/eventloop_py312_c1_l45_r4.csv
+2026-11-28 00:16:03,004 - run_matrix - INFO - sanity eventloop_py312_c1_l45_r4.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.89781656385977, 'max_cpu_overlap': 1, 'capacity_per_s': 50.25677047482141}
+2026-11-28 00:16:03,004 - run_matrix - INFO - [20/20] eventloop_py312_c1_l45_r5.csv
+2026-11-28 00:17:18,115 - loadgen - INFO - sent=3189 unfinished=0 schedule lag mean=0.868 ms max=74.362 ms
+2026-11-28 00:17:18,165 - loadgen - INFO - wrote 3189 rows to /Users/leuyentran/Documents/SPE-261/data/real/eventloop_py312_c1_l45_r5.csv
+2026-11-28 00:17:18,241 - run_matrix - INFO - sanity eventloop_py312_c1_l45_r5.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.518301053793312, 'max_cpu_overlap': 1, 'capacity_per_s': 48.73697863084651}
+python3 -m experiments.run_matrix --mode real --only virtual_java21
+60 cells to run in real mode, estimated 1.32 h (79 min)
+2026-11-28 00:17:18,461 - run_matrix - INFO - [1/60] virtual_java21_c1_l10_r1.csv
+2026-11-28 00:18:31,961 - loadgen - INFO - sent=703 unfinished=0 schedule lag mean=0.851 ms max=20.866 ms
+2026-11-28 00:18:31,974 - loadgen - INFO - wrote 703 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c1_l10_r1.csv
+2026-11-28 00:18:32,403 - run_matrix - INFO - sanity virtual_java21_c1_l10_r1.csv: {'lost': 0, 'disorder': 0, 's_mean': 21.02001084915096, 'max_cpu_overlap': 1, 'capacity_per_s': 47.573714741464656}
+2026-11-28 00:18:32,405 - run_matrix - INFO - [2/60] virtual_java21_c1_l10_r2.csv
+2026-11-28 00:19:45,257 - loadgen - INFO - sent=713 unfinished=0 schedule lag mean=1.086 ms max=41.552 ms
+2026-11-28 00:19:45,267 - loadgen - INFO - wrote 713 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c1_l10_r2.csv
+2026-11-28 00:19:45,683 - run_matrix - INFO - sanity virtual_java21_c1_l10_r2.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.925822681999474, 'max_cpu_overlap': 1, 'capacity_per_s': 47.78784639421639}
+2026-11-28 00:19:45,684 - run_matrix - INFO - [3/60] virtual_java21_c1_l10_r3.csv
+2026-11-28 00:20:58,346 - loadgen - INFO - sent=704 unfinished=0 schedule lag mean=0.970 ms max=56.041 ms
+2026-11-28 00:20:58,356 - loadgen - INFO - wrote 704 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c1_l10_r3.csv
+2026-11-28 00:20:58,811 - run_matrix - INFO - sanity virtual_java21_c1_l10_r3.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.92434310913086, 'max_cpu_overlap': 1, 'capacity_per_s': 47.79122550153677}
+2026-11-28 00:20:58,812 - run_matrix - INFO - [4/60] virtual_java21_c1_l10_r4.csv
+2026-11-28 00:22:11,645 - loadgen - INFO - sent=700 unfinished=0 schedule lag mean=0.981 ms max=43.012 ms
+2026-11-28 00:22:11,655 - loadgen - INFO - wrote 700 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c1_l10_r4.csv
+2026-11-28 00:22:12,067 - run_matrix - INFO - sanity virtual_java21_c1_l10_r4.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.914273856026785, 'max_cpu_overlap': 1, 'capacity_per_s': 47.814234760621815}
+2026-11-28 00:22:12,068 - run_matrix - INFO - [5/60] virtual_java21_c1_l10_r5.csv
+2026-11-28 00:23:24,821 - loadgen - INFO - sent=706 unfinished=0 schedule lag mean=1.119 ms max=47.544 ms
+2026-11-28 00:23:24,831 - loadgen - INFO - wrote 706 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c1_l10_r5.csv
+2026-11-28 00:23:25,270 - run_matrix - INFO - sanity virtual_java21_c1_l10_r5.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.901111635202728, 'max_cpu_overlap': 1, 'capacity_per_s': 47.8443451933795}
+2026-11-28 00:23:25,270 - run_matrix - INFO - [6/60] virtual_java21_c1_l25_r1.csv
+2026-11-28 00:24:38,161 - loadgen - INFO - sent=1785 unfinished=0 schedule lag mean=1.348 ms max=48.476 ms
+2026-11-28 00:24:38,186 - loadgen - INFO - wrote 1785 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c1_l25_r1.csv
+2026-11-28 00:24:38,635 - run_matrix - INFO - sanity virtual_java21_c1_l25_r1.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.437335187981443, 'max_cpu_overlap': 1, 'capacity_per_s': 48.93005819017289}
+2026-11-28 00:24:38,636 - run_matrix - INFO - [7/60] virtual_java21_c1_l25_r2.csv
+2026-11-28 00:25:51,426 - loadgen - INFO - sent=1728 unfinished=0 schedule lag mean=1.291 ms max=59.144 ms
+2026-11-28 00:25:51,450 - loadgen - INFO - wrote 1728 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c1_l25_r2.csv
+2026-11-28 00:25:51,918 - run_matrix - INFO - sanity virtual_java21_c1_l25_r2.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.373789610686124, 'max_cpu_overlap': 1, 'capacity_per_s': 49.082670387226166}
+2026-11-28 00:25:51,921 - run_matrix - INFO - [8/60] virtual_java21_c1_l25_r3.csv
+2026-11-28 00:27:05,113 - loadgen - INFO - sent=1810 unfinished=0 schedule lag mean=0.943 ms max=71.050 ms
+2026-11-28 00:27:05,141 - loadgen - INFO - wrote 1810 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c1_l25_r3.csv
+2026-11-28 00:27:05,564 - run_matrix - INFO - sanity virtual_java21_c1_l25_r3.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.451731375172653, 'max_cpu_overlap': 1, 'capacity_per_s': 48.89561581147836}
+2026-11-28 00:27:05,565 - run_matrix - INFO - [9/60] virtual_java21_c1_l25_r4.csv
+2026-11-28 00:28:18,541 - loadgen - INFO - sent=1734 unfinished=0 schedule lag mean=0.851 ms max=40.624 ms
+2026-11-28 00:28:18,565 - loadgen - INFO - wrote 1734 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c1_l25_r4.csv
+2026-11-28 00:28:19,014 - run_matrix - INFO - sanity virtual_java21_c1_l25_r4.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.460842462559473, 'max_cpu_overlap': 1, 'capacity_per_s': 48.87384289429247}
+2026-11-28 00:28:19,015 - run_matrix - INFO - [10/60] virtual_java21_c1_l25_r5.csv
+2026-11-28 00:29:32,113 - loadgen - INFO - sent=1740 unfinished=0 schedule lag mean=0.974 ms max=60.058 ms
+2026-11-28 00:29:32,138 - loadgen - INFO - wrote 1740 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c1_l25_r5.csv
+2026-11-28 00:29:32,573 - run_matrix - INFO - sanity virtual_java21_c1_l25_r5.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.374009687051007, 'max_cpu_overlap': 1, 'capacity_per_s': 49.08214020510476}
+2026-11-28 00:29:32,573 - run_matrix - INFO - [11/60] virtual_java21_c1_l40_r1.csv
+2026-11-28 00:30:45,697 - loadgen - INFO - sent=2865 unfinished=0 schedule lag mean=0.872 ms max=60.386 ms
+2026-11-28 00:30:45,736 - loadgen - INFO - wrote 2865 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c1_l40_r1.csv
+2026-11-28 00:30:46,184 - run_matrix - INFO - sanity virtual_java21_c1_l40_r1.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.09800750572644, 'max_cpu_overlap': 1, 'capacity_per_s': 49.75617606447178}
+2026-11-28 00:30:46,185 - run_matrix - INFO - [12/60] virtual_java21_c1_l40_r2.csv
+2026-11-28 00:31:59,621 - loadgen - INFO - sent=2818 unfinished=0 schedule lag mean=0.926 ms max=50.943 ms
+2026-11-28 00:31:59,658 - loadgen - INFO - wrote 2818 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c1_l40_r2.csv
+2026-11-28 00:32:00,116 - run_matrix - INFO - sanity virtual_java21_c1_l40_r2.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.30285237341421, 'max_cpu_overlap': 1, 'capacity_per_s': 49.2541629918691}
+2026-11-28 00:32:00,117 - run_matrix - INFO - [13/60] virtual_java21_c1_l40_r3.csv
+2026-11-28 00:33:13,218 - loadgen - INFO - sent=2836 unfinished=0 schedule lag mean=1.138 ms max=57.187 ms
+2026-11-28 00:33:13,296 - loadgen - INFO - wrote 2836 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c1_l40_r3.csv
+2026-11-28 00:33:13,752 - run_matrix - INFO - sanity virtual_java21_c1_l40_r3.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.19895300172448, 'max_cpu_overlap': 1, 'capacity_per_s': 49.50751654873524}
+2026-11-28 00:33:13,752 - run_matrix - INFO - [14/60] virtual_java21_c1_l40_r4.csv
+2026-11-28 00:34:26,805 - loadgen - INFO - sent=2814 unfinished=0 schedule lag mean=1.020 ms max=6.466 ms
+2026-11-28 00:34:26,844 - loadgen - INFO - wrote 2814 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c1_l40_r4.csv
+2026-11-28 00:34:27,356 - run_matrix - INFO - sanity virtual_java21_c1_l40_r4.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.147225993359097, 'max_cpu_overlap': 1, 'capacity_per_s': 49.63462465401533}
+2026-11-28 00:34:27,357 - run_matrix - INFO - [15/60] virtual_java21_c1_l40_r5.csv
+2026-11-28 00:35:40,661 - loadgen - INFO - sent=2846 unfinished=0 schedule lag mean=1.089 ms max=50.063 ms
+2026-11-28 00:35:40,700 - loadgen - INFO - wrote 2846 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c1_l40_r5.csv
+2026-11-28 00:35:41,172 - run_matrix - INFO - sanity virtual_java21_c1_l40_r5.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.210814142930868, 'max_cpu_overlap': 1, 'capacity_per_s': 49.478462021767186}
+2026-11-28 00:35:41,173 - run_matrix - INFO - [16/60] virtual_java21_c1_l45_r1.csv
+2026-11-28 00:36:54,379 - loadgen - INFO - sent=3206 unfinished=0 schedule lag mean=1.036 ms max=54.316 ms
+2026-11-28 00:36:54,423 - loadgen - INFO - wrote 3206 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c1_l45_r1.csv
+2026-11-28 00:36:54,899 - run_matrix - INFO - sanity virtual_java21_c1_l45_r1.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.12012525952316, 'max_cpu_overlap': 1, 'capacity_per_s': 49.70147984176614}
+2026-11-28 00:36:54,900 - run_matrix - INFO - [17/60] virtual_java21_c1_l45_r2.csv
+2026-11-28 00:38:07,962 - loadgen - INFO - sent=3154 unfinished=0 schedule lag mean=1.053 ms max=62.726 ms
+2026-11-28 00:38:08,004 - loadgen - INFO - wrote 3154 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c1_l45_r2.csv
+2026-11-28 00:38:08,531 - run_matrix - INFO - sanity virtual_java21_c1_l45_r2.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.15029216372067, 'max_cpu_overlap': 1, 'capacity_per_s': 49.62707199851111}
+2026-11-28 00:38:08,532 - run_matrix - INFO - [18/60] virtual_java21_c1_l45_r3.csv
+2026-11-28 00:39:21,829 - loadgen - INFO - sent=3172 unfinished=0 schedule lag mean=1.118 ms max=57.607 ms
+2026-11-28 00:39:21,871 - loadgen - INFO - wrote 3172 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c1_l45_r3.csv
+2026-11-28 00:39:22,386 - run_matrix - WARNING - sanity virtual_java21_c1_l45_r3.csv: {'lost': 0, 'disorder': 1, 's_mean': 20.130561665057535, 'max_cpu_overlap': 1, 'capacity_per_s': 49.67571281112299}
+2026-11-28 00:39:22,387 - run_matrix - INFO - [19/60] virtual_java21_c1_l45_r4.csv
+2026-11-28 00:40:35,406 - loadgen - INFO - sent=3160 unfinished=0 schedule lag mean=1.071 ms max=59.446 ms
+2026-11-28 00:40:35,448 - loadgen - INFO - wrote 3160 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c1_l45_r4.csv
+2026-11-28 00:40:35,978 - run_matrix - INFO - sanity virtual_java21_c1_l45_r4.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.12640280421776, 'max_cpu_overlap': 1, 'capacity_per_s': 49.6859776547072}
+2026-11-28 00:40:35,979 - run_matrix - INFO - [20/60] virtual_java21_c1_l45_r5.csv
+2026-11-28 00:41:49,310 - loadgen - INFO - sent=3189 unfinished=0 schedule lag mean=1.009 ms max=35.964 ms
+2026-11-28 00:41:49,353 - loadgen - INFO - wrote 3189 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c1_l45_r5.csv
+2026-11-28 00:41:49,870 - run_matrix - INFO - sanity virtual_java21_c1_l45_r5.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.086495831005998, 'max_cpu_overlap': 1, 'capacity_per_s': 49.78469158649245}
+2026-11-28 00:41:49,871 - run_matrix - INFO - [21/60] virtual_java21_c2_l20_r1.csv
+2026-11-28 00:43:02,678 - loadgen - INFO - sent=1427 unfinished=0 schedule lag mean=1.308 ms max=44.583 ms
+2026-11-28 00:43:02,699 - loadgen - INFO - wrote 1427 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c2_l20_r1.csv
+2026-11-28 00:43:03,148 - run_matrix - INFO - sanity virtual_java21_c2_l20_r1.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.828753572288893, 'max_cpu_overlap': 2, 'capacity_per_s': 96.02110817907277}
+2026-11-28 00:43:03,148 - run_matrix - INFO - [22/60] virtual_java21_c2_l20_r2.csv
+2026-11-28 00:44:16,087 - loadgen - INFO - sent=1373 unfinished=0 schedule lag mean=1.297 ms max=39.025 ms
+2026-11-28 00:44:16,106 - loadgen - INFO - wrote 1373 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c2_l20_r2.csv
+2026-11-28 00:44:16,552 - run_matrix - INFO - sanity virtual_java21_c2_l20_r2.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.835923274763292, 'max_cpu_overlap': 2, 'capacity_per_s': 95.98806703336362}
+2026-11-28 00:44:16,553 - run_matrix - INFO - [23/60] virtual_java21_c2_l20_r3.csv
+2026-11-28 00:45:29,527 - loadgen - INFO - sent=1451 unfinished=0 schedule lag mean=1.310 ms max=27.489 ms
+2026-11-28 00:45:29,547 - loadgen - INFO - wrote 1451 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c2_l20_r3.csv
+2026-11-28 00:45:30,048 - run_matrix - INFO - sanity virtual_java21_c2_l20_r3.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.866020470796002, 'max_cpu_overlap': 2, 'capacity_per_s': 95.84961362417869}
+2026-11-28 00:45:30,049 - run_matrix - INFO - [24/60] virtual_java21_c2_l20_r4.csv
+2026-11-28 00:46:42,818 - loadgen - INFO - sent=1408 unfinished=0 schedule lag mean=1.357 ms max=47.379 ms
+2026-11-28 00:46:42,838 - loadgen - INFO - wrote 1408 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c2_l20_r4.csv
+2026-11-28 00:46:43,280 - run_matrix - INFO - sanity virtual_java21_c2_l20_r4.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.908504312688653, 'max_cpu_overlap': 2, 'capacity_per_s': 95.6548574728164}
+2026-11-28 00:46:43,280 - run_matrix - INFO - [25/60] virtual_java21_c2_l20_r5.csv
+2026-11-28 00:47:55,990 - loadgen - INFO - sent=1419 unfinished=0 schedule lag mean=1.366 ms max=55.015 ms
+2026-11-28 00:47:56,010 - loadgen - INFO - wrote 1419 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c2_l20_r5.csv
+2026-11-28 00:47:56,447 - run_matrix - INFO - sanity virtual_java21_c2_l20_r5.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.986768748073025, 'max_cpu_overlap': 2, 'capacity_per_s': 95.29813874675858}
+2026-11-28 00:47:56,448 - run_matrix - INFO - [26/60] virtual_java21_c2_l50_r1.csv
+2026-11-28 00:49:09,538 - loadgen - INFO - sent=3540 unfinished=0 schedule lag mean=1.095 ms max=56.347 ms
+2026-11-28 00:49:09,585 - loadgen - INFO - wrote 3540 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c2_l50_r1.csv
+2026-11-28 00:49:10,058 - run_matrix - INFO - sanity virtual_java21_c2_l50_r1.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.351860848119703, 'max_cpu_overlap': 2, 'capacity_per_s': 98.27111215654655}
+2026-11-28 00:49:10,059 - run_matrix - INFO - [27/60] virtual_java21_c2_l50_r2.csv
+2026-11-28 00:50:23,075 - loadgen - INFO - sent=3469 unfinished=0 schedule lag mean=1.144 ms max=54.880 ms
+2026-11-28 00:50:23,121 - loadgen - INFO - wrote 3469 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c2_l50_r2.csv
+2026-11-28 00:50:23,593 - run_matrix - INFO - sanity virtual_java21_c2_l50_r2.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.391532521867795, 'max_cpu_overlap': 2, 'capacity_per_s': 98.07992596217123}
+2026-11-28 00:50:23,594 - run_matrix - INFO - [28/60] virtual_java21_c2_l50_r3.csv
+2026-11-28 00:51:36,656 - loadgen - INFO - sent=3530 unfinished=0 schedule lag mean=1.150 ms max=62.420 ms
+2026-11-28 00:51:36,702 - loadgen - INFO - wrote 3530 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c2_l50_r3.csv
+2026-11-28 00:51:37,185 - run_matrix - INFO - sanity virtual_java21_c2_l50_r3.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.415933530121283, 'max_cpu_overlap': 2, 'capacity_per_s': 97.96270138954155}
+2026-11-28 00:51:37,186 - run_matrix - INFO - [29/60] virtual_java21_c2_l50_r4.csv
+2026-11-28 00:52:50,078 - loadgen - INFO - sent=3513 unfinished=0 schedule lag mean=1.036 ms max=2.708 ms
+2026-11-28 00:52:50,124 - loadgen - INFO - wrote 3513 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c2_l50_r4.csv
+2026-11-28 00:52:50,648 - run_matrix - INFO - sanity virtual_java21_c2_l50_r4.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.385435778158804, 'max_cpu_overlap': 2, 'capacity_per_s': 98.109259069302}
+2026-11-28 00:52:50,649 - run_matrix - INFO - [30/60] virtual_java21_c2_l50_r5.csv
+2026-11-28 00:54:03,766 - loadgen - INFO - sent=3532 unfinished=0 schedule lag mean=1.080 ms max=60.790 ms
+2026-11-28 00:54:03,813 - loadgen - INFO - wrote 3532 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c2_l50_r5.csv
+2026-11-28 00:54:04,275 - run_matrix - INFO - sanity virtual_java21_c2_l50_r5.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.405393572382856, 'max_cpu_overlap': 2, 'capacity_per_s': 98.01330187068028}
+2026-11-28 00:54:04,276 - run_matrix - INFO - [31/60] virtual_java21_c2_l80_r1.csv
+2026-11-28 00:55:17,739 - loadgen - INFO - sent=5628 unfinished=0 schedule lag mean=0.942 ms max=38.394 ms
+2026-11-28 00:55:17,814 - loadgen - INFO - wrote 5628 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c2_l80_r1.csv
+2026-11-28 00:55:18,375 - run_matrix - INFO - sanity virtual_java21_c2_l80_r1.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.092611588055814, 'max_cpu_overlap': 2, 'capacity_per_s': 99.5390764030353}
+2026-11-28 00:55:18,376 - run_matrix - INFO - [32/60] virtual_java21_c2_l80_r2.csv
+2026-11-28 00:56:31,867 - loadgen - INFO - sent=5559 unfinished=0 schedule lag mean=0.896 ms max=6.744 ms
+2026-11-28 00:56:31,940 - loadgen - INFO - wrote 5559 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c2_l80_r2.csv
+2026-11-28 00:56:32,445 - run_matrix - INFO - sanity virtual_java21_c2_l80_r2.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.10122327672468, 'max_cpu_overlap': 2, 'capacity_per_s': 99.49643225523549}
+2026-11-28 00:56:32,446 - run_matrix - INFO - [33/60] virtual_java21_c2_l80_r3.csv
+2026-11-28 00:57:45,587 - loadgen - INFO - sent=5700 unfinished=0 schedule lag mean=0.952 ms max=59.476 ms
+2026-11-28 00:57:45,662 - loadgen - INFO - wrote 5700 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c2_l80_r3.csv
+2026-11-28 00:57:46,214 - run_matrix - INFO - sanity virtual_java21_c2_l80_r3.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.19082039816338, 'max_cpu_overlap': 2, 'capacity_per_s': 99.05491508318931}
+2026-11-28 00:57:46,215 - run_matrix - INFO - [34/60] virtual_java21_c2_l80_r4.csv
+2026-11-28 00:58:59,177 - loadgen - INFO - sent=5604 unfinished=0 schedule lag mean=0.946 ms max=52.735 ms
+2026-11-28 00:58:59,251 - loadgen - INFO - wrote 5604 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c2_l80_r4.csv
+2026-11-28 00:58:59,747 - run_matrix - INFO - sanity virtual_java21_c2_l80_r4.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.197188296375913, 'max_cpu_overlap': 2, 'capacity_per_s': 99.02368441843316}
+2026-11-28 00:58:59,748 - run_matrix - INFO - [35/60] virtual_java21_c2_l80_r5.csv
+2026-11-28 01:00:12,671 - loadgen - INFO - sent=5568 unfinished=0 schedule lag mean=0.960 ms max=58.135 ms
+2026-11-28 01:00:12,744 - loadgen - INFO - wrote 5568 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c2_l80_r5.csv
+2026-11-28 01:00:13,290 - run_matrix - INFO - sanity virtual_java21_c2_l80_r5.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.168426995989922, 'max_cpu_overlap': 2, 'capacity_per_s': 99.16489770856492}
+2026-11-28 01:00:13,292 - run_matrix - INFO - [36/60] virtual_java21_c2_l90_r1.csv
+2026-11-28 01:01:26,565 - loadgen - INFO - sent=6261 unfinished=0 schedule lag mean=0.918 ms max=61.457 ms
+2026-11-28 01:01:26,648 - loadgen - INFO - wrote 6261 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c2_l90_r1.csv
+2026-11-28 01:01:27,160 - run_matrix - INFO - sanity virtual_java21_c2_l90_r1.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.11273451693769, 'max_cpu_overlap': 2, 'capacity_per_s': 99.43948687413564}
+2026-11-28 01:01:27,162 - run_matrix - INFO - [37/60] virtual_java21_c2_l90_r2.csv
+2026-11-28 01:02:40,619 - loadgen - INFO - sent=6223 unfinished=0 schedule lag mean=0.858 ms max=3.159 ms
+2026-11-28 01:02:40,702 - loadgen - INFO - wrote 6223 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c2_l90_r2.csv
+2026-11-28 01:02:41,249 - run_matrix - INFO - sanity virtual_java21_c2_l90_r2.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.041718387496484, 'max_cpu_overlap': 2, 'capacity_per_s': 99.79184226277468}
+2026-11-28 01:02:41,251 - run_matrix - INFO - [38/60] virtual_java21_c2_l90_r3.csv
+2026-11-28 01:03:54,586 - loadgen - INFO - sent=6346 unfinished=0 schedule lag mean=0.956 ms max=63.808 ms
+2026-11-28 01:03:54,670 - loadgen - INFO - wrote 6346 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c2_l90_r3.csv
+2026-11-28 01:03:55,231 - run_matrix - INFO - sanity virtual_java21_c2_l90_r3.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.13032538951702, 'max_cpu_overlap': 2, 'capacity_per_s': 99.3525917391038}
+2026-11-28 01:03:55,233 - run_matrix - INFO - [39/60] virtual_java21_c2_l90_r4.csv
+2026-11-28 01:05:08,265 - loadgen - INFO - sent=6281 unfinished=0 schedule lag mean=0.895 ms max=62.892 ms
+2026-11-28 01:05:08,348 - loadgen - INFO - wrote 6281 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c2_l90_r4.csv
+2026-11-28 01:05:08,896 - run_matrix - INFO - sanity virtual_java21_c2_l90_r4.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.110524105126075, 'max_cpu_overlap': 2, 'capacity_per_s': 99.45041658512568}
+2026-11-28 01:05:08,898 - run_matrix - INFO - [40/60] virtual_java21_c2_l90_r5.csv
+2026-11-28 01:06:21,972 - loadgen - INFO - sent=6297 unfinished=0 schedule lag mean=0.996 ms max=63.662 ms
+2026-11-28 01:06:22,054 - loadgen - INFO - wrote 6297 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c2_l90_r5.csv
+2026-11-28 01:06:22,608 - run_matrix - INFO - sanity virtual_java21_c2_l90_r5.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.144738131749246, 'max_cpu_overlap': 2, 'capacity_per_s': 99.28150899355137}
+2026-11-28 01:06:22,610 - run_matrix - INFO - [41/60] virtual_java21_c4_l40_r1.csv
+2026-11-28 01:07:35,566 - loadgen - INFO - sent=2865 unfinished=0 schedule lag mean=1.166 ms max=59.598 ms
+2026-11-28 01:07:35,604 - loadgen - INFO - wrote 2865 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c4_l40_r1.csv
+2026-11-28 01:07:36,068 - run_matrix - INFO - sanity virtual_java21_c4_l40_r1.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.69082823748364, 'max_cpu_overlap': 4, 'capacity_per_s': 193.32237231342793}
+2026-11-28 01:07:36,068 - run_matrix - INFO - [42/60] virtual_java21_c4_l40_r2.csv
+2026-11-28 01:08:48,978 - loadgen - INFO - sent=2818 unfinished=0 schedule lag mean=1.176 ms max=53.691 ms
+2026-11-28 01:08:49,016 - loadgen - INFO - wrote 2818 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c4_l40_r2.csv
+2026-11-28 01:08:49,489 - run_matrix - INFO - sanity virtual_java21_c4_l40_r2.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.745497433491174, 'max_cpu_overlap': 4, 'capacity_per_s': 192.81292303661365}
+2026-11-28 01:08:49,490 - run_matrix - INFO - [43/60] virtual_java21_c4_l40_r3.csv
+2026-11-28 01:10:02,331 - loadgen - INFO - sent=2836 unfinished=0 schedule lag mean=1.229 ms max=49.494 ms
+2026-11-28 01:10:02,369 - loadgen - INFO - wrote 2836 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c4_l40_r3.csv
+2026-11-28 01:10:02,823 - run_matrix - INFO - sanity virtual_java21_c4_l40_r3.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.635497616443715, 'max_cpu_overlap': 4, 'capacity_per_s': 193.8407337854813}
+2026-11-28 01:10:02,824 - run_matrix - INFO - [44/60] virtual_java21_c4_l40_r4.csv
+2026-11-28 01:11:15,773 - loadgen - INFO - sent=2814 unfinished=0 schedule lag mean=1.106 ms max=2.763 ms
+2026-11-28 01:11:15,810 - loadgen - INFO - wrote 2814 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c4_l40_r4.csv
+2026-11-28 01:11:16,280 - run_matrix - INFO - sanity virtual_java21_c4_l40_r4.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.54745602692453, 'max_cpu_overlap': 4, 'capacity_per_s': 194.67130114592126}
+2026-11-28 01:11:16,281 - run_matrix - INFO - [45/60] virtual_java21_c4_l40_r5.csv
+2026-11-28 01:12:29,478 - loadgen - INFO - sent=2846 unfinished=0 schedule lag mean=1.145 ms max=35.328 ms
+2026-11-28 01:12:29,516 - loadgen - INFO - wrote 2846 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c4_l40_r5.csv
+2026-11-28 01:12:29,979 - run_matrix - INFO - sanity virtual_java21_c4_l40_r5.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.53943119866699, 'max_cpu_overlap': 4, 'capacity_per_s': 194.7473599103173}
+2026-11-28 01:12:29,980 - run_matrix - INFO - [46/60] virtual_java21_c4_l100_r1.csv
+2026-11-28 01:13:42,877 - loadgen - INFO - sent=7005 unfinished=0 schedule lag mean=0.789 ms max=2.707 ms
+2026-11-28 01:13:42,978 - loadgen - INFO - wrote 7005 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c4_l100_r1.csv
+2026-11-28 01:13:43,585 - run_matrix - INFO - sanity virtual_java21_c4_l100_r1.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.26750517905737, 'max_cpu_overlap': 4, 'capacity_per_s': 197.36025547600417}
+2026-11-28 01:13:43,587 - run_matrix - INFO - [47/60] virtual_java21_c4_l100_r2.csv
+2026-11-28 01:14:56,401 - loadgen - INFO - sent=6897 unfinished=0 schedule lag mean=0.839 ms max=56.414 ms
+2026-11-28 01:14:56,498 - loadgen - INFO - wrote 6897 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c4_l100_r2.csv
+2026-11-28 01:14:57,015 - run_matrix - INFO - sanity virtual_java21_c4_l100_r2.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.330685308433466, 'max_cpu_overlap': 4, 'capacity_per_s': 196.7469339727934}
+2026-11-28 01:14:57,016 - run_matrix - INFO - [48/60] virtual_java21_c4_l100_r3.csv
+2026-11-28 01:16:09,797 - loadgen - INFO - sent=7029 unfinished=0 schedule lag mean=1.122 ms max=75.651 ms
+2026-11-28 01:16:09,897 - loadgen - INFO - wrote 7029 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c4_l100_r3.csv
+2026-11-28 01:16:10,407 - run_matrix - INFO - sanity virtual_java21_c4_l100_r3.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.45066851948179, 'max_cpu_overlap': 4, 'capacity_per_s': 195.59262799597505}
+2026-11-28 01:16:10,409 - run_matrix - INFO - [49/60] virtual_java21_c4_l100_r4.csv
+2026-11-28 01:17:23,300 - loadgen - INFO - sent=6997 unfinished=0 schedule lag mean=0.946 ms max=54.085 ms
+2026-11-28 01:17:23,399 - loadgen - INFO - wrote 6997 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c4_l100_r4.csv
+2026-11-28 01:17:23,961 - run_matrix - INFO - sanity virtual_java21_c4_l100_r4.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.310570252764578, 'max_cpu_overlap': 4, 'capacity_per_s': 196.94178697200977}
+2026-11-28 01:17:23,963 - run_matrix - INFO - [50/60] virtual_java21_c4_l100_r5.csv
+2026-11-28 01:18:36,754 - loadgen - INFO - sent=7022 unfinished=0 schedule lag mean=1.103 ms max=63.033 ms
+2026-11-28 01:18:36,854 - loadgen - INFO - wrote 7022 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c4_l100_r5.csv
+2026-11-28 01:18:37,424 - run_matrix - INFO - sanity virtual_java21_c4_l100_r5.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.41539981486756, 'max_cpu_overlap': 4, 'capacity_per_s': 195.93052481328294}
+2026-11-28 01:18:37,426 - run_matrix - INFO - [51/60] virtual_java21_c4_l160_r1.csv
+2026-11-28 01:19:50,688 - loadgen - INFO - sent=11200 unfinished=0 schedule lag mean=0.800 ms max=61.209 ms
+2026-11-28 01:19:50,835 - loadgen - INFO - wrote 11200 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c4_l160_r1.csv
+2026-11-28 01:19:51,392 - run_matrix - INFO - sanity virtual_java21_c4_l160_r1.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.158833465576173, 'max_cpu_overlap': 4, 'capacity_per_s': 198.4241799918889}
+2026-11-28 01:19:51,395 - run_matrix - INFO - [52/60] virtual_java21_c4_l160_r2.csv
+2026-11-28 01:21:04,579 - loadgen - INFO - sent=11178 unfinished=0 schedule lag mean=0.810 ms max=60.885 ms
+2026-11-28 01:21:04,726 - loadgen - INFO - wrote 11178 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c4_l160_r2.csv
+2026-11-28 01:21:05,322 - run_matrix - INFO - sanity virtual_java21_c4_l160_r2.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.151035616661915, 'max_cpu_overlap': 4, 'capacity_per_s': 198.5009642230295}
+2026-11-28 01:21:05,325 - run_matrix - INFO - [53/60] virtual_java21_c4_l160_r3.csv
+2026-11-28 01:22:18,645 - loadgen - INFO - sent=11245 unfinished=0 schedule lag mean=0.888 ms max=60.756 ms
+2026-11-28 01:22:18,796 - loadgen - INFO - wrote 11245 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c4_l160_r3.csv
+2026-11-28 01:22:19,342 - run_matrix - INFO - sanity virtual_java21_c4_l160_r3.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.101236639027068, 'max_cpu_overlap': 4, 'capacity_per_s': 198.99273222991152}
+2026-11-28 01:22:19,345 - run_matrix - INFO - [54/60] virtual_java21_c4_l160_r4.csv
+2026-11-28 01:23:32,442 - loadgen - INFO - sent=11123 unfinished=0 schedule lag mean=0.894 ms max=64.057 ms
+2026-11-28 01:23:32,588 - loadgen - INFO - wrote 11123 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c4_l160_r4.csv
+2026-11-28 01:23:33,149 - run_matrix - INFO - sanity virtual_java21_c4_l160_r4.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.155037396118963, 'max_cpu_overlap': 4, 'capacity_per_s': 198.46155188827566}
+2026-11-28 01:23:33,152 - run_matrix - INFO - [55/60] virtual_java21_c4_l160_r5.csv
+2026-11-28 01:24:46,345 - loadgen - INFO - sent=11124 unfinished=0 schedule lag mean=0.908 ms max=66.152 ms
+2026-11-28 01:24:46,491 - loadgen - INFO - wrote 11124 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c4_l160_r5.csv
+2026-11-28 01:24:47,184 - run_matrix - INFO - sanity virtual_java21_c4_l160_r5.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.14959402951951, 'max_cpu_overlap': 4, 'capacity_per_s': 198.51516582120362}
+2026-11-28 01:24:47,187 - run_matrix - INFO - [56/60] virtual_java21_c4_l180_r1.csv
+2026-11-28 01:26:01,023 - loadgen - INFO - sent=12613 unfinished=0 schedule lag mean=0.683 ms max=11.133 ms
+2026-11-28 01:26:01,192 - loadgen - INFO - wrote 12613 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c4_l180_r1.csv
+2026-11-28 01:26:01,898 - run_matrix - INFO - sanity virtual_java21_c4_l180_r1.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.0702227062666, 'max_cpu_overlap': 4, 'capacity_per_s': 199.30022992475642}
+2026-11-28 01:26:01,901 - run_matrix - INFO - [57/60] virtual_java21_c4_l180_r2.csv
+2026-11-28 01:27:15,139 - loadgen - INFO - sent=12534 unfinished=0 schedule lag mean=0.763 ms max=59.249 ms
+2026-11-28 01:27:15,308 - loadgen - INFO - wrote 12534 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c4_l180_r2.csv
+2026-11-28 01:27:15,903 - run_matrix - INFO - sanity virtual_java21_c4_l180_r2.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.179263146429214, 'max_cpu_overlap': 4, 'capacity_per_s': 198.22329343615368}
+2026-11-28 01:27:15,907 - run_matrix - INFO - [58/60] virtual_java21_c4_l180_r3.csv
+2026-11-28 01:28:29,838 - loadgen - INFO - sent=12643 unfinished=0 schedule lag mean=0.792 ms max=63.640 ms
+2026-11-28 01:28:30,008 - loadgen - INFO - wrote 12643 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c4_l180_r3.csv
+2026-11-28 01:28:30,617 - run_matrix - INFO - sanity virtual_java21_c4_l180_r3.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.142550858800323, 'max_cpu_overlap': 4, 'capacity_per_s': 198.58457987968248}
+2026-11-28 01:28:30,621 - run_matrix - INFO - [59/60] virtual_java21_c4_l180_r4.csv
+2026-11-28 01:29:44,413 - loadgen - INFO - sent=12548 unfinished=0 schedule lag mean=0.785 ms max=62.795 ms
+2026-11-28 01:29:44,580 - loadgen - INFO - wrote 12548 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c4_l180_r4.csv
+2026-11-28 01:29:45,171 - run_matrix - INFO - sanity virtual_java21_c4_l180_r4.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.151363510214527, 'max_cpu_overlap': 4, 'capacity_per_s': 198.49773430827346}
+2026-11-28 01:29:45,174 - run_matrix - INFO - [60/60] virtual_java21_c4_l180_r5.csv
+2026-11-28 01:30:59,002 - loadgen - INFO - sent=12523 unfinished=0 schedule lag mean=0.823 ms max=69.586 ms
+2026-11-28 01:30:59,172 - loadgen - INFO - wrote 12523 rows to /Users/leuyentran/Documents/SPE-261/data/real/virtual_java21_c4_l180_r5.csv
+2026-11-28 01:30:59,749 - run_matrix - INFO - sanity virtual_java21_c4_l180_r5.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.115360237163618, 'max_cpu_overlap': 4, 'capacity_per_s': 198.85301346032583}
+python3 -m experiments.run_matrix --mode real --only threads_py313
+60 cells to run in real mode, estimated 1.32 h (79 min)
+2026-11-28 01:31:00,003 - run_matrix - INFO - [1/60] threads_py313_c1_l10_r1.csv
+2026-11-28 01:32:12,259 - loadgen - INFO - sent=703 unfinished=0 schedule lag mean=1.729 ms max=53.495 ms
+2026-11-28 01:32:12,269 - loadgen - INFO - wrote 703 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c1_l10_r1.csv
+2026-11-28 01:32:12,299 - run_matrix - INFO - sanity threads_py313_c1_l10_r1.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.36565493587749, 'max_cpu_overlap': 1, 'capacity_per_s': 49.10227552949125}
+2026-11-28 01:32:12,299 - run_matrix - INFO - [2/60] threads_py313_c1_l10_r2.csv
+2026-11-28 01:33:24,455 - loadgen - INFO - sent=713 unfinished=0 schedule lag mean=1.567 ms max=63.768 ms
+2026-11-28 01:33:24,467 - loadgen - INFO - wrote 713 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c1_l10_r2.csv
+2026-11-28 01:33:24,496 - run_matrix - INFO - sanity threads_py313_c1_l10_r2.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.953260595634642, 'max_cpu_overlap': 1, 'capacity_per_s': 50.11712222205824}
+2026-11-28 01:33:24,496 - run_matrix - INFO - [3/60] threads_py313_c1_l10_r3.csv
+2026-11-28 01:34:36,542 - loadgen - INFO - sent=704 unfinished=0 schedule lag mean=1.636 ms max=42.769 ms
+2026-11-28 01:34:36,553 - loadgen - INFO - wrote 704 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c1_l10_r3.csv
+2026-11-28 01:34:36,582 - run_matrix - INFO - sanity threads_py313_c1_l10_r3.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.429962504993785, 'max_cpu_overlap': 1, 'capacity_per_s': 48.947715873466024}
+2026-11-28 01:34:36,582 - run_matrix - INFO - [4/60] threads_py313_c1_l10_r4.csv
+2026-11-28 01:35:48,561 - loadgen - INFO - sent=700 unfinished=0 schedule lag mean=1.513 ms max=10.520 ms
+2026-11-28 01:35:48,572 - loadgen - INFO - wrote 700 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c1_l10_r4.csv
+2026-11-28 01:35:48,601 - run_matrix - INFO - sanity threads_py313_c1_l10_r4.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.705799386160713, 'max_cpu_overlap': 1, 'capacity_per_s': 48.29564806217418}
+2026-11-28 01:35:48,601 - run_matrix - INFO - [5/60] threads_py313_c1_l10_r5.csv
+2026-11-28 01:37:00,733 - loadgen - INFO - sent=706 unfinished=0 schedule lag mean=1.449 ms max=2.302 ms
+2026-11-28 01:37:00,743 - loadgen - INFO - wrote 706 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c1_l10_r5.csv
+2026-11-28 01:37:00,773 - run_matrix - INFO - sanity threads_py313_c1_l10_r5.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.077868064469722, 'max_cpu_overlap': 1, 'capacity_per_s': 49.80608482877841}
+2026-11-28 01:37:00,773 - run_matrix - INFO - [6/60] threads_py313_c1_l25_r1.csv
+2026-11-28 01:38:12,947 - loadgen - INFO - sent=1785 unfinished=0 schedule lag mean=1.439 ms max=54.985 ms
+2026-11-28 01:38:12,971 - loadgen - INFO - wrote 1785 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c1_l25_r1.csv
+2026-11-28 01:38:13,012 - run_matrix - INFO - sanity threads_py313_c1_l25_r1.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.008677181810224, 'max_cpu_overlap': 1, 'capacity_per_s': 49.978316453078385}
+2026-11-28 01:38:13,012 - run_matrix - INFO - [7/60] threads_py313_c1_l25_r2.csv
+2026-11-28 01:39:25,117 - loadgen - INFO - sent=1728 unfinished=0 schedule lag mean=1.281 ms max=2.595 ms
+2026-11-28 01:39:25,141 - loadgen - INFO - wrote 1728 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c1_l25_r2.csv
+2026-11-28 01:39:25,181 - run_matrix - INFO - sanity threads_py313_c1_l25_r2.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.796276375099463, 'max_cpu_overlap': 1, 'capacity_per_s': 50.51455036553437}
+2026-11-28 01:39:25,182 - run_matrix - INFO - [8/60] threads_py313_c1_l25_r3.csv
+2026-11-28 01:40:37,292 - loadgen - INFO - sent=1810 unfinished=0 schedule lag mean=1.389 ms max=62.067 ms
+2026-11-28 01:40:37,316 - loadgen - INFO - wrote 1810 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c1_l25_r3.csv
+2026-11-28 01:40:37,358 - run_matrix - INFO - sanity threads_py313_c1_l25_r3.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.261052556327694, 'max_cpu_overlap': 1, 'capacity_per_s': 49.35577740691915}
+2026-11-28 01:40:37,358 - run_matrix - INFO - [9/60] threads_py313_c1_l25_r4.csv
+2026-11-28 01:41:49,390 - loadgen - INFO - sent=1734 unfinished=0 schedule lag mean=1.438 ms max=63.137 ms
+2026-11-28 01:41:49,414 - loadgen - INFO - wrote 1734 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c1_l25_r4.csv
+2026-11-28 01:41:49,455 - run_matrix - INFO - sanity threads_py313_c1_l25_r4.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.197255628469218, 'max_cpu_overlap': 1, 'capacity_per_s': 49.511677150357066}
+2026-11-28 01:41:49,456 - run_matrix - INFO - [10/60] threads_py313_c1_l25_r5.csv
+2026-11-28 01:43:01,537 - loadgen - INFO - sent=1740 unfinished=0 schedule lag mean=1.341 ms max=25.202 ms
+2026-11-28 01:43:01,562 - loadgen - INFO - wrote 1740 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c1_l25_r5.csv
+2026-11-28 01:43:01,603 - run_matrix - INFO - sanity threads_py313_c1_l25_r5.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.053519413389008, 'max_cpu_overlap': 1, 'capacity_per_s': 49.866558551928605}
+2026-11-28 01:43:01,604 - run_matrix - INFO - [11/60] threads_py313_c1_l40_r1.csv
+2026-11-28 01:44:13,583 - loadgen - INFO - sent=2865 unfinished=0 schedule lag mean=1.131 ms max=34.547 ms
+2026-11-28 01:44:13,621 - loadgen - INFO - wrote 2865 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c1_l40_r1.csv
+2026-11-28 01:44:13,672 - run_matrix - INFO - sanity threads_py313_c1_l40_r1.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.735061150196334, 'max_cpu_overlap': 1, 'capacity_per_s': 50.67123898879085}
+2026-11-28 01:44:13,673 - run_matrix - INFO - [12/60] threads_py313_c1_l40_r2.csv
+2026-11-28 01:45:25,962 - loadgen - INFO - sent=2818 unfinished=0 schedule lag mean=1.218 ms max=59.018 ms
+2026-11-28 01:45:26,001 - loadgen - INFO - wrote 2818 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c1_l40_r2.csv
+2026-11-28 01:45:26,051 - run_matrix - INFO - sanity threads_py313_c1_l40_r2.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.70103126455487, 'max_cpu_overlap': 1, 'capacity_per_s': 48.30677212261593}
+2026-11-28 01:45:26,052 - run_matrix - INFO - [13/60] threads_py313_c1_l40_r3.csv
+2026-11-28 01:46:38,197 - loadgen - INFO - sent=2836 unfinished=0 schedule lag mean=1.180 ms max=56.060 ms
+2026-11-28 01:46:38,236 - loadgen - INFO - wrote 2836 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c1_l40_r3.csv
+2026-11-28 01:46:38,288 - run_matrix - INFO - sanity threads_py313_c1_l40_r3.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.81001976884807, 'max_cpu_overlap': 1, 'capacity_per_s': 50.47950540526639}
+2026-11-28 01:46:38,289 - run_matrix - INFO - [14/60] threads_py313_c1_l40_r4.csv
+2026-11-28 01:47:50,361 - loadgen - INFO - sent=2814 unfinished=0 schedule lag mean=1.118 ms max=23.580 ms
+2026-11-28 01:47:50,400 - loadgen - INFO - wrote 2814 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c1_l40_r4.csv
+2026-11-28 01:47:50,452 - run_matrix - INFO - sanity threads_py313_c1_l40_r4.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.586659510760928, 'max_cpu_overlap': 1, 'capacity_per_s': 51.05515820350066}
+2026-11-28 01:47:50,453 - run_matrix - INFO - [15/60] threads_py313_c1_l40_r5.csv
+2026-11-28 01:49:02,669 - loadgen - INFO - sent=2846 unfinished=0 schedule lag mean=1.203 ms max=54.097 ms
+2026-11-28 01:49:02,707 - loadgen - INFO - wrote 2846 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c1_l40_r5.csv
+2026-11-28 01:49:02,759 - run_matrix - INFO - sanity threads_py313_c1_l40_r5.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.59646908833121, 'max_cpu_overlap': 1, 'capacity_per_s': 51.02960107213669}
+2026-11-28 01:49:02,760 - run_matrix - INFO - [16/60] threads_py313_c1_l45_r1.csv
+2026-11-28 01:50:14,862 - loadgen - INFO - sent=3206 unfinished=0 schedule lag mean=1.126 ms max=62.161 ms
+2026-11-28 01:50:14,904 - loadgen - INFO - wrote 3206 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c1_l45_r1.csv
+2026-11-28 01:50:14,958 - run_matrix - INFO - sanity threads_py313_c1_l45_r1.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.615716411854727, 'max_cpu_overlap': 1, 'capacity_per_s': 50.979529832295675}
+2026-11-28 01:50:14,959 - run_matrix - INFO - [17/60] threads_py313_c1_l45_r2.csv
+2026-11-28 01:51:27,108 - loadgen - INFO - sent=3154 unfinished=0 schedule lag mean=1.082 ms max=9.485 ms
+2026-11-28 01:51:27,151 - loadgen - INFO - wrote 3154 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c1_l45_r2.csv
+2026-11-28 01:51:27,206 - run_matrix - INFO - sanity threads_py313_c1_l45_r2.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.420171666311628, 'max_cpu_overlap': 1, 'capacity_per_s': 48.97118478439432}
+2026-11-28 01:51:27,207 - run_matrix - INFO - [18/60] threads_py313_c1_l45_r3.csv
+2026-11-28 01:52:39,479 - loadgen - INFO - sent=3172 unfinished=0 schedule lag mean=1.180 ms max=51.428 ms
+2026-11-28 01:52:39,521 - loadgen - INFO - wrote 3172 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c1_l45_r3.csv
+2026-11-28 01:52:39,577 - run_matrix - INFO - sanity threads_py313_c1_l45_r3.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.091274266285073, 'max_cpu_overlap': 1, 'capacity_per_s': 52.37995044500441}
+2026-11-28 01:52:39,578 - run_matrix - INFO - [19/60] threads_py313_c1_l45_r4.csv
+2026-11-28 01:53:51,659 - loadgen - INFO - sent=3160 unfinished=0 schedule lag mean=1.136 ms max=46.499 ms
+2026-11-28 01:53:51,702 - loadgen - INFO - wrote 3160 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c1_l45_r4.csv
+2026-11-28 01:53:51,762 - run_matrix - INFO - sanity threads_py313_c1_l45_r4.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.142562982100475, 'max_cpu_overlap': 1, 'capacity_per_s': 52.23960871567011}
+2026-11-28 01:53:51,763 - run_matrix - INFO - [20/60] threads_py313_c1_l45_r5.csv
+2026-11-28 01:55:03,976 - loadgen - INFO - sent=3189 unfinished=0 schedule lag mean=1.183 ms max=63.407 ms
+2026-11-28 01:55:04,018 - loadgen - INFO - wrote 3189 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c1_l45_r5.csv
+2026-11-28 01:55:04,073 - run_matrix - INFO - sanity threads_py313_c1_l45_r5.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.830738353519912, 'max_cpu_overlap': 1, 'capacity_per_s': 50.42676587089871}
+2026-11-28 01:55:04,074 - run_matrix - INFO - [21/60] threads_py313_c2_l20_r1.csv
+2026-11-28 01:56:16,140 - loadgen - INFO - sent=1427 unfinished=0 schedule lag mean=1.392 ms max=53.259 ms
+2026-11-28 01:56:16,159 - loadgen - INFO - wrote 1427 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c2_l20_r1.csv
+2026-11-28 01:56:16,196 - run_matrix - INFO - sanity threads_py313_c2_l20_r1.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.48451751516512, 'max_cpu_overlap': 2, 'capacity_per_s': 97.63471355961192}
+2026-11-28 01:56:16,197 - run_matrix - INFO - [22/60] threads_py313_c2_l20_r2.csv
+2026-11-28 01:57:28,324 - loadgen - INFO - sent=1373 unfinished=0 schedule lag mean=1.364 ms max=2.674 ms
+2026-11-28 01:57:28,344 - loadgen - INFO - wrote 1373 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c2_l20_r2.csv
+2026-11-28 01:57:28,380 - run_matrix - INFO - sanity threads_py313_c2_l20_r2.csv: {'lost': 0, 'disorder': 0, 's_mean': 18.816314319407773, 'max_cpu_overlap': 2, 'capacity_per_s': 106.29074143054325}
+2026-11-28 01:57:28,381 - run_matrix - INFO - [23/60] threads_py313_c2_l20_r3.csv
+2026-11-28 01:58:40,580 - loadgen - INFO - sent=1451 unfinished=0 schedule lag mean=1.476 ms max=53.803 ms
+2026-11-28 01:58:40,600 - loadgen - INFO - wrote 1451 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c2_l20_r3.csv
+2026-11-28 01:58:40,638 - run_matrix - INFO - sanity threads_py313_c2_l20_r3.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.307518420755084, 'max_cpu_overlap': 2, 'capacity_per_s': 98.48569177984452}
+2026-11-28 01:58:40,638 - run_matrix - INFO - [24/60] threads_py313_c2_l20_r4.csv
+2026-11-28 01:59:52,696 - loadgen - INFO - sent=1408 unfinished=0 schedule lag mean=1.476 ms max=67.148 ms
+2026-11-28 01:59:52,717 - loadgen - INFO - wrote 1408 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c2_l20_r4.csv
+2026-11-28 01:59:52,753 - run_matrix - INFO - sanity threads_py313_c2_l20_r4.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.487118287519976, 'max_cpu_overlap': 2, 'capacity_per_s': 97.62231915351066}
+2026-11-28 01:59:52,754 - run_matrix - INFO - [25/60] threads_py313_c2_l20_r5.csv
+2026-11-28 02:01:04,706 - loadgen - INFO - sent=1419 unfinished=0 schedule lag mean=1.560 ms max=48.428 ms
+2026-11-28 02:01:04,726 - loadgen - INFO - wrote 1419 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c2_l20_r5.csv
+2026-11-28 02:01:04,761 - run_matrix - INFO - sanity threads_py313_c2_l20_r5.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.36193064823379, 'max_cpu_overlap': 2, 'capacity_per_s': 98.22251310798377}
+2026-11-28 02:01:04,762 - run_matrix - INFO - [26/60] threads_py313_c2_l50_r1.csv
+2026-11-28 02:02:16,830 - loadgen - INFO - sent=3540 unfinished=0 schedule lag mean=1.135 ms max=53.891 ms
+2026-11-28 02:02:16,877 - loadgen - INFO - wrote 3540 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c2_l50_r1.csv
+2026-11-28 02:02:16,936 - run_matrix - INFO - sanity threads_py313_c2_l50_r1.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.47672905356197, 'max_cpu_overlap': 2, 'capacity_per_s': 102.68664694671784}
+2026-11-28 02:02:16,937 - run_matrix - INFO - [27/60] threads_py313_c2_l50_r2.csv
+2026-11-28 02:03:29,052 - loadgen - INFO - sent=3469 unfinished=0 schedule lag mean=1.144 ms max=51.246 ms
+2026-11-28 02:03:29,098 - loadgen - INFO - wrote 3469 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c2_l50_r2.csv
+2026-11-28 02:03:29,157 - run_matrix - INFO - sanity threads_py313_c2_l50_r2.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.91523231996793, 'max_cpu_overlap': 2, 'capacity_per_s': 100.42564243625256}
+2026-11-28 02:03:29,158 - run_matrix - INFO - [28/60] threads_py313_c2_l50_r3.csv
+2026-11-28 02:04:41,326 - loadgen - INFO - sent=3530 unfinished=0 schedule lag mean=1.088 ms max=25.250 ms
+2026-11-28 02:04:41,373 - loadgen - INFO - wrote 3530 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c2_l50_r3.csv
+2026-11-28 02:04:41,431 - run_matrix - INFO - sanity threads_py313_c2_l50_r3.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.94384288409614, 'max_cpu_overlap': 2, 'capacity_per_s': 100.28157620489802}
+2026-11-28 02:04:41,432 - run_matrix - INFO - [29/60] threads_py313_c2_l50_r4.csv
+2026-11-28 02:05:53,494 - loadgen - INFO - sent=3513 unfinished=0 schedule lag mean=1.080 ms max=2.752 ms
+2026-11-28 02:05:53,542 - loadgen - INFO - wrote 3513 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c2_l50_r4.csv
+2026-11-28 02:05:53,600 - run_matrix - INFO - sanity threads_py313_c2_l50_r4.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.9707614324251, 'max_cpu_overlap': 2, 'capacity_per_s': 100.14640687423879}
+2026-11-28 02:05:53,601 - run_matrix - INFO - [30/60] threads_py313_c2_l50_r5.csv
+2026-11-28 02:07:05,831 - loadgen - INFO - sent=3532 unfinished=0 schedule lag mean=1.126 ms max=50.231 ms
+2026-11-28 02:07:05,877 - loadgen - INFO - wrote 3532 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c2_l50_r5.csv
+2026-11-28 02:07:05,936 - run_matrix - INFO - sanity threads_py313_c2_l50_r5.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.652845026277603, 'max_cpu_overlap': 2, 'capacity_per_s': 101.76643622466986}
+2026-11-28 02:07:05,937 - run_matrix - INFO - [31/60] threads_py313_c2_l80_r1.csv
+2026-11-28 02:08:17,991 - loadgen - INFO - sent=5628 unfinished=0 schedule lag mean=0.883 ms max=48.569 ms
+2026-11-28 02:08:18,066 - loadgen - INFO - wrote 5628 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c2_l80_r1.csv
+2026-11-28 02:08:18,149 - run_matrix - INFO - sanity threads_py313_c2_l80_r1.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.425462713289022, 'max_cpu_overlap': 2, 'capacity_per_s': 97.91699840898971}
+2026-11-28 02:08:18,150 - run_matrix - INFO - [32/60] threads_py313_c2_l80_r2.csv
+2026-11-28 02:09:30,207 - loadgen - INFO - sent=5559 unfinished=0 schedule lag mean=0.936 ms max=61.952 ms
+2026-11-28 02:09:30,281 - loadgen - INFO - wrote 5559 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c2_l80_r2.csv
+2026-11-28 02:09:30,368 - run_matrix - WARNING - sanity threads_py313_c2_l80_r2.csv: {'lost': 0, 'disorder': 10, 's_mean': 19.93685238394383, 'max_cpu_overlap': 3, 'capacity_per_s': 100.31673814321375}
+2026-11-28 02:09:30,370 - run_matrix - INFO - [33/60] threads_py313_c2_l80_r3.csv
+2026-11-28 02:10:42,489 - loadgen - INFO - sent=5700 unfinished=0 schedule lag mean=0.849 ms max=2.590 ms
+2026-11-28 02:10:42,563 - loadgen - INFO - wrote 5700 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c2_l80_r3.csv
+2026-11-28 02:10:42,713 - run_matrix - INFO - sanity threads_py313_c2_l80_r3.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.484016798588268, 'max_cpu_overlap': 2, 'capacity_per_s': 102.6482383316828}
+2026-11-28 02:10:42,715 - run_matrix - INFO - [34/60] threads_py313_c2_l80_r4.csv
+2026-11-28 02:11:54,775 - loadgen - INFO - sent=5604 unfinished=0 schedule lag mean=0.927 ms max=61.590 ms
+2026-11-28 02:11:54,850 - loadgen - INFO - wrote 5604 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c2_l80_r4.csv
+2026-11-28 02:11:54,932 - run_matrix - INFO - sanity threads_py313_c2_l80_r4.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.558045348467612, 'max_cpu_overlap': 2, 'capacity_per_s': 102.259707673533}
+2026-11-28 02:11:54,934 - run_matrix - INFO - [35/60] threads_py313_c2_l80_r5.csv
+2026-11-28 02:13:06,977 - loadgen - INFO - sent=5568 unfinished=0 schedule lag mean=0.935 ms max=67.619 ms
+2026-11-28 02:13:07,054 - loadgen - INFO - wrote 5568 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c2_l80_r5.csv
+2026-11-28 02:13:07,138 - run_matrix - INFO - sanity threads_py313_c2_l80_r5.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.862352875457415, 'max_cpu_overlap': 2, 'capacity_per_s': 100.69300513089095}
+2026-11-28 02:13:07,139 - run_matrix - INFO - [36/60] threads_py313_c2_l90_r1.csv
+2026-11-28 02:14:19,233 - loadgen - INFO - sent=6261 unfinished=0 schedule lag mean=0.910 ms max=59.086 ms
+2026-11-28 02:14:19,316 - loadgen - INFO - wrote 6261 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c2_l90_r1.csv
+2026-11-28 02:14:19,406 - run_matrix - INFO - sanity threads_py313_c2_l90_r1.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.821680054042385, 'max_cpu_overlap': 2, 'capacity_per_s': 96.05372836433119}
+2026-11-28 02:14:19,407 - run_matrix - INFO - [37/60] threads_py313_c2_l90_r2.csv
+2026-11-28 02:15:31,451 - loadgen - INFO - sent=6223 unfinished=0 schedule lag mean=0.879 ms max=53.369 ms
+2026-11-28 02:15:31,533 - loadgen - INFO - wrote 6223 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c2_l90_r2.csv
+2026-11-28 02:15:31,621 - run_matrix - INFO - sanity threads_py313_c2_l90_r2.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.65798107198096, 'max_cpu_overlap': 2, 'capacity_per_s': 101.73984768205179}
+2026-11-28 02:15:31,623 - run_matrix - INFO - [38/60] threads_py313_c2_l90_r3.csv
+2026-11-28 02:16:43,661 - loadgen - INFO - sent=6346 unfinished=0 schedule lag mean=0.875 ms max=58.598 ms
+2026-11-28 02:16:43,744 - loadgen - INFO - wrote 6346 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c2_l90_r3.csv
+2026-11-28 02:16:43,838 - run_matrix - INFO - sanity threads_py313_c2_l90_r3.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.727108296256993, 'max_cpu_overlap': 2, 'capacity_per_s': 101.38333353091991}
+2026-11-28 02:16:43,840 - run_matrix - INFO - [39/60] threads_py313_c2_l90_r4.csv
+2026-11-28 02:17:55,891 - loadgen - INFO - sent=6281 unfinished=0 schedule lag mean=0.871 ms max=62.860 ms
+2026-11-28 02:17:55,973 - loadgen - INFO - wrote 6281 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c2_l90_r4.csv
+2026-11-28 02:17:56,064 - run_matrix - INFO - sanity threads_py313_c2_l90_r4.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.800008792327557, 'max_cpu_overlap': 2, 'capacity_per_s': 101.01005615588383}
+2026-11-28 02:17:56,066 - run_matrix - INFO - [40/60] threads_py313_c2_l90_r5.csv
+2026-11-28 02:19:08,152 - loadgen - INFO - sent=6297 unfinished=0 schedule lag mean=0.885 ms max=60.074 ms
+2026-11-28 02:19:08,235 - loadgen - INFO - wrote 6297 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c2_l90_r5.csv
+2026-11-28 02:19:08,326 - run_matrix - INFO - sanity threads_py313_c2_l90_r5.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.608101413309413, 'max_cpu_overlap': 2, 'capacity_per_s': 97.04921185550513}
+2026-11-28 02:19:08,328 - run_matrix - INFO - [41/60] threads_py313_c4_l40_r1.csv
+2026-11-28 02:20:20,321 - loadgen - INFO - sent=2865 unfinished=0 schedule lag mean=1.242 ms max=59.881 ms
+2026-11-28 02:20:20,360 - loadgen - INFO - wrote 2865 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c4_l40_r1.csv
+2026-11-28 02:20:20,413 - run_matrix - INFO - sanity threads_py313_c4_l40_r1.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.01696500395397, 'max_cpu_overlap': 4, 'capacity_per_s': 199.8304937441753}
+2026-11-28 02:20:20,414 - run_matrix - INFO - [42/60] threads_py313_c4_l40_r2.csv
+2026-11-28 02:21:32,425 - loadgen - INFO - sent=2818 unfinished=0 schedule lag mean=1.213 ms max=53.151 ms
+2026-11-28 02:21:32,462 - loadgen - INFO - wrote 2818 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c4_l40_r2.csv
+2026-11-28 02:21:32,512 - run_matrix - INFO - sanity threads_py313_c4_l40_r2.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.0753045606647, 'max_cpu_overlap': 4, 'capacity_per_s': 199.2497791459438}
+2026-11-28 02:21:32,513 - run_matrix - INFO - [43/60] threads_py313_c4_l40_r3.csv
+2026-11-28 02:22:44,537 - loadgen - INFO - sent=2836 unfinished=0 schedule lag mean=1.250 ms max=39.828 ms
+2026-11-28 02:22:44,575 - loadgen - INFO - wrote 2836 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c4_l40_r3.csv
+2026-11-28 02:22:44,626 - run_matrix - INFO - sanity threads_py313_c4_l40_r3.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.235480691885577, 'max_cpu_overlap': 4, 'capacity_per_s': 197.67259601616476}
+2026-11-28 02:22:44,627 - run_matrix - INFO - [44/60] threads_py313_c4_l40_r4.csv
+2026-11-28 02:23:56,673 - loadgen - INFO - sent=2814 unfinished=0 schedule lag mean=1.249 ms max=52.181 ms
+2026-11-28 02:23:56,711 - loadgen - INFO - wrote 2814 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c4_l40_r4.csv
+2026-11-28 02:23:56,764 - run_matrix - INFO - sanity threads_py313_c4_l40_r4.csv: {'lost': 0, 'disorder': 0, 's_mean': 21.881036884494936, 'max_cpu_overlap': 4, 'capacity_per_s': 182.80669335347767}
+2026-11-28 02:23:56,764 - run_matrix - INFO - [45/60] threads_py313_c4_l40_r5.csv
+2026-11-28 02:25:08,784 - loadgen - INFO - sent=2846 unfinished=0 schedule lag mean=1.237 ms max=61.417 ms
+2026-11-28 02:25:08,822 - loadgen - INFO - wrote 2846 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c4_l40_r5.csv
+2026-11-28 02:25:08,874 - run_matrix - WARNING - sanity threads_py313_c4_l40_r5.csv: {'lost': 0, 'disorder': 1, 's_mean': 20.343551925262428, 'max_cpu_overlap': 4, 'capacity_per_s': 196.62249811119946}
+2026-11-28 02:25:08,875 - run_matrix - INFO - [46/60] threads_py313_c4_l100_r1.csv
+2026-11-28 02:26:20,940 - loadgen - INFO - sent=7005 unfinished=0 schedule lag mean=0.860 ms max=55.598 ms
+2026-11-28 02:26:21,040 - loadgen - INFO - wrote 7005 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c4_l100_r1.csv
+2026-11-28 02:26:21,136 - run_matrix - INFO - sanity threads_py313_c4_l100_r1.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.16463596036313, 'max_cpu_overlap': 4, 'capacity_per_s': 198.36708224550395}
+2026-11-28 02:26:21,138 - run_matrix - INFO - [47/60] threads_py313_c4_l100_r2.csv
+2026-11-28 02:27:33,204 - loadgen - INFO - sent=6897 unfinished=0 schedule lag mean=0.876 ms max=52.781 ms
+2026-11-28 02:27:33,301 - loadgen - INFO - wrote 6897 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c4_l100_r2.csv
+2026-11-28 02:27:33,402 - run_matrix - INFO - sanity threads_py313_c4_l100_r2.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.556460873500253, 'max_cpu_overlap': 4, 'capacity_per_s': 204.5359856199826}
+2026-11-28 02:27:33,404 - run_matrix - INFO - [48/60] threads_py313_c4_l100_r3.csv
+2026-11-28 02:28:45,470 - loadgen - INFO - sent=7029 unfinished=0 schedule lag mean=0.886 ms max=61.728 ms
+2026-11-28 02:28:45,571 - loadgen - INFO - wrote 7029 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c4_l100_r3.csv
+2026-11-28 02:28:45,669 - run_matrix - INFO - sanity threads_py313_c4_l100_r3.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.901711603268602, 'max_cpu_overlap': 4, 'capacity_per_s': 200.98773812715942}
+2026-11-28 02:28:45,671 - run_matrix - INFO - [49/60] threads_py313_c4_l100_r4.csv
+2026-11-28 02:29:57,740 - loadgen - INFO - sent=6997 unfinished=0 schedule lag mean=0.851 ms max=61.025 ms
+2026-11-28 02:29:57,838 - loadgen - INFO - wrote 6997 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c4_l100_r4.csv
+2026-11-28 02:29:57,934 - run_matrix - INFO - sanity threads_py313_c4_l100_r4.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.94752522286337, 'max_cpu_overlap': 4, 'capacity_per_s': 200.5261281943535}
+2026-11-28 02:29:57,936 - run_matrix - INFO - [50/60] threads_py313_c4_l100_r5.csv
+2026-11-28 02:31:10,118 - loadgen - INFO - sent=7022 unfinished=0 schedule lag mean=0.941 ms max=62.942 ms
+2026-11-28 02:31:10,216 - loadgen - INFO - wrote 7022 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c4_l100_r5.csv
+2026-11-28 02:31:10,312 - run_matrix - INFO - sanity threads_py313_c4_l100_r5.csv: {'lost': 0, 'disorder': 0, 's_mean': 18.555109687355365, 'max_cpu_overlap': 4, 'capacity_per_s': 215.57404226641975}
+2026-11-28 02:31:10,314 - run_matrix - INFO - [51/60] threads_py313_c4_l160_r1.csv
+2026-11-28 02:32:22,526 - loadgen - INFO - sent=11200 unfinished=0 schedule lag mean=0.680 ms max=62.562 ms
+2026-11-28 02:32:22,670 - loadgen - INFO - wrote 11200 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c4_l160_r1.csv
+2026-11-28 02:32:22,821 - run_matrix - INFO - sanity threads_py313_c4_l160_r1.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.756515001569475, 'max_cpu_overlap': 4, 'capacity_per_s': 202.46485777892693}
+2026-11-28 02:32:22,824 - run_matrix - INFO - [52/60] threads_py313_c4_l160_r2.csv
+2026-11-28 02:33:34,884 - loadgen - INFO - sent=11178 unfinished=0 schedule lag mean=0.658 ms max=58.442 ms
+2026-11-28 02:33:35,029 - loadgen - INFO - wrote 11178 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c4_l160_r2.csv
+2026-11-28 02:33:35,172 - run_matrix - INFO - sanity threads_py313_c4_l160_r2.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.826569995890367, 'max_cpu_overlap': 4, 'capacity_per_s': 201.74947057555173}
+2026-11-28 02:33:35,174 - run_matrix - INFO - [53/60] threads_py313_c4_l160_r3.csv
+2026-11-28 02:34:47,255 - loadgen - INFO - sent=11245 unfinished=0 schedule lag mean=0.685 ms max=59.205 ms
+2026-11-28 02:34:47,402 - loadgen - INFO - wrote 11245 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c4_l160_r3.csv
+2026-11-28 02:34:47,549 - run_matrix - INFO - sanity threads_py313_c4_l160_r3.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.842278295561915, 'max_cpu_overlap': 4, 'capacity_per_s': 201.589753979747}
+2026-11-28 02:34:47,552 - run_matrix - INFO - [54/60] threads_py313_c4_l160_r4.csv
+2026-11-28 02:35:59,651 - loadgen - INFO - sent=11123 unfinished=0 schedule lag mean=0.687 ms max=69.591 ms
+2026-11-28 02:35:59,797 - loadgen - INFO - wrote 11123 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c4_l160_r4.csv
+2026-11-28 02:35:59,944 - run_matrix - INFO - sanity threads_py313_c4_l160_r4.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.416973816044177, 'max_cpu_overlap': 4, 'capacity_per_s': 206.00532492322847}
+2026-11-28 02:35:59,947 - run_matrix - INFO - [55/60] threads_py313_c4_l160_r5.csv
+2026-11-28 02:37:12,017 - loadgen - INFO - sent=11124 unfinished=0 schedule lag mean=0.685 ms max=63.738 ms
+2026-11-28 02:37:12,163 - loadgen - INFO - wrote 11124 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c4_l160_r5.csv
+2026-11-28 02:37:12,305 - run_matrix - INFO - sanity threads_py313_c4_l160_r5.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.610242945819568, 'max_cpu_overlap': 4, 'capacity_per_s': 203.97503544711074}
+2026-11-28 02:37:12,308 - run_matrix - INFO - [56/60] threads_py313_c4_l180_r1.csv
+2026-11-28 02:38:24,376 - loadgen - INFO - sent=12613 unfinished=0 schedule lag mean=0.574 ms max=60.597 ms
+2026-11-28 02:38:24,542 - loadgen - INFO - wrote 12613 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c4_l180_r1.csv
+2026-11-28 02:38:24,698 - run_matrix - INFO - sanity threads_py313_c4_l180_r1.csv: {'lost': 0, 'disorder': 0, 's_mean': 20.80083401519018, 'max_cpu_overlap': 4, 'capacity_per_s': 192.29998167760624}
+2026-11-28 02:38:24,702 - run_matrix - INFO - [57/60] threads_py313_c4_l180_r2.csv
+2026-11-28 02:39:36,782 - loadgen - INFO - sent=12534 unfinished=0 schedule lag mean=0.628 ms max=60.974 ms
+2026-11-28 02:39:36,946 - loadgen - INFO - wrote 12534 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c4_l180_r2.csv
+2026-11-28 02:39:37,108 - run_matrix - INFO - sanity threads_py313_c4_l180_r2.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.78910854662817, 'max_cpu_overlap': 4, 'capacity_per_s': 202.13138912119175}
+2026-11-28 02:39:37,111 - run_matrix - INFO - [58/60] threads_py313_c4_l180_r3.csv
+2026-11-28 02:40:49,168 - loadgen - INFO - sent=12643 unfinished=0 schedule lag mean=0.640 ms max=58.502 ms
+2026-11-28 02:40:49,334 - loadgen - INFO - wrote 12643 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c4_l180_r3.csv
+2026-11-28 02:40:49,492 - run_matrix - INFO - sanity threads_py313_c4_l180_r3.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.754056870649766, 'max_cpu_overlap': 4, 'capacity_per_s': 202.4900518507229}
+2026-11-28 02:40:49,495 - run_matrix - INFO - [59/60] threads_py313_c4_l180_r4.csv
+2026-11-28 02:42:01,556 - loadgen - INFO - sent=12548 unfinished=0 schedule lag mean=0.739 ms max=140.792 ms
+2026-11-28 02:42:01,722 - loadgen - INFO - wrote 12548 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c4_l180_r4.csv
+2026-11-28 02:42:01,884 - run_matrix - INFO - sanity threads_py313_c4_l180_r4.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.80039425948109, 'max_cpu_overlap': 4, 'capacity_per_s': 202.01617945484423}
+2026-11-28 02:42:01,888 - run_matrix - INFO - [60/60] threads_py313_c4_l180_r5.csv
+2026-11-28 02:43:13,979 - loadgen - INFO - sent=12523 unfinished=0 schedule lag mean=0.625 ms max=69.566 ms
+2026-11-28 02:43:14,143 - loadgen - INFO - wrote 12523 rows to /Users/leuyentran/Documents/SPE-261/data/real/threads_py313_c4_l180_r5.csv
+2026-11-28 02:43:14,302 - run_matrix - INFO - sanity threads_py313_c4_l180_r5.csv: {'lost': 0, 'disorder': 0, 's_mean': 19.920663771628952, 'max_cpu_overlap': 4, 'capacity_per_s': 200.7965219360214}

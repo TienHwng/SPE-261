@@ -55,7 +55,7 @@ endif
 
 PIP ?= $(PYTHON) -m pip
 
-.PHONY: help samples scenario-coroutine app-distributed app-synchronous run-apps clean clean-all report clean-report clean-report-all install test test-verbose
+.PHONY: help samples scenario-coroutine scenario-request-server app-distributed app-synchronous run-apps clean clean-all report clean-report clean-report-all install test test-verbose smoke sim-matrix real-matrix analysis
 
 # Default target
 help:
@@ -65,6 +65,12 @@ help:
 	@echo ""
 	@echo "  samples            - Run all sample apps"
 	@echo "  scenario-coroutine - Run coroutine network simulation scenario"
+	@echo "  test               - Request server project: unit tests, simulator verification (about 4 min)"
+	@echo "  smoke              - Request server project: one short real cell per mechanism + sim + analysis in $(SMOKE_DIR)"
+	@echo "  scenario-request-server - Run the request server scenario (SPE-CC-005 phase 2)"
+	@echo "  sim-matrix         - Run the whole experiment grid in the simulator (ARGS=\"--reps 2\")"
+	@echo "  real-matrix        - Run the whole experiment grid on the real servers (ARGS=\"--c 8\")"
+	@echo "  analysis           - Tables and plot from data/real and data/sim into data/report/ (ARGS=\"--transient\")"
 	@echo "  app-distributed    - Run distributed sequential dispatcher app"
 	@echo "  app-synchronous    - Run simple synchronous app (no asyncio)"
 	@echo "  run-apps           - Run a specific app (EXAMPLE=module_name)"
@@ -81,6 +87,40 @@ samples: scenario-coroutine app-distributed app-synchronous
 scenario-coroutine:
 	@echo "Running coroutine network simulation example..."
 	timeout 10 $(PYTHON) -m scenarios.coroutine_network_sim || true
+
+# Unit tests: samplers, theory, simulator verification, run sanity checks
+test:
+	$(PYTHON) -m unittest discover -s tests -t .
+
+# Run the request server scenario (BkSys co-simulation of the three server mechanisms)
+scenario-request-server:
+	@echo "Running request server scenario..."
+	$(PYTHON) -m scenarios.request_server_sim
+
+# Experiment grid, simulated or real (same grid and CSV schema); extra options through ARGS
+sim-matrix:
+	$(PYTHON) -m experiments.run_matrix --mode sim $(ARGS)
+
+real-matrix:
+	$(PYTHON) -m experiments.run_matrix --mode real $(ARGS)
+
+# Analysis of data/real and data/sim: summary, validation, mechanism comparison, plot (data/report/)
+analysis:
+	$(PYTHON) -m analysis.compare $(ARGS)
+
+# Smoke check of the measurement chain: short config, rho_offered = 0.2, one real cell per mechanism, then the
+# simulator and the analysis on the same folder. Writes only to $(SMOKE_DIR), never to data/.
+# Mechanism 2 needs python3.13t; its failure is reported and ignored (leading '-').
+SMOKE_DIR ?= /tmp/spe_smoke
+SMOKE_ARGS = --rho-offered 0.2 --config $(SMOKE_DIR)/config.json --data $(SMOKE_DIR) --force
+smoke:
+	@mkdir -p $(SMOKE_DIR)
+	$(PYTHON) -c "import json; c = json.load(open('experiments/config.json')); c.update(warmup_s=2, duration_s=8, drain_s=3, reps=1); json.dump(c, open('$(SMOKE_DIR)/config.json', 'w'))"
+	$(PYTHON) -m experiments.run_matrix --mode real --only eventloop_py312 --c 1 $(SMOKE_ARGS)
+	-$(PYTHON) -m experiments.run_matrix --mode real --only threads_py313 --c 2 $(SMOKE_ARGS)
+	$(PYTHON) -m experiments.run_matrix --mode real --only virtual_java21 --c 2 $(SMOKE_ARGS)
+	$(PYTHON) -m experiments.run_matrix --mode sim --c 1 2 $(SMOKE_ARGS)
+	$(PYTHON) -m analysis.compare --data $(SMOKE_DIR) --config $(SMOKE_DIR)/config.json
 
 # Run distributed sequential dispatcher app
 app-distributed:
