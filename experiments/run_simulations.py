@@ -28,6 +28,7 @@ and results/summary/sim_runs_phase<N>.csv.
 from __future__ import annotations
 
 import argparse
+import math
 import statistics
 
 from analysis.run_summary import summarize_csv, write_table
@@ -51,8 +52,12 @@ def calibrate(measured_runs: list[dict]) -> list[dict]:
         runs = [run for run in measured_runs if run["mechanism"] == mechanism and run["c"] == c]
         lowest_rate = min(run["lambda"] for run in runs)
         low = [run for run in runs if run["lambda"] == lowest_rate]
-        cpu_scale = statistics.fmean(run["service_mean_ms"] / run["cpu_req_mean_ms"] for run in low)
-        read_raw_ms = statistics.fmean(run["server_cpu_per_req_ms"] - run["service_mean_ms"] for run in low)
+        if config.uses_thread_pool(mechanism):
+            cpu_scale = statistics.fmean(run["server_cpu_per_req_ms"] / run["cpu_req_mean_ms"] for run in low)
+            read_raw_ms = 0.0
+        else:
+            cpu_scale = statistics.fmean(run["service_mean_ms"] / run["cpu_req_mean_ms"] for run in low)
+            read_raw_ms = statistics.fmean(run["server_cpu_per_req_ms"] - run["service_mean_ms"] for run in low)
         calibration.append({
             "mechanism": mechanism, "c": c, "calibrated_at_lambda": lowest_rate, "reps_used": len(low),
             "cpu_scale": cpu_scale,
@@ -86,10 +91,14 @@ def main() -> None:
                                       rows_path=config.SIM_RAW_DIR / f"phase{args.phase}" / name))
     diagnostic_jobs = []
     for cal in calibration:
+        use_os_cpu = config.uses_thread_pool(cal["mechanism"])
         for run in measured:
             if run["mechanism"] != cal["mechanism"] or run["c"] != cal["c"] or not run["n_ok"]:
                 continue
-            settings = settings_for(cal["mechanism"], cal["c"], cpu_scale=run["service_mean_ms"] / run["cpu_req_mean_ms"],
+            measured_cpu_ms = run["server_cpu_per_req_ms"] if use_os_cpu else run["service_mean_ms"]
+            diag_scale = (measured_cpu_ms / run["cpu_req_mean_ms"]
+                          if not math.isnan(measured_cpu_ms) else cal["cpu_scale"])
+            settings = settings_for(cal["mechanism"], cal["c"], cpu_scale=diag_scale,
                                     read_ms=cal["read_ms"], network_delay_ms=cal["network_delay_ms"])
             diagnostic_jobs.append(SimulationJob(settings=settings, rate_per_s=run["lambda"],
                                                  duration_s=config.DURATION_S, rep=run["rep"],
