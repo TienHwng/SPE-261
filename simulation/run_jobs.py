@@ -34,7 +34,7 @@ def run_job(job: SimulationJob) -> dict:
         write_rows(job.rows_path, job.labels.get("mechanism", ""), job.labels.get("c", ""), job.rate_per_s,
                    job.rep, result.rows)
     summary = summarize_run(result.rows, job.settings.warmup_ms / 1000, job.duration_s)
-    socket = result.lp_stats["socket"]
+    socket = result.socket_stats
     return {
         **job.labels,
         "lambda": job.rate_per_s,

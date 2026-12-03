@@ -1,0 +1,17 @@
+c,lambda,rho,first,second,metric,pairs,difference,ci_half_width,significant
+1,10.0,0.2,asyncio,loom,R_mean_ms,3,-5.599,1.9662,True
+1,10.0,0.2,asyncio,loom,R_p95_ms,3,-11.9587,18.21,False
+1,10.0,0.2,asyncio,loom,throughput_per_s,3,0.0,0.0,False
+1,10.0,0.2,asyncio,loom,not_done_fraction,3,0.0,0.0,False
+1,40.0,0.8,asyncio,loom,R_mean_ms,3,-157.264,359.9936,False
+1,40.0,0.8,asyncio,loom,R_p95_ms,3,-222.8447,512.867,False
+1,40.0,0.8,asyncio,loom,throughput_per_s,3,-0.0267,0.1147,False
+1,40.0,0.8,asyncio,loom,not_done_fraction,3,0.0,0.0,False
+4,40.0,0.2,asyncio,loom,R_mean_ms,3,348.0852,430.2277,False
+4,40.0,0.2,asyncio,loom,R_p95_ms,3,644.802,642.8744,True
+4,40.0,0.2,asyncio,loom,throughput_per_s,3,0.0,0.0,False
+4,40.0,0.2,asyncio,loom,not_done_fraction,3,0.0,0.0,False
+4,160.0,0.8,asyncio,loom,R_mean_ms,3,6525.3544,780.2427,True
+4,160.0,0.8,asyncio,loom,R_p95_ms,3,8508.9577,771.4948,True
+4,160.0,0.8,asyncio,loom,throughput_per_s,3,-111.9733,4.1321,True
+4,160.0,0.8,asyncio,loom,not_done_fraction,3,0.6983,0.0215,True

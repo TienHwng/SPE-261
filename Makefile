@@ -55,7 +55,7 @@ endif
 
 PIP ?= uv pip
 
-.PHONY: help verify measure simulate validate analyze pipeline samples scenario-coroutine app-distributed app-synchronous run-apps clean clean-all report clean-report clean-report-all install test test-verbose
+.PHONY: help verify measure warmup simulate validate analyze pipeline samples scenario-coroutine app-distributed app-synchronous run-apps clean clean-all report clean-report clean-report-all install test test-verbose
 
 # Default target
 help:
@@ -71,6 +71,7 @@ help:
 	@echo "  test               - Unit tests (framework fixes, model, analysis, protocol)"
 	@echo "  verify             - Phase 2 step 6a: simulation model vs formulas"
 	@echo "  measure PHASE=1|2  - Measure the real systems (do not use the PC meanwhile)"
+	@echo "  warmup PHASE=..    - Transient check of the measurements (moving average, pe7)"
 	@echo "  simulate PHASE=..  - Calibrate and simulate every measured cell"
 	@echo "  validate PHASE=..  - Simulation vs measurements"
 	@echo "  analyze PHASE=..   - Tables, effects / ANOVA, figures"
@@ -98,13 +99,15 @@ verify:              ## step 6a: simulation model vs queueing formulas (~1 min)
 	$(PYTHON) -m evaluation.experiments.verify_simulator
 measure:             ## step 8: real-system campaign, resumable (phase 1 ~15 min, phase 2 ~1.5 h)
 	$(PYTHON) -m evaluation.experiments.run_measurements --phase $(PHASE)
+warmup:              ## transient removal check: moving average of replications (pe7)
+	$(PYTHON) -m evaluation.experiments.check_warmup --phase $(PHASE)
 simulate:            ## calibrate on the lowest lambda, simulate every measured cell
 	$(PYTHON) -m evaluation.experiments.run_simulations --phase $(PHASE)
-validate:            ## step 6b: simulation vs measurements (+-10%)
+validate:            ## step 6b: simulation vs measurements (paired CI, +-10%)
 	$(PYTHON) -m evaluation.experiments.validate_model --phase $(PHASE)
 analyze:             ## step 9: cells with CI, 2^3 effects / ANOVA, figures
 	$(PYTHON) -m evaluation.experiments.analyze_results --phase $(PHASE)
-pipeline: measure simulate validate analyze
+pipeline: measure warmup simulate validate analyze
 
 # Run coroutine event loop example (network simulation)
 scenario-coroutine:

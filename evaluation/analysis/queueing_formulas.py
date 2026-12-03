@@ -60,31 +60,3 @@ def mmck(lam: float, service_ms: float, num_servers: int, max_in_system: int) ->
     probabilities = [p / total for p in probabilities]
     L = sum(n * p for n, p in enumerate(probabilities))
     return _result(lam, service_ms, num_servers, L, probabilities[-1])
-
-
-def mechanism_reference(lam: float, io_wait_ms: float, cpu_ms: float, num_cpu_servers: int,
-                        num_threads: int | None) -> dict:
-    """Analytical mean response time of the server model, where one exists.
-
-    No thread pool (asyncio, Loom): the fixed I/O wait is an infinite-server
-    station, so it keeps the Poisson arrivals Poisson and in order, and the CPU
-    is an M/M/c queue behind it. Exact:  W = d_io + Wq(M/M/c) + s_cpu.
-
-    Thread pool with c >= T (threads never wait for a core): the pool is an
-    M/G/T queue whose service is d_io + cpu. Only an approximation exists
-    (Allen-Cunneen):  Wq ~ Wq(M/M/T) * (Ca^2 + Cs^2) / 2  with Ca^2 = 1 and
-    Cs^2 = var / mean^2 = cpu^2 / (d_io + cpu)^2 (the I/O part is constant).
-
-    Otherwise (pool and fewer cores, e.g. the GIL case) there is no closed
-    form, and only the simulation can answer.
-    """
-    if num_threads is None:
-        cpu = mmc(lam, cpu_ms, num_cpu_servers)
-        return {"W": io_wait_ms + cpu["W"], "Wq": cpu["Wq"], "method": "exact (M/M/c behind a delay)"}
-    if num_cpu_servers >= num_threads:
-        hold_ms = io_wait_ms + cpu_ms
-        pool = mmc(lam, hold_ms, num_threads)
-        cs2 = cpu_ms ** 2 / hold_ms ** 2
-        Wq = pool["Wq"] * (1 + cs2) / 2
-        return {"W": Wq + hold_ms, "Wq": Wq, "method": "approx (Allen-Cunneen M/G/T)"}
-    return {"W": float("nan"), "Wq": float("nan"), "method": "none (simulation only)"}

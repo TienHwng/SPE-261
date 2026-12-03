@@ -2,14 +2,24 @@
 
     uv run python -m evaluation.experiments.validate_model --phase 2
 
-Compares, for every design cell, the measured mean response time (95% CI over
-the replications) with the simulated one. The read step on the CPU has no
-closed form, so queueing formulas are used in verification only
-(evaluation.experiments.verify_simulator), not here. Acceptance: the
-simulated R mean is within +-10% of the measured one. Cells where more than
-1% of the requests were not served are flagged as overloaded: there R is set
-by K and the backlog, not by queueing for the CPU, so those cells are judged
-on throughput and on the fraction not served instead.
+Compares, for every design cell, the measured mean response time with the
+simulated one. The read step on the CPU has no closed form, so queueing
+formulas are used in verification only (evaluation.experiments.verify_simulator),
+not here.
+
+Two tests per cell:
+- paired CI (Jain 13.4.1): simulated run i and measured run i use the same
+  seed, hence the same arrivals and CPU demands, so they are paired
+  observations. The 95% CI of mean(sim - real) over the replications
+  containing 0 means the model and the system cannot be told apart at this r.
+- relative error within +-10%. The 10% is the team's acceptance threshold,
+  not a value from the slides or Jain: with r = 3 the paired CI is wide, so
+  a fixed bound on the size of the error is reported as well.
+
+Cells where more than 1% of the requests were not served (again a team
+choice) are flagged as overloaded: there R is set by K and the backlog, not
+by queueing for the CPU, so those cells are judged on throughput and on the
+fraction not served instead.
 
 Needs evaluation/results/summary/sim_runs_phase<N>.csv (evaluation.experiments.run_simulations).
 Output: evaluation/results/summary/validation_phase<N>.csv and a figure per c.
@@ -19,13 +29,23 @@ from __future__ import annotations
 import argparse
 
 from evaluation.analysis import plots
+from evaluation.analysis.confidence_interval import paired_difference_ci
 from evaluation.analysis.run_summary import group_cells, read_table, write_table
 from evaluation.experiments import config
 from evaluation.experiments.run_simulations import load_measured_runs
 
-ACCEPTED_REL_ERROR = 0.10
+ACCEPTED_REL_ERROR = 0.10   # team's choice, see the docstring
 METRICS = ["R_mean_ms", "R_p95_ms", "throughput_per_s", "not_done_fraction", "cpu_wait_mean_ms",
            "thread_wait_mean_ms", "service_mean_ms", "cpu_req_mean_ms", "read_wait_mean_ms"]
+
+
+def r_mean_by_rep(runs: list[dict]) -> dict:
+    """(mechanism, c, lambda) -> {rep: R mean}, for pairing a simulated run with its measured run."""
+    table = {}
+    for run in runs:
+        key = (run["mechanism"], int(run["c"]), run["lambda"])
+        table.setdefault(key, {})[int(run["rep"])] = run["R_mean_ms"]
+    return table
 
 
 def main() -> None:
@@ -33,8 +53,12 @@ def main() -> None:
     parser.add_argument("--phase", type=int, choices=(1, 2), required=True)
     args = parser.parse_args()
 
-    real_cells = group_cells(load_measured_runs(args.phase), METRICS)
-    sim_cells = group_cells(read_table(config.SUMMARY_DIR / f"sim_runs_phase{args.phase}.csv"), METRICS)
+    real_runs = load_measured_runs(args.phase)
+    sim_runs = read_table(config.SUMMARY_DIR / f"sim_runs_phase{args.phase}.csv")
+    real_cells = group_cells(real_runs, METRICS)
+    sim_cells = group_cells(sim_runs, METRICS)
+    real_r_by_rep = r_mean_by_rep(real_runs)
+    sim_r_by_rep = r_mean_by_rep(sim_runs)
     calibration = {(row["mechanism"], int(row["c"])): row
                    for row in read_table(config.SUMMARY_DIR / f"calibration_phase{args.phase}.csv")}
     sim_by_key = {(cell["mechanism"], int(cell["c"]), cell["lambda"]): cell for cell in sim_cells}
@@ -56,14 +80,15 @@ def main() -> None:
         diagnostic = diagnostic_by_key.get(key)
         diag_r = diagnostic["R_mean_ms"] if diagnostic else float("nan")
         diag_error = (diag_r - real["R_mean_ms"]) / real["R_mean_ms"]
+        paired_diff, paired_half, pairs = paired_difference_ci(sim_r_by_rep[key], real_r_by_rep[key])
         table.append({
             "mechanism": key[0], "c": key[1], "lambda": key[2],
             "rho_nominal": round(key[2] * config.CPU_MEAN_MS / 1000 / key[1], 3),
             "real_R_mean_ms": real["R_mean_ms"], "real_R_ci_ms": real["R_mean_ms_ci"],
             "sim_R_mean_ms": sim["R_mean_ms"], "sim_R_ci_ms": sim["R_mean_ms_ci"],
             "rel_error": rel_error,
-            # With r = 3 the measured mean itself is uncertain; is the model inside that CI?
-            "sim_inside_real_ci": abs(sim["R_mean_ms"] - real["R_mean_ms"]) <= real["R_mean_ms_ci"],
+            "paired_pairs": pairs, "paired_diff_ms": paired_diff, "paired_ci_ms": paired_half,
+            "zero_in_paired_ci": abs(paired_diff) <= paired_half,
             "diag_sim_R_mean_ms": diag_r, "diag_rel_error": diag_error,
             "diag_accepted": abs(diag_error) <= ACCEPTED_REL_ERROR,
             "real_not_done": real["not_done_fraction"], "sim_not_done": sim["not_done_fraction"],
@@ -92,10 +117,10 @@ def main() -> None:
               f"{verdict}{flags}")
     predicted = [row for row in table if not row["calibration_point"] and not row["overloaded"]]
     accepted = sum(1 for row in predicted if row["accepted"])
-    inside = sum(1 for row in predicted if row["sim_inside_real_ci"])
+    inside = sum(1 for row in predicted if row["zero_in_paired_ci"])
     diag_ok = sum(1 for row in predicted if row["diag_accepted"])
     print(f"\npredicted, not overloaded cells: within +-10% {accepted}/{len(predicted)}, "
-          f"inside the measured 95% CI {inside}/{len(predicted)}, "
+          f"0 inside the paired 95% CI of sim - real {inside}/{len(predicted)}, "
           f"diagnostic within +-10% {diag_ok}/{len(predicted)}; table in {out_path}")
     overloaded = [row for row in table if row["overloaded"]]
     if overloaded:

@@ -70,6 +70,42 @@ def plot_validation(table: list[dict], out_dir: Path, tag: str) -> list[Path]:
     return paths
 
 
+def plot_warmup(curves: dict, warmup_s: float, k: int, bin_s: float, out_path: Path) -> Path:
+    """One panel per c: the moving average of the replications' mean R over send time (pe7).
+
+    curves maps (mechanism, c) to (lambda, bin start times in s, moving average in ms).
+    """
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    core_levels = sorted({c for _, c in curves})
+    fig, axes = plt.subplots(1, len(core_levels), figsize=(4.2 * len(core_levels), 4), squeeze=False)
+    for ax, c in zip(axes[0], core_levels):
+        for mechanism, style in MECHANISM_STYLE.items():
+            if (mechanism, c) not in curves:
+                continue
+            rate, times_s, smooth = curves[(mechanism, c)]
+            rho = rate * config.CPU_MEAN_MS / 1000 / c
+            ax.plot(times_s, smooth, color=style["color"], linewidth=2,
+                    label=f"{config.MECHANISM_LABELS[mechanism]}")
+            ax.annotate(f"rho {rho:.1f}", (times_s[-k - 1], smooth[-k - 1]), color=style["color"], fontsize=7,
+                        xytext=(3, 0), textcoords="offset points", va="center")
+        ax.axvline(warmup_s, color=TEXT_COLOR, linestyle="--", linewidth=1)
+        ax.set_title(f"c = {c}", color="#0b0b0b", loc="left")
+        ax.set_xlabel("send time (s)", color=TEXT_COLOR)
+        _style_axes(ax)
+    axes[0][0].set_ylabel(f"mean R (ms), moving average k = {k}, bins {bin_s:g} s", color=TEXT_COLOR)
+    handles, labels = [], []
+    for ax in axes[0]:
+        for handle, label in zip(*ax.get_legend_handles_labels()):
+            if label not in labels:
+                handles.append(handle)
+                labels.append(label)
+    fig.legend(handles, labels, loc="lower center", ncol=4, frameon=False, fontsize=8)
+    fig.tight_layout(rect=(0, 0.08, 1, 1))
+    fig.savefig(out_path, dpi=150)
+    plt.close(fig)
+    return out_path
+
+
 def plot_metric_by_rho(cells: list[dict], metric: str, ylabel: str, out_path: Path, log_y: bool = False) -> Path:
     """Small multiples, one panel per c, one line per mechanism, with 95% CI bars."""
     out_path.parent.mkdir(parents=True, exist_ok=True)

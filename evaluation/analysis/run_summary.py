@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import csv
 import json
+import math
 import statistics
 from pathlib import Path
 
@@ -33,11 +34,12 @@ def load_run_info(csv_path: Path) -> dict:
 
 
 def percentile(sorted_values: list[float], q: float) -> float:
-    """Nearest-rank percentile of an already sorted list."""
+    """q-quantile of an already sorted list: the [1 + q(n - 1)]-th element,
+    [.] rounded to the nearest integer (pe7, slide 35; Jain 1991)."""
     if not sorted_values:
         return float("nan")
-    rank = max(1, round(q * len(sorted_values)))
-    return sorted_values[min(rank, len(sorted_values)) - 1]
+    rank = math.floor(1 + q * (len(sorted_values) - 1) + 0.5)  # 1-based, halves round up
+    return sorted_values[rank - 1]
 
 
 def mean_or_nan(values: list[float]) -> float:
@@ -92,7 +94,10 @@ def summarize_csv(csv_path: Path, warmup_s: float, duration_s: float) -> dict:
     first = rows[0] if rows else {}
     return {"mechanism": first.get("mechanism", ""), "c": int(first.get("c", 0) or 0),
             "lambda": float(first.get("lambda", "nan") or "nan"), "rep": int(first.get("rep", 0) or 0),
-            "n_connection_errors": info.get("num_connection_errors", 0), **summary}
+            "n_connection_errors": info.get("num_connection_errors", 0),
+            # How late the load generator sent its requests (measured runs only):
+            # small values show the schedule was really open loop.
+            "send_late_p99_ms": info.get("send_late_p99_ms", float("nan")), **summary}
 
 
 def group_cells(run_summaries: list[dict], metrics: list[str], keys=("mechanism", "c", "lambda")) -> list[dict]:

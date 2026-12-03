@@ -22,7 +22,7 @@ class TestConservationAndLittle(unittest.TestCase):
         result = run_simulation(ModelSettings(num_cpu_servers=2, max_in_system=30), workload)
         self.assertEqual(len(result.rows), len(workload))
         self.assertEqual(sorted(row["req_id"] for row in result.rows), list(range(len(workload))))
-        socket = result.lp_stats["socket"]
+        socket = result.socket_stats
         self.assertEqual(socket["received"], socket["refused"] + socket["admitted"] + socket["rejected"])
         self.assertGreater(socket["rejected"], 0)  # overloaded on purpose: c = 2 at rho = 1.5
 

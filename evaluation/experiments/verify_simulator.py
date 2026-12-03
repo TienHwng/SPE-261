@@ -15,10 +15,9 @@ because the closed forms assume one CPU visit per request:
                   demand distribution, a second degeneracy check)
     processor sharing, c = 2, exponential  ->  d_io + M/M/2 (same birth-death
                   chain as two FIFO servers)
-- approximate case (must be within 5%):
-    thread pool with c >= T  ->  Allen-Cunneen M/G/T
-- the read step on the CPU has no closed form (the two CPU visits of a
-  request are correlated), so it is checked request by request against an
+- the thread pool (M/G/T, service d_io + cpu) and the read step on the CPU
+  have no exact closed form in the course material (the two CPU visits of a
+  request are correlated), so they are checked request by request against an
   independent implementation that does not use bkitevsim
   (simulation/reference_queue.py), with both queue orders, with processor
   sharing and a thread pool, with the GIL wait before a read, and in overload
@@ -31,11 +30,10 @@ because the closed forms assume one CPU visit per request:
 from __future__ import annotations
 
 import argparse
-import csv
-import math
 
 from evaluation.analysis import queueing_formulas as qf
 from evaluation.analysis.confidence_interval import mean_ci
+from evaluation.analysis.run_summary import write_table
 from evaluation.experiments import config
 from evaluation.experiments.workload import make_workload
 from simulation.build_model import ModelSettings, run_simulation
@@ -80,13 +78,6 @@ def build_cases() -> list[dict]:
     cases.append({"name": "M/M/2-PS behind d_io, rho=0.8", "kind": "exact",
                   "settings": ModelSettings(num_cpu_servers=2, read_on_cpu=False, sharing=True, warmup_ms=WARMUP_MS),
                   "formula": D_IO_MS + qf.mmc(lam, S_MS, 2)["W"], "lam": lam})
-    threads = config.NUM_THREADS
-    lam = 0.8 * threads / (D_IO_MS + S_MS)
-    cases.append({"name": f"M/G/{threads} pool, c={threads}, pool load 0.8", "kind": "approx",
-                  "settings": ModelSettings(num_cpu_servers=threads, num_threads=threads, read_on_cpu=False,
-                                            warmup_ms=WARMUP_MS),
-                  "formula": qf.mechanism_reference(lam, D_IO_MS, S_MS, threads, threads)["W"],
-                  "lam": lam})
     return cases
 
 
@@ -171,10 +162,7 @@ def main() -> None:
     for index, case in enumerate(cases):
         runs = [r for r in results if r["case"] == index]
         mean, half = mean_ci([r["R_mean_ms"] for r in runs])
-        if case["kind"] == "exact":
-            passed = abs(mean - case["formula"]) <= half
-        else:
-            passed = abs(mean - case["formula"]) <= 0.05 * case["formula"]
+        passed = abs(mean - case["formula"]) <= half
         line = {"case": case["name"], "kind": case["kind"], "formula_W_ms": round(case["formula"], 3),
                 "sim_W_ms": round(mean, 3), "ci_half_ms": round(half, 3),
                 "rel_error": round((mean - case["formula"]) / case["formula"], 4),
@@ -203,17 +191,8 @@ def main() -> None:
                   "passed": degenerate_ok})
     all_passed = all_passed and degenerate_ok
 
-    config.SUMMARY_DIR.mkdir(parents=True, exist_ok=True)
     out_path = config.SUMMARY_DIR / "verification.csv"
-    columns = []
-    for line in table:
-        for name in line:
-            if name not in columns:
-                columns.append(name)
-    with open(out_path, "w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=columns)
-        writer.writeheader()
-        writer.writerows(table)
+    write_table(out_path, table)
 
     for line in table:
         status = "PASS" if line["passed"] else "FAIL"

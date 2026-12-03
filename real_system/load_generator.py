@@ -12,10 +12,10 @@ sends back (see protocol.py).
 from __future__ import annotations
 
 import asyncio
-import statistics
 import time
 from typing import Callable
 
+from evaluation.analysis.run_summary import percentile
 from evaluation.experiments.workload import Request
 from real_system import protocol
 
@@ -143,8 +143,8 @@ async def run_load(port: int, schedule: list[Request], warmup_s: float, timeout_
     info = {
         "num_sent": len(rows),
         "sending_s": round(sending_s, 3),
-        "send_late_p50_ms": round(statistics.median(send_late_ms), 3) if send_late_ms else None,
-        "send_late_p99_ms": round(send_late_ms[int(0.99 * (len(send_late_ms) - 1))], 3) if send_late_ms else None,
+        "send_late_p50_ms": round(percentile(send_late_ms, 0.50), 3) if send_late_ms else None,
+        "send_late_p99_ms": round(percentile(send_late_ms, 0.99), 3) if send_late_ms else None,
         "num_refused": sum(1 for row in rows if row["status"] == "REFUSED"),
         "num_connection_errors": sum(1 for row in rows if row["status"] in ("ERR", "TIMEOUT", "ERR_CLOCK")),
     }

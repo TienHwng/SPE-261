@@ -45,7 +45,6 @@ class ThreadServer:
     def __init__(self, io_wait_ms: float, max_in_system: int, num_threads: int, burner: CpuBurner):
         self.io_wait_ms = io_wait_ms
         self.max_in_system = max_in_system  # K
-        self.num_threads = num_threads  # T
         self.burner = burner
         self.in_system = 0
         # Needed for real on 3.14t: without the GIL, += on a shared int is a race.

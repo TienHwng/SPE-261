@@ -33,7 +33,8 @@ REPS = (1, 2, 3)         # r; the rep number is also the seed
 MECHANISMS = ("asyncio", "threads", "threads_gil", "loom")
 CORE_LEVELS = (1, 2, 4, 6)          # c
 RHO_LEVELS = (0.2, 0.5, 0.8, 0.9)   # rho = lambda * s_cpu / c
-MIN_PHYSICAL_CORES_FOR_6 = 8        # c = 6 also needs 2 free cores for the load generator
+# A level of c runs only when the machine has c + 2 physical cores (2 for the
+# load generator); run_measurements skips the others, e.g. c = 6 below 8 cores.
 
 MECHANISM_LABELS = {
     "asyncio": "1. event loop (asyncio)",
@@ -44,7 +45,7 @@ MECHANISM_LABELS = {
 
 
 # Queue order on the CPU in the model (simulation/cpu_lp.py). Decided from
-# the phase 1 traces, not tuned: see docs/phase2/campaign-report.md.
+# the phase 1 traces, not tuned: see docs/phase2/README.md, section 4.
 COMPUTE_FIRST = {
     "asyncio": True,
     "threads": False,

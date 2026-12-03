@@ -15,7 +15,7 @@ import random
 import time
 
 from evaluation.experiments import config
-from real_system.measure_one_run import RunSettings, measure_one_run
+from real_system.measure_one_run import LOAD_GENERATOR_CORES, RunSettings, measure_one_run
 from real_system.windows_helpers import count_physical_cores
 
 PHASE1_MECHANISMS = ("asyncio", "loom")
@@ -25,12 +25,13 @@ ORDER_SEED = 2026
 
 
 def usable_core_levels() -> list[int]:
+    """The levels of c this machine can run: c cores for the server plus the load generator's."""
     physical_cores = count_physical_cores()
     levels = []
     for c in config.CORE_LEVELS:
-        if c == 6 and physical_cores < config.MIN_PHYSICAL_CORES_FOR_6:
-            print(f"skipping c = 6: this machine has {physical_cores} physical cores, "
-                  f"c = 6 needs {config.MIN_PHYSICAL_CORES_FOR_6}")
+        if c + LOAD_GENERATOR_CORES > physical_cores:
+            print(f"skipping c = {c}: needs {c + LOAD_GENERATOR_CORES} physical cores, "
+                  f"this machine has {physical_cores}")
             continue
         levels.append(c)
     return levels

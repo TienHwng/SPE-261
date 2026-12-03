@@ -3,18 +3,11 @@ from __future__ import annotations
 
 import asyncio
 from collections import deque
-from dataclasses import dataclass, field
-
 from bkitevsim.core import BkSysCoLogicalProcess, BkSysLogicalProcessState, Event
 from simulation.event_types import ServerEventType
 
 # Work left below this (ms) counts as done; guards against float rounding.
 DONE_EPSILON_MS = 1e-7
-
-
-@dataclass
-class CpuState(BkSysLogicalProcessState):
-    stats: dict = field(default_factory=lambda: {"reads": 0, "computes": 0, "busy_ms": 0.0})
 
 
 class CpuLP(BkSysCoLogicalProcess):
@@ -57,7 +50,7 @@ class CpuLP(BkSysCoLogicalProcess):
     def __init__(self, lp_id: int, read_done_lp_id: int, reply_lp_id: int, num_servers: int,
                  cpu_scale: float = 1.0, read_ms: float = 0.0, cpu_fixed_ms: float | None = None,
                  compute_first: bool = False, sharing: bool = False, read_gil_wait_ms: float = 0.0):
-        super().__init__(lp_id, CpuState())
+        super().__init__(lp_id, BkSysLogicalProcessState())
         self.read_done_lp_id = read_done_lp_id  # where a request goes after its read
         self.reply_lp_id = reply_lp_id          # where it goes after its compute
         self.num_servers = num_servers          # c
@@ -107,12 +100,10 @@ class CpuLP(BkSysCoLogicalProcess):
 
     def _read_done(self, now: float, record: dict) -> None:
         record["t_recv_server"] = now
-        self.state.stats["reads"] += 1
         self._send(now, self.read_done_lp_id, ServerEventType.READ_DONE, record)
 
     def _compute_done(self, now: float, record: dict) -> None:
         record["t_cpu_end"] = now
-        self.state.stats["computes"] += 1
         self._send(now, self.reply_lp_id, ServerEventType.APP_ACK, record)
 
     def _send(self, now: float, receiver_id: int, event_type: ServerEventType, record: dict) -> None:
@@ -155,7 +146,6 @@ class CpuLP(BkSysCoLogicalProcess):
                 self._compute_done(self._event_loop.current_time, record)
 
     async def _run_for(self, service_ms: float) -> None:
-        self.state.stats["busy_ms"] += service_ms
         if service_ms > 0:
             await self.advance_time(service_ms)
 
@@ -172,7 +162,6 @@ class CpuLP(BkSysCoLogicalProcess):
         else:
             record["t_cpu_start"] = now  # its thread starts computing at once
             demand = self.compute_ms(record)
-            self.state.stats["busy_ms"] += demand
             self.in_service[self.arrivals] = [demand, "compute", record]
         self._share_update(now)
 
@@ -189,7 +178,6 @@ class CpuLP(BkSysCoLogicalProcess):
             if not self.reading and self.reads:
                 number, record = self.reads.popleft()
                 self.reading = True
-                self.state.stats["busy_ms"] += self.read_ms
                 if self.read_gil_wait_ms > 0 and self.in_service:
                     self.send_event(Event(timestamp=now + self.read_gil_wait_ms, sender_id=self.lp_id,
                                           receiver_id=self.lp_id, event_type=ServerEventType.GIL_READY.value,

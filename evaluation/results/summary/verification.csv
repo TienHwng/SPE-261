@@ -10,7 +10,6 @@ case,kind,formula_W_ms,sim_W_ms,ci_half_ms,rel_error,conserved,little_max_rel_ga
 "M/M/1-PS behind d_io, rho=0.8",exact,200.0,202.262,17.133,0.0113,True,0.0009,True,,,
 "M/D/1-PS behind d_io, rho=0.8",exact,200.0,195.215,6.174,-0.0239,True,0.0006,True,,,
 "M/M/2-PS behind d_io, rho=0.8",exact,155.556,153.879,5.067,-0.0108,True,0.0004,True,,,
-"M/G/16 pool, c=16, pool load 0.8",approx,125.875,126.047,1.372,0.0014,True,0.0003,True,,,
 "read step, FIFO, c=1, rho=0.5: = independent code",consistency,,,,,,,True,,,0.001
 "read step, FIFO, c=1, rho=0.9: = independent code",consistency,,,,,,,True,,,0.001
 "read step, FIFO, c=4, rho=0.9: = independent code",consistency,,,,,,,True,,,0.001

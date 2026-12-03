@@ -103,7 +103,7 @@ Lý do có lượt "read" (thêm khi viết code, 2026-11-26): ở server thật
 ## 6. Tham chiếu giải tích (dùng cho verify và validate)
 
 - **Cơ chế 1 và 3:** IOwait cố định là trạm vô hạn người, nên dòng vào CPU vẫn là Poisson và CPU là M/M/c. Vì vậy W = d_io + Wq(M/M/c, Erlang C) + s_cpu, **chính xác** (bài giảng pe4; Jain chương 31).
-- **Cơ chế 2:** pool là M/G/T với thời gian phục vụ d_io + cpu. Chỉ có **xấp xỉ** Allen–Cunneen khi c ≥ T. Các trường hợp còn lại không có công thức đóng, nên dùng mô phỏng.
+- **Cơ chế 2:** pool là M/G/T với thời gian phục vụ d_io + cpu. Slide và Jain không có công thức đóng cho trường hợp này, nên pool được kiểm tra bằng bản cài đặt độc lập (`simulation/reference_queue.py`, so từng request) và bằng ca suy biến (T = 10 000 phải giống hệt không có pool).
 - Đã kiểm tra độc lập bằng Monte Carlo (300k request × 5 seed): cả 6 trường hợp M/M/1, M/D/1 và tandem I/O → M/M/c đều có giá trị công thức nằm trong CI 95%.
 
 ## 7. Thiết kế thí nghiệm (A2, A3, A9)

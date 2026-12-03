@@ -98,10 +98,16 @@ class TestFactorialDesign(unittest.TestCase):
 
 
 class TestRunSummary(unittest.TestCase):
-    def test_percentile_nearest_rank(self):
+    def test_percentile_element_of_pe7(self):
+        # [1 + q(n - 1)]-th element: n = 100 gives 95.05 -> 95 and 50.5 -> 51
         values = list(range(1, 101))
         self.assertEqual(percentile(values, 0.95), 95)
-        self.assertEqual(percentile(values, 0.50), 50)
+        self.assertEqual(percentile(values, 0.50), 51)
+        # n = 11: exactly the 1 + 10q-th element, ends included
+        values = list(range(11))
+        self.assertEqual(percentile(values, 0.0), 0)
+        self.assertEqual(percentile(values, 0.9), 9)
+        self.assertEqual(percentile(values, 1.0), 10)
 
     def test_warmup_rows_are_dropped(self):
         def row(t_send, status="OK"):

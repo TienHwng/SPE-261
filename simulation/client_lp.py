@@ -1,16 +1,9 @@
 """ClientLP: the load generator of the model."""
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-
 from bkitevsim.core import BkSysCoLogicalProcess, BkSysLogicalProcessState, Event
 from evaluation.experiments.workload import Request
 from simulation.event_types import COLLECTOR_LP_ID, ServerEventType
-
-
-@dataclass
-class ClientState(BkSysLogicalProcessState):
-    stats: dict = field(default_factory=lambda: {"sent": 0, "replies": 0})
 
 
 class ClientLP(BkSysCoLogicalProcess):
@@ -22,7 +15,7 @@ class ClientLP(BkSysCoLogicalProcess):
     """
 
     def __init__(self, lp_id: int, socket_lp_id: int, workload: list[Request], network_delay_ms: float):
-        super().__init__(lp_id, ClientState())
+        super().__init__(lp_id, BkSysLogicalProcessState())
         self.socket_lp_id = socket_lp_id
         self.workload = workload
         self.network_delay_ms = network_delay_ms
@@ -34,7 +27,6 @@ class ClientLP(BkSysCoLogicalProcess):
             self.send_event(Event(timestamp=t_send + self.network_delay_ms, sender_id=self.lp_id,
                                   receiver_id=self.socket_lp_id,
                                   event_type=ServerEventType.NETWORK_DATA.value, payload=record))
-            self.state.stats["sent"] += 1
 
     def handle_event(self, event: Event) -> None:
         if event.event_type == ServerEventType.REPLY.value:
@@ -50,6 +42,5 @@ class ClientLP(BkSysCoLogicalProcess):
             # minus what the server spent between reading and replying.
             server_ms = record["t_reply"] - record["t_recv_server"]
             record["net_overhead"] = record["t_recv_client"] - record["t_send"] - server_ms
-        self.state.stats["replies"] += 1
         self.send_event(Event(timestamp=event.timestamp, sender_id=self.lp_id, receiver_id=COLLECTOR_LP_ID,
                               event_type=ServerEventType.RESULT.value, payload=record))

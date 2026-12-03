@@ -27,7 +27,7 @@ evaluation/                  công cụ đánh giá: phân tích, các bước t
   analysis/                    công thức hàng đợi, CI, tóm tắt 1 lần đo, thiết kế 2^k và ANOVA, vẽ hình
   experiments/                 config.py (mọi tham số), workload.py (dòng request dùng chung)
                                verify_simulator.py, run_measurements.py, run_simulations.py,
-                               validate_model.py, analyze_results.py
+                               check_warmup.py, validate_model.py, analyze_results.py
   results/                     raw/real/phase1|phase2/*.csv (đo), raw/sim/phase1|phase2/*.csv (mô phỏng), summary/, figures/
 tests/                       test_bkitevsim_fixes.py, test_simulation.py, test_analysis.py, test_real_system.py
 ```
@@ -43,8 +43,9 @@ make test                     # 65 test, khoảng 20 s
 make verify                   # bước 6a: mô hình so với công thức, khoảng 1 phút
 make measure PHASE=1          # đo pha 1 (24 lần đo, khoảng 15 phút)
 make measure PHASE=2          # đo pha 2 (khoảng 1.5 giờ). KHÔNG dùng máy trong lúc đo
+make warmup PHASE=2           # kiểm tra warm-up: trung bình trượt qua các replication (pe7)
 make simulate PHASE=2         # hiệu chuẩn rồi mô phỏng mọi ô đã đo
-make validate PHASE=2         # bước 6b: mô phỏng so với số đo
+make validate PHASE=2         # bước 6b: mô phỏng so với số đo (CI ghép cặp, ±10%)
 make analyze PHASE=2          # bước 9: bảng CI, hiệu ứng / ANOVA, so sánh từng cặp cơ chế, hình
 ```
 
@@ -308,7 +309,6 @@ Kết quả lần chạy ngày 2026-11-27 (300 s × 5 replication mỗi ca):
 | d_io + M/M/1-PS, ρ = 0.8: s/(1−ρ) | 200.0 | 202.3 ± 17.1 |
 | d_io + M/D/1-PS, ρ = 0.8 (PS không phụ thuộc phân phối: cùng công thức) | 200.0 | 195.2 ± 6.2 |
 | d_io + M/M/2-PS, ρ = 0.8 (cùng chuỗi sinh–tử với M/M/2) | 155.6 | 153.9 ± 5.1 |
-| Pool M/G/16, xấp xỉ Allen–Cunneen | 125.9 | 126.1 ± 1.4 |
 
 Các kiểm tra khác:
 - **So với bản cài đặt độc lập** (`reference_queue.py`, không dùng bkitevsim, viết theo kiểu khác): từng request phải có cùng trạng thái (OK, REJ, REFUSED) và cùng thời gian phản hồi. Có 11 ca: FIFO và compute trước ở c = 1, 4; processor sharing kèm pool ở c = 1, 4; GIL chờ 10 ms; và quá tải ρ = 2, nơi cả K lẫn backlog cùng tác động. Lệch lớn nhất là 0.001 ms; riêng processor sharing quá tải là 0.023 ms, do sai số làm tròn số thực cộng dồn qua 120 s.
@@ -321,7 +321,7 @@ Các kiểm tra khác:
 
 Phase 2, 48 ô (`evaluation/results/summary/validation_phase2.csv`):
 
-- **Ô dự đoán, chưa quá tải (22 ô):** 21/22 ô có giá trị mô phỏng nằm trong khoảng tin cậy 95% của số đo; 8/22 ô trong ±10%; bản chẩn đoán đạt 18/22 ô trong ±10%. Trước khi sửa mô hình thread: 18/22, 8/22 và 12/22.
+- **Ô dự đoán, chưa quá tải (22 ô):** 18/22 ô có 0 nằm trong CI 95% ghép cặp của (mô phỏng − đo) (Jain 13.4.1: lần mô phỏng và lần đo cùng seed nên là quan sát ghép cặp); 8/22 ô trong ±10% (ngưỡng do nhóm chọn); bản chẩn đoán đạt 18/22 ô trong ±10%. Với r = 3, CI ghép cặp rộng, nên "0 nằm trong CI" là phép thử yếu, vì vậy báo cáo thêm sai số tương đối.
 - **Ô quá tải (14 ô):** thông lượng khớp trong ±10% ở 13/14 ô, tỉ lệ không được phục vụ khớp trong vài điểm phần trăm. R của threads_gil quá tải lệch −13% tới +25% (trước khi sửa: −35% tới −37%). R của asyncio quá tải vẫn thấp hơn thật khoảng 25%.
 
 Việc còn mở:
@@ -331,4 +331,4 @@ Việc còn mở:
 3. **threads không GIL ở tải cao chậm hơn cả hai kiểu mô hình.** Ở c=1 λ=40: thật 248 ms, processor sharing 167 ms, mỗi core một việc 216 ms (cùng hiệu chỉnh, chỉ đổi kiểu dùng CPU). Thời gian compute bị kéo dài 2–4 lần chứng tỏ hệ điều hành có xen kẽ các thread, nhưng quantum của Windows (cỡ vài chục ms, so với 20 ms CPU mỗi request) và việc ưu tiên thread vừa thức dậy làm nó không phải processor sharing lý tưởng. Chưa mô hình hóa.
 4. **Mỗi ô chỉ có r = 3 lần lặp,** nên ở tải cao khoảng tin cậy rất rộng (ví dụ 1622 ± 1924 ms). "Nằm trong khoảng tin cậy" là một phép thử yếu.
 5. **ρ được tính theo số core,** nhưng asyncio và threads_gil chỉ có một "quầy". Ở c = 2 và c = 4 chúng chạy ở ρ thật từ 1,0 tới 3,6, nên trong ANOVA yếu tố c và ρ bị trộn với cơ chế.
-6. **`report.md`** trong thư mục này vẫn là phân tích của thiết kế cũ. Phải viết lại.
+6. **Warm-up 5 s chỉ được kiểm chứng một phần** (`make warmup`, trung bình trượt qua các replication, pe7). R tăng từ lúc hệ thống rỗng tới khoảng giây thứ 5–6, nên 5 s bỏ đúng phần khởi động, và ở tải thấp đường cong phẳng ngay sau đó. Ở ρ ≥ 0.8 đường cong không đi ngang: các cơ chế lên xuống cùng nhịp vì dùng chung seed, tức dao động do workload, lớn hơn hiệu ứng transient, nên với 30 s và r = 3 không xác định được điểm gãy. Vài ô chưa tới 1% request không được phục vụ nhưng R tăng suốt lần đo (asyncio c = 2 λ = 50, threads_gil c = 2 λ = 50, threads c = 2 λ = 90): chúng không có trạng thái ổn định.

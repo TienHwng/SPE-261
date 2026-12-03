@@ -56,7 +56,7 @@ class SimulationResult:
     rows: list[dict]
     mean_in_system: float                # time-weighted N after warm-up
     end_ms: float
-    lp_stats: dict
+    socket_stats: dict                   # request counts at the socket (conservation check)
     loop_stats: dict
 
 
@@ -116,7 +116,7 @@ def run_simulation(settings: ModelSettings, workload: list[Request]) -> Simulati
     end_ms = event_loop.current_time
     rows = sorted(lps["collector"].rows, key=lambda row: row["req_id"])
     return SimulationResult(rows=rows, mean_in_system=lps["socket"].number_in_system.mean(end_ms), end_ms=end_ms,
-                            lp_stats={name: dict(lp.state.stats) for name, lp in lps.items()},
+                            socket_stats=dict(lps["socket"].state.stats),
                             loop_stats=loop_stats)
 
 
@@ -147,7 +147,7 @@ def main() -> None:
     print(f"{args.mechanism} c={args.num_cores} lambda={args.rate:g}: {len(result.rows)} requests, "
           f"R mean {mean_response_ms:.2f} ms, N mean {result.mean_in_system:.2f}, "
           f"wall {result.loop_stats['wall_time']:.2f} s")
-    print(result.lp_stats)
+    print(result.socket_stats)
     if args.out:
         write_rows(args.out, args.mechanism, args.num_cores, args.rate, args.rep, result.rows)
 

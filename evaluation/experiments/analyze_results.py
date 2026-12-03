@@ -114,6 +114,8 @@ def main() -> None:
     bad = [run for run in runs if run["n_connection_errors"]]
     if bad:
         print(f"WARNING: {len(bad)} runs had connection errors and should be rerun")
+    print(f"load generator: largest p99 of the send delay over {len(runs)} runs "
+          f"{max(run['send_late_p99_ms'] for run in runs):.2f} ms")
     tag = f"phase{args.phase}"
     write_table(config.SUMMARY_DIR / f"real_runs_{tag}.csv", runs)
     cells = group_cells(runs, METRICS)
