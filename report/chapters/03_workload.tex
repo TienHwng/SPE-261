@@ -1,0 +1,10 @@
+\section{Workload}\label{sec:workload}
+
+The load generator (\texttt{real\_system/load\_generator.py}) is one Python \texttt{asyncio} program for all servers. It works in open loop:
+
+\begin{itemize}
+  \item Before the run it draws exponential gaps at rate $\lambda$ and, for each request, a CPU demand from an exponential distribution with mean $s_{\mathrm{cpu}} = 20$~ms.
+  \item It sends each request at its time on a new connection, without waiting for earlier replies.
+  \item It runs on the same machine as the server, pinned to the last two physical cores.
+  \item It takes $t_{\mathrm{send}}$ before it connects and $t_{\mathrm{recv\_client}}$ when the reply line arrives.
+\end{itemize}

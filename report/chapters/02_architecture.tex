@@ -1,0 +1,110 @@
+\section{Architecture and class diagrams}\label{sec:architecture}
+
+\subsection{Real system}\label{sec:arch-real}
+
+\subsection{Simulation on bkitevsim}\label{sec:arch-sim}
+
+The model extends \texttt{scenarios/\allowbreak coroutine\_network\_sim.py}: it keeps its socket logical process (LP) and three event types, replaces the application LP with thread pool, I/O wait and CPU LPs, and adds client and collector LPs.
+
+Every LP is a subclass of \texttt{BkSysCoLogicalProcess}. \texttt{simulation/build\_model.py} creates them, registers them on one \texttt{BkSysCoEventLoop} and turns on the group's fixes to the framework with \texttt{fixes.set\_fixed(True)}. \Cref{tab:lps} lists the LP classes.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Logical processes of the model}\label{tab:lps}
+  \begin{tabularx}{\textwidth}{@{}P{0.27\textwidth}cL@{}}
+    \toprule
+    Class and file & Id & Role \\
+    \midrule
+    \texttt{ClientLP}, \texttt{client\_lp.py} & 1 & Sends the open-loop schedule as \texttt{NETWORK\_DATA} events. On a \texttt{REPLY} it computes the network overhead and sends a \texttt{RESULT} to the collector. \\
+    \texttt{SocketLP}, \texttt{socket\_lp.py} & 2 & Refuses a connection when the listen queue is full (\texttt{REFUSED}). Sends the request to the CPU to be read. After the read it checks $K$ (\texttt{REJ}) and sends the request on with \texttt{APP\_DATA}. On \texttt{APP\_ACK} it sends the \texttt{REPLY}. \\
+    \texttt{ThreadPoolLP}, \texttt{thread\_pool\_lp.py} & 3 & Kernel thread servers only. Holds $T$ tokens. A request takes one before its I/O wait and gives it back after its CPU work. Requests without a token wait in arrival order. \\
+    \texttt{IoWaitLP}, \texttt{io\_wait\_lp.py} & 4 & The I/O wait. Any number of requests wait at the same time. Sends the CPU work as an event dated $d_{\mathrm{io}}$ later. \\
+    \texttt{CpuLP}, \texttt{cpu\_lp.py} & 5 & The $c$ CPU servers. A request visits it twice, to be read and to compute. \\
+    \texttt{CollectorLP}, \texttt{collector\_lp.py} & 6 & Keeps one row per request in the format of the measured runs. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\texttt{CpuLP} has three serving modes:
+
+\begin{itemize}
+  \item One job per server, in arrival order: $c$ worker tasks run in one \texttt{asyncio.TaskGroup}, and each task serves one job to the end.
+  \item One job per server, compute first: as above, but the model serves a waiting computation before a waiting read.
+  \item Processor sharing: all jobs in service share the $c$ servers, and the server's main thread does one read at a time.
+\end{itemize}
+
+\Cref{tab:events} lists the event types, defined in \texttt{simulation/event\_types.py}.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Event types of the model}\label{tab:events}
+  \begin{tabularx}{\textwidth}{@{}P{0.2\textwidth}P{0.3\textwidth}L@{}}
+    \toprule
+    Event type & From and to & Meaning \\
+    \midrule
+    \texttt{NETWORK\_DATA} & Client to socket & A request arrives. \\
+    \texttt{CPU\_WORK} & Socket or I/O wait to CPU & A read or a computation to serve. \\
+    \texttt{READ\_DONE} & CPU to socket & The request has been read. \\
+    \texttt{APP\_DATA} & Socket to thread pool or I/O wait, thread pool to I/O wait & The request starts its I/O wait. \\
+    \texttt{APP\_ACK} & CPU to socket, or CPU to thread pool to socket & The request is finished. \\
+    \texttt{CPU\_TICK} & CPU to itself & The next completion under processor sharing. \\
+    \texttt{GIL\_READY} & CPU to itself & The main thread has the GIL back for a read. \\
+    \texttt{REPLY} & Socket to client & The answer: \texttt{OK}, \texttt{REJ} or \texttt{REFUSED}. \\
+    \texttt{RESULT} & Client to collector & All timestamps of one request. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\Cref{tab:mapping} shows how each mechanism sets the model. These settings are made in \texttt{simulation/\allowbreak build\_model.py} and \texttt{evaluation/\allowbreak experiments/\allowbreak config.py}.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Model settings for each mechanism}\label{tab:mapping}
+  \begin{tabularx}{\textwidth}{@{}P{0.15\textwidth}P{0.12\textwidth}P{0.12\textwidth}L@{}}
+    \toprule
+    Mechanism & CPU servers & Thread pool & CPU discipline \\
+    \midrule
+    \texttt{asyncio} & 1 & None & One job per server. The model serves a waiting computation before a waiting read. \\
+    \texttt{threads} & $c$ & $T = 16$ & Modelled as processor sharing, because up to $T = 16$ threads are time-sliced by the OS on $c$ cores. \\
+    \texttt{threads\_gil} & 1 & $T = 16$ & Modelled as processor sharing, because up to $T = 16$ threads share one GIL. Before a read, while anything computes, the main thread waits $2 \times 5$~ms for the GIL. \\
+    \texttt{loom} & $c$ & None & One job per server. The model serves a waiting computation before a waiting read. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The order for \texttt{asyncio} and \texttt{loom} is a modelling choice.
+
+The GIL wait of $2 \times 5$~ms is derived, not fitted to the measurements: 5~ms is the default switch interval of Python, \texttt{sys.getswitchinterval()}, and the main thread of \texttt{real\_system/\allowbreak servers/\allowbreak thread\_server.py} releases the GIL twice per request, in \texttt{listener.accept} and \texttt{conn.recv}, so it waits twice.
+
+\subsubsection{Changes to bkitevsim}\label{sec:arch-fixes}
+
+While building the model, the group met twelve issues in \texttt{bkitevsim} (\cref{tab:fixes}). Each one is reproduced by a test in \texttt{tests/\allowbreak test\_bkitevsim\_fixes.py}, which fails with the original code and passes with the fixes. The original code of the framework is kept line for line: each method with an issue starts with a two-line switch, marked \texttt{[IS\_FIXED]}, that calls a fixed copy when the fixes are on. \texttt{fixes.set\_fixed(True)} switches the fixes on for the objects created after it. F12 is decided at import time, so only the environment variable \texttt{IS\_FIXED=1} switches it on. The model needs F1 and F5, because without them it loses events when the CPU has several workers.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Fixes to bkitevsim, from \texttt{bkitevsim/fixes.py}}\label{tab:fixes}
+  \begin{tabularx}{\textwidth}{@{}lP{0.27\textwidth}LP{0.22\textwidth}@{}}
+    \toprule
+    Id & Where & What was wrong and how it shows & What the fix changes \\
+    \midrule
+    F1 & \texttt{wait\_for} of the coroutine LP & An event that arrives while the LP is not waiting stays in the buffer, which \texttt{wait\_for} does not read. The event is lost. & Reads the buffer before it waits. \\
+    F2 & \texttt{wait\_for}, \texttt{wait\_for\_multiple} & The event that wakes a waiter is also put in the buffer. It is returned twice. & Drops the copy in the buffer. \\
+    F3 & \texttt{wait\_for\_event}, \texttt{wait\_for\_multiple} & The timeout counts wall-clock seconds. When it expires the code raises \texttt{NameError} or \texttt{RuntimeError}. & Counts simulated time and raises \texttt{asyncio.TimeoutError}. \\
+    F4 & \texttt{\_run\_async} & Several tasks in one LP (\texttt{asyncio.gather} or \texttt{TaskGroup}) hang the loop: the ready state belongs to the whole LP, so time never advances. & Advances time only when the ready queue of \texttt{asyncio} is empty. \\
+    F5 & \texttt{\_process\_events\_\allowbreak at\_current\_time} & One event wakes every task of the LP that waits for its type, so $c$ workers get the same job. & Gives each event to one waiter, in arrival order. \\
+    F6 & \texttt{schedule\_event} & An event with a past timestamp is delivered, and the local time of the LP goes back. & Raises \texttt{ValueError}. \\
+    F7 & \texttt{\_process\_events\_\allowbreak at\_current\_time}, \texttt{\_run\_async} & An exception in \texttt{handle\_event} or in an LP coroutine is only logged, and the run goes on with wrong numbers. & Raises the exception from \texttt{run()}. \\
+    F8 & \texttt{wait\_until\_time}, \texttt{\_create\_lp\_tasks} & The statistics \texttt{context\_switches} and \texttt{coroutines\_scheduled} are always 0. & Counts them. \\
+    F9 & \texttt{\_run\_async} & The end messages are swapped: the run reports stranded LPs when none is left, and all LPs terminated when some remain. & Reports the right message. \\
+    F10 & \texttt{\_advance\_time\_\allowbreak to\_next\_event} & Reads the internal fields of \texttt{LadderQueue} (\texttt{\_buckets}, \texttt{\_heap}). & Uses \texttt{peek\_priority()} only and skips cancelled timers. \\
+    F11 & \texttt{LadderQueue.\allowbreak \_get\_bucket\_index} & The bucket index is taken modulo 1024, so after $t = 1024 \times$ the bucket width events leave out of time order. & Removes the modulo. \\
+    F12 & \texttt{ladder\_queue.py}, \texttt{priority\_queue.py} & Importing \texttt{bkitevsim.queues} before \texttt{bkitevsim.core} fails with an import cycle. & Imports \texttt{Event} later. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Class diagram}\label{sec:arch-class}

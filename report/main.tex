@@ -1,65 +1,25 @@
-% =============================================================================
-%  main.tex -- entry point of the report.   Build:  latexmk   (in report/)
-%
-%    config/metadata.tex       title, course, instructor, members  <- edit first
-%    config/abbreviations.tex  abbreviations used with \ac{...}
-%    config/notation.tex       symbols for the "List of Symbols" (not loaded; see below)
-%    config/report.sty         packages, layout, macros (no report text)
-%    config/assets/            school logo, cover background (template images)
-%    frontmatter/              pages before the table of contents
-%    chapters/                 one file per section of the report
-%    images/                   report figures (\includegraphics{name} looks here)
-% =============================================================================
 \documentclass[a4paper]{article}
 
-% Options (any combination):
-%   english | vietnamese    language of headings, cover and tables
-%   final   | draft         draft shows \todo notes and a DRAFT watermark
-%   print                   black links, for printing on paper
-%   lists                   list of figures and list of tables
-% e.g. \usepackage[vietnamese,draft]{config/report}
-\usepackage[lists]{config/report}
+\usepackage{config/report}
 \input{config/metadata}
-\input{config/abbreviations}
-% List of Symbols is off: uncomment the next line to bring it back.
-% \input{config/notation}
 
-% Extra row height in every table (the template default is 1.0).
 \renewcommand{\arraystretch}{1.2}
 
 \begin{document}
 
-% --- Front matter -------------------------------------------------------------
 \makecover
-% Member list & lecturer's assessment, built from \addmember. Hidden from the
-% submitted report for now: the team workmap is chapters/00_team-declaration.
-% \input{frontmatter/members}
-% \input{frontmatter/declaration}   % declaration page, if the course asks
 \clearpage
 {\hypersetup{linkcolor=black}\tableofcontents}
-\listoftodos                % list of \todo / \note, printed only in [draft]
-\printfrontlists            % figures/tables [lists], abbreviations, symbols
 \clearpage
 
-% --- Main matter (the chapters follow on the same page) -----------------------
 \input{chapters/00_team-declaration}
-\input{chapters/01_introduction}
-\input{chapters/02_goals-system}
-\input{chapters/03_services-outcomes}
-\input{chapters/04_metrics}
-\input{chapters/05_parameters}
-\input{chapters/06_factors}
-\input{chapters/07_evaluation-technique}
-\input{chapters/08_workload}
-\input{chapters/09_architecture}
-\input{chapters/10_experiment-design}
-\input{chapters/11_verification-validation}
-\input{chapters/12_data-analysis}
-\input{chapters/13_conclusion}
-\input{chapters/14_user-manual}
+\input{chapters/01_specification}
+\input{chapters/02_architecture}
+\input{chapters/03_workload}
+\input{chapters/04_experiments}
+\input{chapters/05_verification-validation}
+\input{chapters/06_user-manual}
 
-% --- Back matter --------------------------------------------------------------
-\nocite{*}                  % list every entry of the .bib, cited or not
 \bibliographystyle{IEEEtran}
 \bibliography{bib/references}
 

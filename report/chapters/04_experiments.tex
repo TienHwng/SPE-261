@@ -1,0 +1,6 @@
+\section{Experiments}\label{sec:experiments}
+
+\begin{itemize}
+  \item Each server is pinned to its first $c$ physical cores, one logical CPU per core.
+  \item Each run records the CPU time of the server process, read with the Windows call \texttt{GetProcessTimes}. It gives the CPU time per request used to calibrate the simulation.
+\end{itemize}

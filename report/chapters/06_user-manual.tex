@@ -1,0 +1,50 @@
+\section{User manual}\label{sec:manual}
+
+\subsection*{Requirements}
+
+\begin{itemize}
+  \item Windows. The measurement code reads the CPU time of the server process with \texttt{GetProcessTimes}, which is implemented only for Windows.
+  \item \texttt{uv}, then \texttt{uv sync} in the repository folder. The Python version is set in \texttt{.python-version} (3.14).
+  \item Free-threaded Python for the kernel thread server: \texttt{uv python install 3.14t}.
+  \item JDK 25 unpacked in \texttt{temp/jdk/jdk-25*}. Without it the scripts use the \texttt{java} found on the path.
+  \item GNU make. On Windows the Makefile runs its recipes with Git Bash.
+  \item \texttt{latexmk} and \texttt{pdflatex} to build this report.
+\end{itemize}
+
+\subsection*{Commands}
+
+All commands run from the repository folder. The make variable \texttt{PHASE} selects the experiment stage: 1 or 2, and 2 when it is not given.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Make targets}\label{tab:make}
+  \begin{tabularx}{\textwidth}{@{}P{0.3\textwidth}L@{}}
+    \toprule
+    Command & What it does \\
+    \midrule
+    \texttt{make test} & Runs the unit tests in \texttt{tests/}. \\
+    \texttt{make verify} & Runs \texttt{evaluation.experiments.verify\_simulator} and writes \texttt{evaluation/results/summary/verification.csv}. \\
+    \texttt{make measure PHASE=<N>} & Measures the real servers. Writes one CSV and one JSON file per run in \texttt{evaluation/results/raw/real/phase<N>/}. \\
+    \texttt{make simulate PHASE=<N>} & Calibrates the model and simulates every measured run. Writes \texttt{evaluation/results/raw/sim/phase<N>/} and the files \texttt{calibration\_phase<N>.csv}, \texttt{sim\_runs\_phase<N>.csv} and \texttt{sim\_runs\_phase<N>\_diagnostic.csv} in \texttt{evaluation/results/summary/}. \\
+    \texttt{make validate PHASE=<N>} & Compares the simulation with the measurements. Writes \texttt{evaluation/results/summary/validation\_phase<N>.csv} and the figures \texttt{evaluation/results/figures/validation\_phase<N>\_c<c>.png}. \\
+    \texttt{make analyze PHASE=<N>} & Writes the tables of runs and cells, the effects of stage 1 or the ANOVA of stage 2 in \texttt{evaluation/results/summary/}, and the figures in \texttt{evaluation/results/figures/}. \\
+    \texttt{make pipeline PHASE=<N>} & Runs \texttt{measure}, \texttt{warmup}, \texttt{simulate}, \texttt{validate} and \texttt{analyze}. \\
+    \texttt{make report} & Builds \texttt{report/main.pdf} with \texttt{latexmk}. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Stage 1 (screening) runs \texttt{asyncio} and \texttt{loom} at $c = 1$ and $c = 4$, at 20 and 80 percent of the limit $c / s_{\mathrm{cpu}}$, with 3 repetitions each. Stage 2 (full design with ANOVA) runs every mechanism at every usable $c$ and every $\lambda$ level of \cref{tab:lambda}. \texttt{uv run python -m evaluation.experiments.run\_measurements -{}-phase 2 -{}-dry-run} prints the list of runs without measuring.
+
+One measured run or one simulated run can be started alone:
+
+{\small
+\begin{itemize}
+  \item \texttt{uv run python -m real\_system.measure\_one\_run -{}-mechanism loom -{}-num-cores 4 -{}-rate 160 -{}-rep 1}
+  \item \texttt{uv run python -m simulation.build\_model -{}-mechanism loom -{}-num-cores 4 -{}-rate 160 -{}-rep 1}
+\end{itemize}
+}
+
+The mechanism is one of \texttt{asyncio}, \texttt{threads}, \texttt{threads\_gil} and \texttt{loom}. \texttt{-{}-rep} is also the seed.
+
