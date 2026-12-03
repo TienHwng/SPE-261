@@ -21,7 +21,7 @@ indent_size = 2
 [*.md]
 trim_trailing_whitespace = false
 
-# Instructor's framework and demos: do not reformat on save
+# Instructor's framework: do not reformat on save
 # (avoids whitespace-only diffs against the original code)
 [{bkitevsim,apps,scenarios}/**]
 insert_final_newline = false

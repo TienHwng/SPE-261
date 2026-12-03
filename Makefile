@@ -55,7 +55,7 @@ endif
 
 PIP ?= uv pip
 
-.PHONY: help demo verify measure simulate validate analyze pipeline samples scenario-coroutine app-distributed app-synchronous run-apps clean clean-all report clean-report clean-report-all install test test-verbose
+.PHONY: help verify measure simulate validate analyze pipeline samples scenario-coroutine app-distributed app-synchronous run-apps clean clean-all report clean-report clean-report-all install test test-verbose
 
 # Default target
 help:
@@ -87,10 +87,6 @@ samples: scenario-coroutine app-distributed app-synchronous
 # IS_FIXED=1 runs the team's bkitevsim fixes, unset/0 runs the instructor's original code
 # (see bkitevsim/fixes.py). Works on every target, e.g. `make scenario-coroutine IS_FIXED=1`.
 export IS_FIXED
-
-# asyncio behaviour demo: make demo [SECTIONS="trace lost dup mm1 block timeout ladder"] [IS_FIXED=1]
-demo:
-	$(PYTHON) -m demos.asyncio_phenomena $(SECTIONS)
 
 # Component tests of the bkitevsim fixes (each bug: original shows it, fixed does not)
 test:
