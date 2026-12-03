@@ -2,10 +2,11 @@
 from __future__ import annotations
 
 import math
+import statistics
 import unittest
 
 from evaluation.analysis import queueing_formulas as qf
-from evaluation.analysis.confidence_interval import f_survival, mean_ci, t_quantile
+from evaluation.analysis.confidence_interval import f_survival, mean_ci, paired_difference_ci, t_quantile
 from evaluation.analysis.factorial_design import sign_table_analysis, two_factor_anova
 from evaluation.analysis.run_summary import percentile, summarize_run
 
@@ -55,6 +56,22 @@ class TestDistributions(unittest.TestCase):
         mean, half = mean_ci([1.0, 2.0, 3.0])
         self.assertAlmostEqual(mean, 2.0)
         self.assertAlmostEqual(half, 4.303 * 1.0 / math.sqrt(3), places=3)
+
+    def test_paired_difference_ci_jain_example(self):
+        # Jain Example 13.4: six workloads on systems A and B, 90% CI (-7.75, 7.11).
+        # The book rounds s to 9.03 before multiplying, hence delta=0.01.
+        a = dict(enumerate([5.4, 16.6, 0.6, 1.4, 0.6, 7.3]))
+        b = dict(enumerate([19.1, 3.5, 3.4, 2.5, 3.6, 1.7]))
+        mean, half, pairs = paired_difference_ci(a, b, level=0.90)
+        self.assertEqual(pairs, 6)
+        self.assertAlmostEqual(mean - half, -7.75, delta=0.01)
+        self.assertAlmostEqual(mean + half, 7.11, delta=0.01)
+
+    def test_paired_difference_ci_pairs_only_common_reps(self):
+        mean, half, pairs = paired_difference_ci({1: 10.0, 2: 12.0, 3: 99.0}, {1: 8.0, 2: 9.0})
+        self.assertEqual(pairs, 2)
+        self.assertAlmostEqual(mean, 2.5)
+        self.assertAlmostEqual(half, 12.706 * statistics.stdev([2.0, 3.0]) / math.sqrt(2), places=3)
 
 
 class TestFactorialDesign(unittest.TestCase):

@@ -39,13 +39,13 @@ Code cũ (thứ tự CPU rồi I/O, pool 64 connection) được giữ ở `temp
 Cần: `uv sync`; Python 3.14t (`uv python install 3.14t`); JDK 25 giải nén trong `temp/jdk/jdk-25*`.
 
 ```powershell
-make test                     # 54 test, khoảng 10 s
+make test                     # 65 test, khoảng 20 s
 make verify                   # bước 6a: mô hình so với công thức, khoảng 1 phút
 make measure PHASE=1          # đo pha 1 (24 lần đo, khoảng 15 phút)
 make measure PHASE=2          # đo pha 2 (khoảng 1.5 giờ). KHÔNG dùng máy trong lúc đo
 make simulate PHASE=2         # hiệu chuẩn rồi mô phỏng mọi ô đã đo
 make validate PHASE=2         # bước 6b: mô phỏng so với số đo
-make analyze PHASE=2          # bước 9: bảng CI, hiệu ứng / ANOVA, hình
+make analyze PHASE=2          # bước 9: bảng CI, hiệu ứng / ANOVA, so sánh từng cặp cơ chế, hình
 ```
 
 Đo lẻ 1 lần, hoặc chạy lẻ 1 mô phỏng:
@@ -88,6 +88,83 @@ mechanism, c, lambda, rep, req_id, status, cpu_ms_req,
 t_send, t_recv_server, t_io_start, t_io_done, t_cpu_start, t_cpu_end, t_reply, t_recv_client, net_overhead
 ```
 
+### Sơ đồ lớp của hệ thống thực
+
+Python và Java là ba server khác nhau nhưng nói cùng một giao thức (`protocol.py`, `LoomServer.okLine`). `measure_one_run` khởi động một server, ghim nó vào c core rồi chạy load generator.
+
+```mermaid
+classDiagram
+    class RunSettings {
+        <<dataclass>>
+        mechanism, num_cores, rate_per_s, rep
+        duration_s, warmup_s, io_wait_ms
+        cpu_mean_ms, max_in_system, num_threads
+        file_stem() str
+        csv_path() Path
+    }
+    class measure_one_run {
+        <<module>>
+        build_server_command(settings, port)
+        start_server(command, logical_cpus)
+        measure_one_run(settings) dict
+    }
+    class load_generator {
+        <<module>>
+        open loop, 1 connection per request
+        build_row(request, status, ...)
+    }
+    class Request {
+        <<dataclass, evaluation/experiments/workload.py>>
+        req_id, send_at_s, cpu_ms
+    }
+    class CpuBurner {
+        iterations_per_us
+        burn_us(us) int
+    }
+    class AsyncioServer {
+        io_wait_ms, max_in_system, in_system
+        handle_connection(reader, writer)
+    }
+    class ThreadServer {
+        io_wait_ms, max_in_system, num_threads
+        lock, pool: ThreadPoolExecutor
+        try_admit() bool
+        leave()
+        accept_forever(listener)
+        handle_request(conn, req_id, cpu_us, t_recv)
+    }
+    class LoomServer {
+        <<Java>>
+        inSystem: AtomicInteger
+        handleConnection(socket)
+        burnUs(us)
+    }
+    class protocol {
+        <<module>>
+        format_request / parse_request
+        format_ok / format_reject / parse_response
+    }
+    class windows_helpers {
+        <<module>>
+        use_1ms_timer()
+        pin_process(handle, logical_cpus)
+        get_process_cpu_s(handle)
+    }
+    measure_one_run ..> RunSettings
+    measure_one_run ..> windows_helpers : ghim core, đo CPU
+    measure_one_run ..> load_generator : chạy
+    load_generator ..> Request : gửi theo
+    load_generator ..> protocol
+    AsyncioServer --> CpuBurner
+    ThreadServer --> CpuBurner
+    AsyncioServer ..> protocol
+    ThreadServer ..> protocol
+    LoomServer ..> protocol : viết lại bằng tay
+    measure_one_run ..> AsyncioServer : tiến trình con
+    measure_one_run ..> ThreadServer : tiến trình con
+    measure_one_run ..> LoomServer : tiến trình con
+```
+
 ## 4. Mô hình mô phỏng
 
 ```
@@ -116,6 +193,106 @@ ClientLP -> SocketLP (backlog B) -> CpuLP "read" -> SocketLP (K) -> [ThreadPoolL
   Thread cần cách riêng. Với thread, `cpu_end − cpu_start` là thời gian thực trong lúc hệ điều hành hoặc GIL chia CPU, nên gồm cả lúc chờ: ở threads c=1 nó bằng 1,0 lần CPU yêu cầu khi λ=10 nhưng 3,7 lần khi λ=45, trong khi CPU tiến trình (GetProcessTimes) vẫn khoảng 20 ms mỗi request. Bản cũ lấy tỉ số này làm `cpu_scale`, nên threads_gil c=4 bị hiệu chỉnh 2,87 và mô phỏng ra 10 647 ms so với 224 ms đo thật.
 
   Các mức λ còn lại là dự đoán. Bản chẩn đoán (`sim_runs_phase*_diagnostic.csv`) dùng tốc độ CPU của chính từng lần đo; nó không phải dự đoán, chỉ để tách lỗi do máy (CPU hạ xung) khỏi lỗi cấu trúc mô hình.
+
+### Sơ đồ lớp của mô hình
+
+Lớp có nhãn `<<bkitevsim>>` là framework của thầy. Mỗi LP của nhóm kế thừa `BkSysCoLogicalProcess`: `coroutine_run()` chạy trong một `asyncio.Task` của `BkSysCoEventLoop`, còn `handle_event()` nhận sự kiện. Mũi tên nét đứt ghi tên sự kiện (`ServerEventType`) mà một LP gửi sang LP kia. `ThreadPoolLP` chỉ có ở hai cơ chế kernel thread; ở asyncio và Loom, `SocketLP` gửi `APP_DATA` thẳng tới `IoWaitLP` và `CpuLP` trả `APP_ACK` thẳng về `SocketLP`.
+
+```mermaid
+classDiagram
+    class BkSysCoEventLoop {
+        <<bkitevsim>>
+        current_time
+        register_lp(lp)
+        run() dict
+    }
+    class BkSysCoLogicalProcess {
+        <<bkitevsim>>
+        lp_id, state
+        coroutine_run()
+        handle_event(event)
+        send_event(event)
+    }
+    class Event {
+        <<bkitevsim>>
+        timestamp, sender_id, receiver_id
+        event_type, payload
+    }
+    class ClientLP {
+        workload: list~Request~
+        network_delay_ms
+    }
+    class SocketLP {
+        max_in_system K
+        backlog B
+        read_on_cpu, network_delay_ms
+        number_in_system: TimeWeightedCount
+    }
+    class TimeWeightedCount {
+        change(now_ms, delta)
+        mean(end_ms) float
+    }
+    class ThreadPoolLP {
+        num_threads T
+        waiting: deque
+    }
+    class IoWaitLP {
+        io_wait_ms
+    }
+    class CpuLP {
+        num_servers c
+        cpu_scale, read_ms
+        compute_first, sharing
+        read_gil_wait_ms
+        reads, computes: deque
+        in_service
+        compute_ms(record) float
+        next_job()
+    }
+    class CollectorLP {
+        rows: list~dict~
+    }
+    class ModelSettings {
+        <<dataclass>>
+        num_cpu_servers, num_threads
+        cpu_scale, read_ms, backlog
+        sharing, compute_first, read_gil_wait_ms
+    }
+    class build_model {
+        <<module>>
+        settings_for(mechanism, num_cores, **overrides)
+        create_server_sim(settings, workload)
+        run_simulation(settings, workload) SimulationResult
+    }
+    class SimulationJob {
+        <<dataclass, run_jobs.py>>
+        settings, rate_per_s, duration_s, rep
+        run_job(job) dict
+    }
+    BkSysCoLogicalProcess <|-- ClientLP
+    BkSysCoLogicalProcess <|-- SocketLP
+    BkSysCoLogicalProcess <|-- ThreadPoolLP
+    BkSysCoLogicalProcess <|-- IoWaitLP
+    BkSysCoLogicalProcess <|-- CpuLP
+    BkSysCoLogicalProcess <|-- CollectorLP
+    BkSysCoEventLoop o-- BkSysCoLogicalProcess : điều phối
+    BkSysCoLogicalProcess ..> Event
+    SocketLP *-- TimeWeightedCount
+    ClientLP ..> SocketLP : NETWORK_DATA
+    SocketLP ..> CpuLP : CPU_WORK (read)
+    CpuLP ..> SocketLP : READ_DONE
+    SocketLP ..> ThreadPoolLP : APP_DATA
+    ThreadPoolLP ..> IoWaitLP : APP_DATA
+    IoWaitLP ..> CpuLP : CPU_WORK (compute)
+    CpuLP ..> ThreadPoolLP : APP_ACK
+    ThreadPoolLP ..> SocketLP : APP_ACK
+    SocketLP ..> ClientLP : REPLY
+    ClientLP ..> CollectorLP : RESULT
+    build_model ..> ModelSettings
+    build_model ..> BkSysCoEventLoop : tạo, IS_FIXED=True
+    SimulationJob --> ModelSettings
+    SimulationJob ..> build_model : run_simulation
+```
 
 ## 5. Verification (bước 6a): `make verify`
 

@@ -10,14 +10,17 @@ multiplicatively with load (Jain 18.7: use a transform when effects multiply).
 
 Phase 2 (full grid): per c, a two-factor ANOVA mechanism x rho on log10(R mean).
 
-Both phases: a table of every cell (mean and 95% CI) and figures.
+Both phases: a table of every cell (mean and 95% CI), every pair of mechanisms
+at the same cell compared with a paired CI, and figures.
 """
 from __future__ import annotations
 
 import argparse
+import itertools
 import math
 
 from evaluation.analysis import plots
+from evaluation.analysis.confidence_interval import paired_difference_ci
 from evaluation.analysis.factorial_design import sign_table_analysis, two_factor_anova
 from evaluation.analysis.run_summary import group_cells, write_table
 from evaluation.experiments import config
@@ -72,6 +75,36 @@ def analyze_phase2(runs: list[dict]) -> list[dict]:
     return table
 
 
+COMPARED_METRICS = ["R_mean_ms", "R_p95_ms", "throughput_per_s", "not_done_fraction"]
+
+
+def compare_mechanisms(runs: list[dict]) -> list[dict]:
+    """Every pair of mechanisms at the same (c, lambda), paired by rep (Jain 13.4.1).
+
+    The ANOVA says how much of the variation the mechanism explains; this says,
+    cell by cell, whether one mechanism is better than another. Zero inside
+    the CI means the difference is not significant.
+    """
+    values = {}
+    for run in runs:
+        values.setdefault((run["c"], run["lambda"]), {}).setdefault(run["mechanism"], {})[run["rep"]] = run
+    table = []
+    for (c, rate), by_mechanism in sorted(values.items()):
+        for first, second in itertools.combinations(sorted(by_mechanism), 2):
+            for metric in COMPARED_METRICS:
+                diff, half, pairs = paired_difference_ci(
+                    {rep: run[metric] for rep, run in by_mechanism[first].items()},
+                    {rep: run[metric] for rep, run in by_mechanism[second].items()})
+                table.append({"c": c, "lambda": rate, "rho": rho_of({"c": c, "lambda": rate}),
+                              "first": first, "second": second, "metric": metric, "pairs": pairs,
+                              "difference": diff, "ci_half_width": half,
+                              "significant": not math.isnan(half) and abs(diff) > half})
+    significant = sum(1 for row in table if row["significant"] and row["metric"] == "R_mean_ms")
+    compared = sum(1 for row in table if row["metric"] == "R_mean_ms")
+    print(f"\nmechanism pairs, R mean: {significant}/{compared} differences significant at 95%")
+    return table
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--phase", type=int, choices=(1, 2), required=True)
@@ -90,6 +123,7 @@ def main() -> None:
         write_table(config.SUMMARY_DIR / "phase1_effects.csv", analyze_phase1(runs))
     else:
         write_table(config.SUMMARY_DIR / "phase2_anova.csv", analyze_phase2(runs))
+    write_table(config.SUMMARY_DIR / f"mechanism_pairs_{tag}.csv", compare_mechanisms(runs))
 
     figures = [
         plots.plot_metric_by_rho(cells, "R_mean_ms", "mean response time (ms, log)",

@@ -75,3 +75,15 @@ def mean_ci(values: list[float], level: float = 0.95) -> tuple[float, float]:
         return mean, float("nan")
     t = t_quantile(1 - (1 - level) / 2, len(values) - 1)
     return mean, t * statistics.stdev(values) / math.sqrt(len(values))
+
+
+def paired_difference_ci(a: dict, b: dict, level: float = 0.95) -> tuple[float, float, int]:
+    """CI of mean(a - b) for paired observations (Jain 13.4.1): (mean, half_width, pairs).
+
+    a and b map a replication (its seed) to a value. Only replications present
+    in both are paired: rep i of two mechanisms saw the same requests, so the
+    difference per rep removes the variation the workload causes.
+    """
+    common = sorted(set(a) & set(b))
+    mean, half = mean_ci([a[rep] - b[rep] for rep in common], level)
+    return mean, half, len(common)
