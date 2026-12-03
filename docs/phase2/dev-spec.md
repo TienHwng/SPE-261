@@ -133,5 +133,5 @@ Mức tải được chọn sao cho mọi dòng có cùng các mức ρ = λ·s_
 | Tham số | P ∈ {1, 4}, ρ1 theo workload | c ∈ {1, 2, 4, 6}, bảng λ ở mục 7 |
 | CSV | thời gian CPU và I/O | 8 mốc thời gian, status, overhead mạng |
 | Mô phỏng | Source, Gate, Station, Pool, Sink | Client, Socket, IOwait, CPU, ThreadPool, Collector |
-| Thư mục | `real/`, `sim/` | `real_system/`, `simulation/`, `analysis/`, `experiments/` (code cũ ở `temp/old-phase2/`) |
+| Thư mục | `real/`, `sim/` | `real_system/`, `simulation/`, `evaluation/analysis/`, `evaluation/experiments/` (code cũ ở `temp/old-phase2/`) |
 | Kiểm tra số core | không có | bỏ qua c = 6 nếu máy có < 8 core vật lý |

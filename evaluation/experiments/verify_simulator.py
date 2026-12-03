@@ -26,7 +26,7 @@ because the closed forms assume one CPU visit per request:
 - consistency: a pool with T = 10 000 threads must give exactly the same
   rows as no pool at all, and every run must conserve requests.
 
-    uv run python -m experiments.verify_simulator [--duration-s 300] [--reps 5]
+    uv run python -m evaluation.experiments.verify_simulator [--duration-s 300] [--reps 5]
 """
 from __future__ import annotations
 
@@ -34,10 +34,10 @@ import argparse
 import csv
 import math
 
-from analysis import queueing_formulas as qf
-from analysis.confidence_interval import mean_ci
-from experiments import config
-from experiments.workload import make_workload
+from evaluation.analysis import queueing_formulas as qf
+from evaluation.analysis.confidence_interval import mean_ci
+from evaluation.experiments import config
+from evaluation.experiments.workload import make_workload
 from simulation.build_model import ModelSettings, run_simulation
 from simulation.reference_queue import simulate_reference
 from simulation.run_jobs import SimulationJob, run_jobs

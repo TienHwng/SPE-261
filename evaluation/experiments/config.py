@@ -6,8 +6,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-RESULTS_DIR = ROOT / "results"
+ROOT = Path(__file__).resolve().parents[2]   # the repo root
+RESULTS_DIR = ROOT / "evaluation" / "results"
 RAW_DIR = RESULTS_DIR / "raw"
 REAL_RAW_DIR = RAW_DIR / "real"   # measured on the real systems
 SIM_RAW_DIR = RAW_DIR / "sim"     # produced by the simulation
@@ -65,7 +65,7 @@ CPU_SHARING = {
 
 # Connections that can wait to be read before the OS refuses new ones. The
 # servers ask for 1024, but the overloaded runs on this Windows machine show a
-# much smaller queue. experiments/run_simulations.py estimates it from the
+# much smaller queue. evaluation/experiments/run_simulations.py estimates it from the
 # measurements (Little's law) and passes it to the model; this default is only
 # for ad hoc runs.
 BACKLOG = 280

@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from bkitevsim.core import BkSysCoLogicalProcess, BkSysLogicalProcessState, Event
-from experiments.workload import Request
+from evaluation.experiments.workload import Request
 from simulation.event_types import COLLECTOR_LP_ID, ServerEventType
 
 
@@ -17,7 +17,7 @@ class ClientLP(BkSysCoLogicalProcess):
     """Sends the whole open-loop schedule at start, then records every reply.
 
     The schedule is the same list of Requests the real load generator sends
-    (experiments/workload.py), so a simulated run and a measured run with the
+    (evaluation/experiments/workload.py), so a simulated run and a measured run with the
     same seed see the same arrivals and the same CPU demands.
     """
 

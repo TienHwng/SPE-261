@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import unittest
 
-from experiments.workload import Request
+from evaluation.experiments.workload import Request
 from real_system import protocol
 from real_system.load_generator import build_row
 

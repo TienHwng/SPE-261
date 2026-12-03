@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 import statistics
 
-from analysis.confidence_interval import f_survival, t_quantile
+from evaluation.analysis.confidence_interval import f_survival, t_quantile
 
 
 def _term_name(factor_names: list[str], mask: int) -> str:

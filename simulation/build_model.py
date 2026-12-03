@@ -18,8 +18,8 @@ from pathlib import Path
 
 from bkitevsim import fixes
 from bkitevsim.core import BkSysCoEventLoop
-from experiments import config
-from experiments.workload import Request, make_workload
+from evaluation.experiments import config
+from evaluation.experiments.workload import Request, make_workload
 from real_system.load_generator import CSV_REQUEST_COLUMNS
 from simulation.client_lp import ClientLP
 from simulation.collector_lp import CollectorLP

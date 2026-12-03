@@ -1,27 +1,27 @@
 """Step 6b - validation: is the simulation the right model of the real systems?
 
-    uv run python -m experiments.validate_model --phase 2
+    uv run python -m evaluation.experiments.validate_model --phase 2
 
 Compares, for every design cell, the measured mean response time (95% CI over
 the replications) with the simulated one. The read step on the CPU has no
 closed form, so queueing formulas are used in verification only
-(experiments.verify_simulator), not here. Acceptance: the
+(evaluation.experiments.verify_simulator), not here. Acceptance: the
 simulated R mean is within +-10% of the measured one. Cells where more than
 1% of the requests were not served are flagged as overloaded: there R is set
 by K and the backlog, not by queueing for the CPU, so those cells are judged
 on throughput and on the fraction not served instead.
 
-Needs results/summary/sim_runs_phase<N>.csv (experiments.run_simulations).
-Output: results/summary/validation_phase<N>.csv and a figure per c.
+Needs evaluation/results/summary/sim_runs_phase<N>.csv (evaluation.experiments.run_simulations).
+Output: evaluation/results/summary/validation_phase<N>.csv and a figure per c.
 """
 from __future__ import annotations
 
 import argparse
 
-from analysis import plots
-from analysis.run_summary import group_cells, read_table, write_table
-from experiments import config
-from experiments.run_simulations import load_measured_runs
+from evaluation.analysis import plots
+from evaluation.analysis.run_summary import group_cells, read_table, write_table
+from evaluation.experiments import config
+from evaluation.experiments.run_simulations import load_measured_runs
 
 ACCEPTED_REL_ERROR = 0.10
 METRICS = ["R_mean_ms", "R_p95_ms", "throughput_per_s", "not_done_fraction", "cpu_wait_mean_ms",

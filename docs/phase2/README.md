@@ -23,12 +23,13 @@ simulation/                  mô hình mô phỏng (mỗi LP là một tài nguy
   build_model.py               ráp các LP, chạy 1 lần mô phỏng
   run_jobs.py                  chạy song song nhiều replication
   reference_queue.py           bản cài đặt độc lập (không dùng bkitevsim), chỉ để verify
-analysis/                    công thức hàng đợi, CI, tóm tắt 1 lần đo, thiết kế 2^k và ANOVA, vẽ hình
-experiments/                 config.py (mọi tham số), workload.py (dòng request dùng chung)
-                             verify_simulator.py, run_measurements.py, run_simulations.py,
-                             validate_model.py, analyze_results.py
+evaluation/                  công cụ đánh giá: phân tích, các bước thí nghiệm và kết quả
+  analysis/                    công thức hàng đợi, CI, tóm tắt 1 lần đo, thiết kế 2^k và ANOVA, vẽ hình
+  experiments/                 config.py (mọi tham số), workload.py (dòng request dùng chung)
+                               verify_simulator.py, run_measurements.py, run_simulations.py,
+                               validate_model.py, analyze_results.py
+  results/                     raw/real/phase1|phase2/*.csv (đo), raw/sim/phase1|phase2/*.csv (mô phỏng), summary/, figures/
 tests/                       test_bkitevsim_fixes.py, test_simulation.py, test_analysis.py, test_real_system.py
-results/                     raw/real/phase1|phase2/*.csv (đo), raw/sim/phase1|phase2/*.csv (mô phỏng), summary/, figures/
 ```
 
 Code cũ (thứ tự CPU rồi I/O, pool 64 connection) được giữ ở `temp/old-phase2/` để tham khảo, cùng với kết quả cũ.
@@ -141,7 +142,7 @@ Các kiểm tra khác:
 
 ## 6. Kết quả validation và việc còn mở
 
-Phase 2, 48 ô (`results/summary/validation_phase2.csv`):
+Phase 2, 48 ô (`evaluation/results/summary/validation_phase2.csv`):
 
 - **Ô dự đoán, chưa quá tải (22 ô):** 21/22 ô có giá trị mô phỏng nằm trong khoảng tin cậy 95% của số đo; 8/22 ô trong ±10%; bản chẩn đoán đạt 18/22 ô trong ±10%. Trước khi sửa mô hình thread: 18/22, 8/22 và 12/22.
 - **Ô quá tải (14 ô):** thông lượng khớp trong ±10% ở 13/14 ô, tỉ lệ không được phục vụ khớp trong vài điểm phần trăm. R của threads_gil quá tải lệch −13% tới +25% (trước khi sửa: −35% tới −37%). R của asyncio quá tải vẫn thấp hơn thật khoảng 25%.

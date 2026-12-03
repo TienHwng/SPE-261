@@ -1,8 +1,8 @@
 """Step 8 - run the measurement campaign on the real systems.
 
-    uv run python -m experiments.run_measurements --phase 1            # 2^3 x 3 screening, ~15 min
-    uv run python -m experiments.run_measurements --phase 2            # full grid, ~1.5 h
-    uv run python -m experiments.run_measurements --phase 2 --dry-run  # only print the plan
+    uv run python -m evaluation.experiments.run_measurements --phase 1            # 2^3 x 3 screening, ~15 min
+    uv run python -m evaluation.experiments.run_measurements --phase 2            # full grid, ~1.5 h
+    uv run python -m evaluation.experiments.run_measurements --phase 2 --dry-run  # only print the plan
 
 Runs that already have a CSV and a .json are skipped, so an interrupted
 campaign can be restarted. Do not run anything CPU heavy on the machine
@@ -14,7 +14,7 @@ import argparse
 import random
 import time
 
-from experiments import config
+from evaluation.experiments import config
 from real_system.measure_one_run import RunSettings, measure_one_run
 from real_system.windows_helpers import count_physical_cores
 

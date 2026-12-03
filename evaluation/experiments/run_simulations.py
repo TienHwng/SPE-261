@@ -1,6 +1,6 @@
 """Calibrate the model on the measurements, then simulate every measured cell.
 
-    uv run python -m experiments.run_simulations --phase 2
+    uv run python -m evaluation.experiments.run_simulations --phase 2
 
 Calibration (dev-spec.md, section 5): for each (mechanism, c) only the runs at
 the LOWEST lambda are used, to set
@@ -40,16 +40,16 @@ delivered at that load, is the queueing structure right? Phase 1 showed why
 this matters: the laptop CPU slows down under sustained load (turbo / power
 limit), so the compute time per requested ms is 0.92 at low load but up to
 1.11 at high load.
-Output: results/raw/sim/phase<N>/*.csv, results/summary/calibration_phase<N>.csv
-and results/summary/sim_runs_phase<N>.csv.
+Output: evaluation/results/raw/sim/phase<N>/*.csv, evaluation/results/summary/calibration_phase<N>.csv
+and evaluation/results/summary/sim_runs_phase<N>.csv.
 """
 from __future__ import annotations
 
 import argparse
 import statistics
 
-from analysis.run_summary import summarize_csv, write_table
-from experiments import config
+from evaluation.analysis.run_summary import summarize_csv, write_table
+from evaluation.experiments import config
 from simulation.build_model import settings_for
 from simulation.run_jobs import SimulationJob, run_jobs
 
@@ -58,7 +58,7 @@ def load_measured_runs(phase: int) -> list[dict]:
     folder = config.REAL_RAW_DIR / f"phase{phase}"
     runs = [summarize_csv(path, config.WARMUP_S, config.DURATION_S) for path in sorted(folder.glob("*.csv"))]
     if not runs:
-        raise SystemExit(f"no measurements in {folder}; run experiments.run_measurements --phase {phase} first")
+        raise SystemExit(f"no measurements in {folder}; run evaluation.experiments.run_measurements --phase {phase} first")
     return runs
 
 

@@ -10,7 +10,7 @@ import json
 import statistics
 from pathlib import Path
 
-from analysis.confidence_interval import mean_ci
+from evaluation.analysis.confidence_interval import mean_ci
 
 TIME_COLUMNS = ["cpu_ms_req", "t_send", "t_recv_server", "t_io_start", "t_io_done", "t_cpu_start", "t_cpu_end",
                 "t_reply", "t_recv_client", "net_overhead"]

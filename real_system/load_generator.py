@@ -16,7 +16,7 @@ import statistics
 import time
 from typing import Callable
 
-from experiments.workload import Request
+from evaluation.experiments.workload import Request
 from real_system import protocol
 
 CSV_REQUEST_COLUMNS = [

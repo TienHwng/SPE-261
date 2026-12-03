@@ -95,15 +95,15 @@ test:
 # Phase 2 pipeline (docs/phase2/README.md). PHASE=1 or 2 (default 2).
 PHASE ?= 2
 verify:              ## step 6a: simulation model vs queueing formulas (~1 min)
-	$(PYTHON) -m experiments.verify_simulator
+	$(PYTHON) -m evaluation.experiments.verify_simulator
 measure:             ## step 8: real-system campaign, resumable (phase 1 ~15 min, phase 2 ~1.5 h)
-	$(PYTHON) -m experiments.run_measurements --phase $(PHASE)
+	$(PYTHON) -m evaluation.experiments.run_measurements --phase $(PHASE)
 simulate:            ## calibrate on the lowest lambda, simulate every measured cell
-	$(PYTHON) -m experiments.run_simulations --phase $(PHASE)
+	$(PYTHON) -m evaluation.experiments.run_simulations --phase $(PHASE)
 validate:            ## step 6b: simulation vs measurements (+-10%)
-	$(PYTHON) -m experiments.validate_model --phase $(PHASE)
+	$(PYTHON) -m evaluation.experiments.validate_model --phase $(PHASE)
 analyze:             ## step 9: cells with CI, 2^3 effects / ANOVA, figures
-	$(PYTHON) -m experiments.analyze_results --phase $(PHASE)
+	$(PYTHON) -m evaluation.experiments.analyze_results --phase $(PHASE)
 pipeline: measure simulate validate analyze
 
 # Run coroutine event loop example (network simulation)
@@ -161,5 +161,5 @@ clean-report-all: clean-report
 	rm -f $(REPORT_DIR)/main.pdf $(REPORT_DIR)/main.synctex.gz
 
 # Everything that is built: Python caches and the whole report output.
-# results/*.csv are committed experiment data, not build output, so they stay.
+# evaluation/results/*.csv are committed experiment data, not build output, so they stay.
 clean-all: clean clean-report-all

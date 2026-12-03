@@ -5,8 +5,8 @@
 What happens:
 1. Start the server of the chosen mechanism, pinned to c physical cores.
 2. Pin this process (the load generator) to the last two physical cores.
-3. Send the Poisson schedule of experiments/workload.py, one connection per request.
-4. Write results/raw/real/<phase>/<mechanism>_c<c>_lam<lambda>_rep<r>.csv (one row per
+3. Send the Poisson schedule of evaluation/experiments/workload.py, one connection per request.
+4. Write evaluation/results/raw/real/<phase>/<mechanism>_c<c>_lam<lambda>_rep<r>.csv (one row per
    request) and a .json next to it with run info (server CPU time, errors, ...).
 """
 from __future__ import annotations
@@ -24,8 +24,8 @@ import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from experiments import config
-from experiments.workload import make_workload
+from evaluation.experiments import config
+from evaluation.experiments.workload import make_workload
 from real_system.load_generator import CSV_REQUEST_COLUMNS, run_load
 from real_system.windows_helpers import (count_physical_cores, get_process_cpu_s, logical_cpus_of_cores,
                                          pin_process, use_1ms_timer)
@@ -185,7 +185,7 @@ def main() -> None:
     parser.add_argument("--num-cores", type=int, required=True, help="c")
     parser.add_argument("--rate", type=float, required=True, help="lambda in req/s")
     parser.add_argument("--rep", type=int, default=1, help="replication number, also the seed")
-    parser.add_argument("--phase", default="adhoc", help="sub-folder of results/raw")
+    parser.add_argument("--phase", default="adhoc", help="sub-folder of evaluation/results/raw")
     parser.add_argument("--duration-s", type=float, default=config.DURATION_S)
     parser.add_argument("--warmup-s", type=float, default=config.WARMUP_S)
     args = parser.parse_args()

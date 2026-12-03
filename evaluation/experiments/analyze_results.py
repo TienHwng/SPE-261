@@ -1,7 +1,7 @@
 """Step 9 - data analysis of the measured runs.
 
-    uv run python -m experiments.analyze_results --phase 1
-    uv run python -m experiments.analyze_results --phase 2
+    uv run python -m evaluation.experiments.analyze_results --phase 1
+    uv run python -m evaluation.experiments.analyze_results --phase 2
 
 Phase 1 (2^3 r = 3 screening, factors A = mechanism {asyncio, loom},
 B = c {1, 4}, C = rho {0.2, 0.8}): effects by the sign-table method and the
@@ -17,11 +17,11 @@ from __future__ import annotations
 import argparse
 import math
 
-from analysis import plots
-from analysis.factorial_design import sign_table_analysis, two_factor_anova
-from analysis.run_summary import group_cells, write_table
-from experiments import config
-from experiments.run_simulations import load_measured_runs
+from evaluation.analysis import plots
+from evaluation.analysis.factorial_design import sign_table_analysis, two_factor_anova
+from evaluation.analysis.run_summary import group_cells, write_table
+from evaluation.experiments import config
+from evaluation.experiments.run_simulations import load_measured_runs
 
 METRICS = ["throughput_per_s", "R_mean_ms", "R_p95_ms", "R_p99_ms", "not_done_fraction", "cpu_wait_mean_ms",
            "thread_wait_mean_ms", "service_mean_ms", "server_cpu_per_req_ms", "N_little", "net_overhead_mean_ms"]

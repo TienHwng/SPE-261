@@ -1,13 +1,13 @@
 """Verification tests of the simulation model (pe7 techniques).
 
-Fast versions of the checks in experiments/verify_simulator.py, plus traces.
+Fast versions of the checks in evaluation/experiments/verify_simulator.py, plus traces.
 Run with:  uv run python -m unittest tests.test_simulation -v
 """
 from __future__ import annotations
 
 import unittest
 
-from experiments.workload import Request, make_workload
+from evaluation.experiments.workload import Request, make_workload
 from simulation.build_model import ModelSettings, run_simulation
 from simulation.reference_queue import simulate_reference
 

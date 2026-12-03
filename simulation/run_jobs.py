@@ -10,9 +10,9 @@ from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from analysis.run_summary import summarize_run
-from experiments import config
-from experiments.workload import make_workload
+from evaluation.analysis.run_summary import summarize_run
+from evaluation.experiments import config
+from evaluation.experiments.workload import make_workload
 from simulation.build_model import ModelSettings, run_simulation, write_rows
 
 

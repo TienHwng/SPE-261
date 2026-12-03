@@ -17,7 +17,7 @@ from __future__ import annotations
 import heapq
 from collections import deque
 
-from experiments.workload import Request
+from evaluation.experiments.workload import Request
 
 
 def simulate_reference(workload: list[Request], num_servers: int, io_wait_ms: float, read_ms: float,

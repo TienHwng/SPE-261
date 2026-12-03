@@ -13,7 +13,7 @@ import matplotlib
 matplotlib.use("Agg")  # no window, files only
 import matplotlib.pyplot as plt  # noqa: E402
 
-from experiments import config  # noqa: E402
+from evaluation.experiments import config  # noqa: E402
 
 MECHANISM_STYLE = {
     "asyncio": {"color": "#2a78d6", "marker": "o"},

@@ -17,6 +17,6 @@ Thumbs.db
 temp/
 
 # Kept on the developer's machine only, not in the repo
-demos/
+evaluation/demos/
 docs/emails/
 docs/lectures/

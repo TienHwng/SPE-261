@@ -4,10 +4,10 @@ from __future__ import annotations
 import math
 import unittest
 
-from analysis import queueing_formulas as qf
-from analysis.confidence_interval import f_survival, mean_ci, t_quantile
-from analysis.factorial_design import sign_table_analysis, two_factor_anova
-from analysis.run_summary import percentile, summarize_run
+from evaluation.analysis import queueing_formulas as qf
+from evaluation.analysis.confidence_interval import f_survival, mean_ci, t_quantile
+from evaluation.analysis.factorial_design import sign_table_analysis, two_factor_anova
+from evaluation.analysis.run_summary import percentile, summarize_run
 
 
 class TestQueueingFormulas(unittest.TestCase):
