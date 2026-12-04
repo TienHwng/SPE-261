@@ -9,6 +9,7 @@ from evaluation.analysis import queueing_formulas as qf
 from evaluation.analysis.confidence_interval import f_survival, mean_ci, paired_difference_ci, t_quantile
 from evaluation.analysis.factorial_design import sign_table_analysis, two_factor_anova
 from evaluation.analysis.run_summary import percentile, summarize_run
+from evaluation.experiments.check_compute_first import count_delayed_reads
 
 
 class TestQueueingFormulas(unittest.TestCase):
@@ -121,6 +122,27 @@ class TestRunSummary(unittest.TestCase):
         self.assertEqual(summary["n_ok"], 1)
         self.assertAlmostEqual(summary["R_mean_ms"], 111.0)
         self.assertAlmostEqual(summary["not_done_fraction"], 0.5)
+
+
+class TestComputeFirstCheck(unittest.TestCase):
+    @staticmethod
+    def request(t_send, t_read, t_io_done, t_cpu_start, status="OK"):
+        return {"status": status, "t_send": t_send, "t_recv_server": t_read,
+                "t_io_done": t_io_done, "t_cpu_start": t_cpu_start}
+
+    def test_counts_only_delayed_reads_and_waiting_computes(self):
+        rows = [
+            self.request(0.0, 0.5, 100.5, 100.6),       # read on time: not counted
+            self.request(10.0, 20.0, 120.0, 130.0),     # delayed, nothing waits at 20
+            self.request(110.0, 125.0, 225.0, 226.0),   # delayed, request 2 waits at 125
+            self.request(200.0, 210.0, 310.0, 310.0, status="REJ"),  # not OK: ignored
+        ]
+        self.assertEqual(count_delayed_reads(rows), (2, 1))
+
+    def test_a_wait_that_ended_before_the_read_does_not_count(self):
+        rows = [self.request(0.0, 1.0, 101.0, 105.0),   # waits 101..105
+                self.request(100.0, 106.0, 206.0, 206.0)]   # delayed read at 106
+        self.assertEqual(count_delayed_reads(rows), (1, 1))
 
 
 if __name__ == "__main__":

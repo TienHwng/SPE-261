@@ -24,7 +24,8 @@ class CpuLP(BkSysCoLogicalProcess):
              True   a waiting compute is always taken before a waiting read.
                     The real asyncio and Loom servers do this (phase 1 traces:
                     94-99% of the delayed reads were served only when no compute
-                    was waiting): a task that wakes from sleep goes to the
+                    was waiting, evaluation/experiments/check_compute_first.py):
+                    a task that wakes from sleep goes to the
                     ready queue, a new connection waits until it is accepted.
 
     True   processor sharing (kernel threads): every job that has its own

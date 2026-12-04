@@ -14,9 +14,9 @@ Every higher lambda is then a prediction: nothing is tuned to fit it.
 
 Kernel threads are different. Their compute time (cpu_end - cpu_start) is wall
 time while the OS or the GIL shares the CPU between threads, so it contains
-waiting and grows with the load (threads, c = 1: 1.0x the requested CPU at
-lambda 10, 3.7x at lambda 45), while the CPU time the OS charges to the
-process stays about 20 ms per request. Their lowest lambda can also already be
+waiting and grows with the load (threads, c = 1: 1.25x the requested CPU at
+lambda 10, 4.6x at lambda 45), while the CPU time the OS charges to the
+process stays about 20 to 22 ms per request. Their lowest lambda can also already be
 a high load: with the GIL at c = 4, lambda 40 is rho 0.8 on the one GIL. For
 these two mechanisms
     read_ms          = the asyncio server's read_ms at the same c (the same
@@ -36,10 +36,14 @@ demands, as the measured run it is compared with (common random numbers).
 A second, DIAGNOSTIC set of runs takes cpu_scale from each measured run itself
 (its own compute time / requested CPU). It is not a prediction. It answers a
 different question: if the model is given the service times the machine really
-delivered at that load, is the queueing structure right? Phase 1 showed why
-this matters: the laptop CPU slows down under sustained load (turbo / power
-limit), so the compute time per requested ms is 0.92 at low load but up to
-1.11 at high load.
+delivered in that run, is the queueing structure right? The CPU speed is not
+the same in every run. With turbo on (measured 2026-11-27) the compute time per
+requested ms rose with the load, 0.93 at the lowest lambda to 1.02 at the
+highest on average. With the CPU locked at 99% (evaluation/measurement/,
+measured 2026-12-03) that drift is gone, but in phase 2 the runs made between
+00:15 and 00:42 used 5 to 12% more CPU per requested ms than the other runs of
+the same mechanism (up to 1.28x the requested CPU), whatever their load: see
+docs/phase2/README.md, section 6.
 Output: evaluation/results/raw/sim/phase<N>/*.csv, evaluation/results/summary/calibration_phase<N>.csv
 and evaluation/results/summary/sim_runs_phase<N>.csv.
 """

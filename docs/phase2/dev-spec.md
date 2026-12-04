@@ -93,7 +93,7 @@ Mô hình dựa trên `scenarios/coroutine_network_sim.py` (Socket LP và App LP
 
 Ánh xạ cơ chế vào tham số: cơ chế 1 dùng c = 1, không có ThreadPool. Cơ chế 2 dùng c = số core và có ThreadPool(T). Cơ chế 3 dùng c = số carrier, không có ThreadPool.
 
-Lý do có lượt "read" (thêm khi viết code, 2026-11-26): ở server thật, việc đọc request cũng phải chờ loop/carrier rảnh. Số đo xác nhận điều này: ở asyncio c=1 λ=10, request đến lúc CPU bận phải chờ đọc khoảng 47 ms, lúc CPU rảnh chỉ khoảng 4 ms.
+Lý do có lượt "read" (thêm khi viết code, 2026-11-26): ở server thật, việc đọc request cũng phải chờ loop/carrier rảnh. Số đo xác nhận điều này. Ở asyncio c=1 λ=10 (số đo 2026-12-03, phase 2, 3 replication), thời gian từ lúc gửi tới lúc server đọc xong (`t_recv_server − t_send`) như sau: request gửi lúc đang có một compute chạy chờ trung bình 34 ms (231 request), còn request gửi lúc CPU rảnh chỉ chờ khoảng 1 ms (749 request).
 
 **Hiệu chuẩn:** tham số CPU của mô phỏng lấy từ **số đo thật ở mức λ thấp nhất** của mỗi c:
 - `cpu_scale` = thời gian compute đo được / CPU yêu cầu

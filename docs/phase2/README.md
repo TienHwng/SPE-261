@@ -27,7 +27,8 @@ evaluation/                  công cụ đánh giá: phân tích, các bước t
   analysis/                    công thức hàng đợi, CI, tóm tắt 1 lần đo, thiết kế 2^k và ANOVA, vẽ hình
   experiments/                 config.py (mọi tham số), workload.py (dòng request dùng chung)
                                verify_simulator.py, run_measurements.py, run_simulations.py,
-                               check_warmup.py, validate_model.py, analyze_results.py
+                               check_warmup.py, check_compute_first.py, validate_model.py, analyze_results.py
+  measurement/                 noise-on.ps1, noise-off.ps1, run-all.ps1: đo lại toàn bộ với ít nhiễu (Windows)
   results/                     raw/real/phase1|phase2/*.csv (đo), raw/sim/phase1|phase2/*.csv (mô phỏng), summary/, figures/
 tests/                       test_bkitevsim_fixes.py, test_simulation.py, test_analysis.py, test_real_system.py
 ```
@@ -39,11 +40,12 @@ Code cũ (thứ tự CPU rồi I/O, pool 64 connection) được giữ ở `temp
 Cần: `uv sync`; Python 3.14t (`uv python install 3.14t`); JDK 25 giải nén trong `temp/jdk/jdk-25*`.
 
 ```powershell
-make test                     # 65 test, khoảng 20 s
+make test                     # 67 test, khoảng 20 s
 make verify                   # bước 6a: mô hình so với công thức, khoảng 1 phút
 make measure PHASE=1          # đo pha 1 (24 lần đo, khoảng 15 phút)
 make measure PHASE=2          # đo pha 2 (khoảng 1.5 giờ). KHÔNG dùng máy trong lúc đo
 make warmup PHASE=2           # kiểm tra warm-up: trung bình trượt qua các replication (pe7)
+make compute-first PHASE=1    # bằng chứng cho thứ tự "compute trước" của asyncio và Loom (mục 4)
 make simulate PHASE=2         # hiệu chuẩn rồi mô phỏng mọi ô đã đo
 make validate PHASE=2         # bước 6b: mô phỏng so với số đo (CI ghép cặp, ±10%)
 make analyze PHASE=2          # bước 9: bảng CI, hiệu ứng / ANOVA, so sánh từng cặp cơ chế, hình
@@ -57,6 +59,26 @@ uv run python -m simulation.build_model --mechanism loom --num-cores 4 --rate 16
 ```
 
 `measure` bỏ qua các lần đo đã có CSV và JSON, nên bị ngắt thì chạy lại là đo tiếp. Lần đo nào có lỗi kết nối thì không hợp lệ: xóa file của lần đó rồi chạy lại.
+
+### Điều kiện đo và cách đo lại toàn bộ
+
+Bộ số đo hiện tại được đo đêm 2026-12-03 (phase 1: 23:41–23:56, phase 2: 23:56–01:28) trên laptop i7-10750H (6 core vật lý), Windows 11, cắm sạc, trong các điều kiện sau:
+- CPU khóa ở 99% khi cắm sạc (`PROCTHROTTLEMAX` = `PROCTHROTTLEMIN` = 99), tức là tắt Turbo Boost, nên tần số không lên xuống theo nhiệt;
+- loại thư mục repo khỏi Microsoft Defender, để Defender không quét các CSV đang được ghi;
+- tắt tay Windows Update, Wi-Fi, OneDrive và thông báo, không dùng máy trong lúc đo;
+- như mọi lần đo: `timeBeginPeriod(1)`, server và load generator ghim core riêng (c + 2 ≤ 6 core vật lý, nên bỏ c = 6).
+
+Bộ đo trước (2026-11-27, turbo bật) nằm trong lịch sử git và trong `temp/old/results-measured-2026-11-27/`. So sánh hai bộ ở mục 6.
+
+Đo lại toàn bộ (PowerShell **chạy bằng quyền admin**, khoảng 2 giờ):
+
+```powershell
+pwsh -NoProfile -ExecutionPolicy Bypass -File evaluation\measurement\run-all.ps1 -DryRun     # chỉ in kế hoạch
+pwsh -NoProfile -ExecutionPolicy Bypass -File evaluation\measurement\run-all.ps1             # chạy
+pwsh -NoProfile -ExecutionPolicy Bypass -File evaluation\measurement\run-all.ps1 -Shutdown   # chạy qua đêm, xong thì tắt máy
+```
+
+Script chạy test và verify trước, rồi chép `evaluation/results` sang `temp/old/results-before-remeasure-<giờ>` (kiểm tra SHA1), và dời số đo cũ đi để mọi lần đo được đo lại. Sau đó nó bật `noise-on.ps1`, đo phase 1 và phase 2, và luôn gọi `noise-off.ps1` khi xong, kể cả khi lỗi hoặc bị Ctrl+C. Cuối cùng là warm-up, kiểm tra compute trước, mô phỏng, validate, phân tích và build report. `noise-on.ps1` lưu giá trị cũ vào `temp/noise/saved-state.json` và lưu cả power plan (`power-plan-backup.pow`); `noise-off.ps1` trả lại đúng các giá trị đó và kiểm tra lại. Log nằm ở `temp/noise/run-all-<giờ>.log`. Nếu bị ngắt giữa chừng thì chạy lại lệnh cũ: script đo tiếp, không chép và không dời dữ liệu thêm lần nữa.
 
 ## 3. Hệ thống thực
 
@@ -177,7 +199,7 @@ ClientLP -> SocketLP (backlog B) -> CpuLP "read" -> SocketLP (K) -> [ThreadPoolL
   1. Kết nối chờ trong backlog cho tới khi CPU đọc nó. Có quá B kết nối đang chờ thì hệ điều hành từ chối, ra `REFUSED`.
   2. Đọc xong mới kiểm tra K, đúng chỗ cả ba server thật kiểm tra. Đã có K request trong hệ thống thì trả `REJ`. Request bị REJ vẫn tốn một lần đọc.
 - **CpuLP có hai kiểu dùng CPU** (`config.CPU_SHARING`):
-  - **Mỗi server phục vụ một việc tới khi xong** (asyncio, Loom): c worker task trong một `asyncio.TaskGroup`. Thứ tự là compute trước (`config.COMPUTE_FIRST`): một task vừa thức dậy vào hàng ready, còn kết nối mới phải chờ được accept. Bằng chứng: ở phase 1, 94–99% số lần đọc bị trễ xảy ra khi không có compute nào đang chờ.
+  - **Mỗi server phục vụ một việc tới khi xong** (asyncio, Loom): c worker task trong một `asyncio.TaskGroup`. Thứ tự là compute trước (`config.COMPUTE_FIRST`): một task vừa thức dậy vào hàng ready, còn kết nối mới phải chờ được accept. Bằng chứng (`uv run python -m evaluation.experiments.check_compute_first --phase 1`): ở phase 1, 94–99% số lần đọc bị trễ (chờ quá 5 ms) xảy ra khi không có compute nào đang chờ. Ở phase 2, mọi ô có ρ ≥ 0.8 cho 95–99,8%. Ở tải thấp, ít khi có compute chờ nên thứ tự ít quan trọng và tỉ lệ thấp hơn: 89–96% với asyncio (mọi c) và Loom c = 1, 67–78% với Loom c > 1 (mỗi carrier có hàng đợi riêng, nên một compute chờ ở carrier này không chặn lần đọc ở carrier khác).
   - **Processor sharing** (kernel thread, 3.14t và 3.14): n việc đang chạy chia nhau c core, mỗi việc chạy ở tốc độ min(1, c/n). Với GIL thì c = 1; switch interval 5 ms nhỏ so với 20 ms CPU nên các thread gần như chia đều. Main thread là thread duy nhất đọc request, nên mỗi lúc chỉ có một lần đọc.
   - **GIL (convoy effect):** mỗi request, main thread nhả GIL 2 lần (`accept`, `recv`). Khi worker đang tính, nó chỉ lấy lại được GIL sau switch interval, nên mỗi lần đọc chờ thêm 2 × 5 ms (`config.read_gil_wait_ms`). Hai con số này lấy từ code server và từ `sys.getswitchinterval()`, không chỉnh cho khớp số đo.
 - **Mỗi request vào CPU hai lần.** Lần "read" là đọc request: ở server thật, việc đọc cũng phải chờ loop, carrier hay main thread rảnh. Lần "compute" là phần việc CPU.
@@ -191,7 +213,7 @@ ClientLP -> SocketLP (backlog B) -> CpuLP "read" -> SocketLP (K) -> [ThreadPoolL
   | `network_delay_ms` | p10 của overhead / 2 | như bên trái |
   | backlog B | một giá trị cho cả máy: trung vị của (số kết nối được đọc mỗi giây × thời gian chờ trước khi đọc) trên các lần đo có REFUSED (định luật Little) | như bên trái |
 
-  Thread cần cách riêng. Với thread, `cpu_end − cpu_start` là thời gian thực trong lúc hệ điều hành hoặc GIL chia CPU, nên gồm cả lúc chờ: ở threads c=1 nó bằng 1,0 lần CPU yêu cầu khi λ=10 nhưng 3,7 lần khi λ=45, trong khi CPU tiến trình (GetProcessTimes) vẫn khoảng 20 ms mỗi request. Bản cũ lấy tỉ số này làm `cpu_scale`, nên threads_gil c=4 bị hiệu chỉnh 2,87 và mô phỏng ra 10 647 ms so với 224 ms đo thật.
+  Thread cần cách riêng. Với thread, `cpu_end − cpu_start` là thời gian thực trong lúc hệ điều hành hoặc GIL chia CPU, nên gồm cả lúc chờ: ở threads c=1 nó bằng 1,25 lần CPU yêu cầu khi λ=10 nhưng 4,6 lần khi λ=45, trong khi CPU tiến trình (GetProcessTimes) vẫn khoảng 20–22 ms mỗi request. Bản cũ lấy tỉ số này làm `cpu_scale`, nên với số đo ngày 27/11, threads_gil c=4 bị hiệu chỉnh 2,87 và mô phỏng ra 10 647 ms so với 224 ms đo thật.
 
   Các mức λ còn lại là dự đoán. Bản chẩn đoán (`sim_runs_phase*_diagnostic.csv`) dùng tốc độ CPU của chính từng lần đo; nó không phải dự đoán, chỉ để tách lỗi do máy (CPU hạ xung) khỏi lỗi cấu trúc mô hình.
 
@@ -297,7 +319,7 @@ classDiagram
 
 ## 5. Verification (bước 6a): `make verify`
 
-Kết quả lần chạy ngày 2026-11-27 (300 s × 5 replication mỗi ca):
+Kết quả (300 s × 5 replication mỗi ca). Bước này không dùng số đo. Lần chạy ngày 2026-12-03 ra `evaluation/results/summary/verification.csv` giống từng byte với lần ngày 2026-11-27, vì mô phỏng chỉ phụ thuộc seed:
 
 | Ca | Công thức (ms) | Mô phỏng (ms) |
 |---|---|---|
@@ -319,16 +341,47 @@ Các kiểm tra khác:
 
 ## 6. Kết quả validation và việc còn mở
 
-Phase 2, 48 ô (`evaluation/results/summary/validation_phase2.csv`):
+Số đo đêm 2026-12-03 (`evaluation/results/summary/validation_phase<N>.csv`). Mỗi (cơ chế, c) được hiệu chuẩn ở mức λ thấp nhất; các ô còn lại là dự đoán. Một ô có hơn 1% request không được phục vụ là ô quá tải.
 
-- **Ô dự đoán, chưa quá tải (22 ô):** 18/22 ô có 0 nằm trong CI 95% ghép cặp của (mô phỏng − đo) (Jain 13.4.1: lần mô phỏng và lần đo cùng seed nên là quan sát ghép cặp); 8/22 ô trong ±10% (ngưỡng do nhóm chọn); bản chẩn đoán đạt 18/22 ô trong ±10%. Với r = 3, CI ghép cặp rộng, nên "0 nằm trong CI" là phép thử yếu, vì vậy báo cáo thêm sai số tương đối.
-- **Ô quá tải (14 ô):** thông lượng khớp trong ±10% ở 13/14 ô, tỉ lệ không được phục vụ khớp trong vài điểm phần trăm. R của threads_gil quá tải lệch −13% tới +25% (trước khi sửa: −35% tới −37%). R của asyncio quá tải vẫn thấp hơn thật khoảng 25%.
+**Phase 2, 48 ô** (12 ô hiệu chuẩn, 20 ô dự đoán chưa quá tải, 16 ô quá tải):
+
+- **Ô dự đoán, chưa quá tải (20 ô):** 19/20 ô có 0 nằm trong CI 95% ghép cặp của (mô phỏng − đo) (Jain 13.4.1: lần mô phỏng và lần đo cùng seed nên là quan sát ghép cặp). 9/20 ô trong ±10% (ngưỡng do nhóm chọn). Bản chẩn đoán đạt 15/20 ô. Với r = 3, CI ghép cặp rộng, nên "0 nằm trong CI" là phép thử yếu, vì vậy báo cáo thêm sai số tương đối.
+  - asyncio và Loom: 6/11 ô dự đoán trong ±10%; bản chẩn đoán 11/11. Sai số dự đoán đi theo cả hai chiều: asyncio c = 1 λ = 40 là −51%, Loom c = 1 λ = 40 là +36%, asyncio c = 2 λ = 50 là +33%. Đây là việc còn mở #1.
+  - threads và threads_gil: 3/9 ô trong ±10%, bản chẩn đoán 4/9. Đây là việc còn mở #3.
+- **Ô quá tải (16 ô):** thông lượng khớp trong ±10% ở 12/16 ô. Bốn ô còn lại (asyncio c = 2 λ = 80 và 90, threads_gil c = 2 λ = 80, threads_gil c = 4 λ = 180) có thông lượng mô phỏng thấp hơn thật 13–17%, vì mô phỏng bỏ nhiều request hơn 4–10 điểm phần trăm. R của threads_gil quá tải lệch −13% tới +11%, trừ c = 1 λ = 45 (−71%; ô này chỉ có 2,2% không được phục vụ, sát ngưỡng). R của asyncio quá tải thấp hơn thật 14–26% (việc còn mở #2).
+
+**Phase 1, 8 ô** (4 hiệu chuẩn, 3 dự đoán chưa quá tải, 1 quá tải): 3/3 ô dự đoán trong ±10%, 2/3 ô có 0 trong CI ghép cặp; ô quá tải (asyncio c = 4 λ = 160) có thông lượng khớp (−1,5%) nhưng R thấp hơn thật 24%, cùng hiện tượng với việc còn mở #2.
+
+**So với bộ đo ngày 2026-11-27 (turbo bật).** Để kiểm tra điều kiện đo đã kiểm soát được những gì:
+
+| | 2026-11-27 | 2026-12-03 |
+|---|---|---|
+| Tốc độ vòng đốt CPU lúc server khởi động, chênh giữa các lần đo (phase 2, theo cơ chế) | 23–35% | 8–13% |
+| Thời gian compute / CPU yêu cầu (asyncio, Loom, phase 2), trung bình ở λ thấp nhất → λ cao nhất | 0,94 → 1,02 (tăng theo tải) | 1,07 → 1,05 (không tăng theo tải) |
+| Phase 2, ô dự đoán chưa quá tải: trong ±10% / 0 trong CI ghép cặp / chẩn đoán trong ±10% | 8/22, 18/22, 18/22 | 9/20, 19/20, 15/20 |
+| Ô quá tải: thông lượng trong ±10% | 13/14 | 12/16 |
+| Trung vị nửa độ rộng CI 95% của R đo được, tương đối | phase 1: 35,5%, phase 2: 18,1% | phase 1: 26,7%, phase 2: 23,7% |
+
+Không có lỗi kết nối nào; p99 độ trễ gửi của load generator ≤ 2,3 ms. Số ô dự đoán và ô quá tải khác nhau giữa hai bộ, vì một ô sát ngưỡng 1% có thể rơi về bên này hoặc bên kia.
 
 Việc còn mở:
 
-1. **CPU laptop hạ xung khi chạy tải nặng lâu.** Dự đoán của asyncio và Loom ở tải cao thấp hơn thật 15–50%, nhưng bản chẩn đoán (đưa vào tốc độ CPU thật của từng lần đo) về trong ±10%. Phần chênh vì vậy do máy, không do cấu trúc mô hình.
-2. **asyncio quá tải chờ trước khi đọc lâu hơn mô hình** (khoảng 4,9 s so với 3,3 s). Có lẽ asyncio cần nhiều vòng loop cho một lần đọc (accept, tạo task, callback đọc), mỗi vòng lại xếp sau các compute. Mô hình gộp tất cả vào một lần đọc 0,28 ms.
-3. **threads không GIL ở tải cao chậm hơn cả hai kiểu mô hình.** Ở c=1 λ=40: thật 248 ms, processor sharing 167 ms, mỗi core một việc 216 ms (cùng hiệu chỉnh, chỉ đổi kiểu dùng CPU). Thời gian compute bị kéo dài 2–4 lần chứng tỏ hệ điều hành có xen kẽ các thread, nhưng quantum của Windows (cỡ vài chục ms, so với 20 ms CPU mỗi request) và việc ưu tiên thread vừa thức dậy làm nó không phải processor sharing lý tưởng. Chưa mô hình hóa.
-4. **Mỗi ô chỉ có r = 3 lần lặp,** nên ở tải cao khoảng tin cậy rất rộng (ví dụ 1622 ± 1924 ms). "Nằm trong khoảng tin cậy" là một phép thử yếu.
+1. **Tốc độ CPU vẫn khác nhau giữa các lần đo, và hiệu chuẩn chỉ dùng 3 lần đo.** Khóa CPU ở 99% đã bỏ được việc chậm dần theo tải (bộ cũ, phase 2: 0,94 ở λ thấp, 1,02 ở λ cao). Nhưng ở phase 2, các lần đo chạy từ 00:15 tới 00:42 tốn CPU cho mỗi ms yêu cầu nhiều hơn các lần đo còn lại của cùng cơ chế 5–12%, bất kể tải. Lần chậm nhất cần 1,28 lần CPU yêu cầu. Cả 12/72 lần đo asyncio và Loom có tỉ số compute / CPU yêu cầu > 1,10 đều nằm trong khoảng này. Ngoài khoảng đó, tỉ số trung bình là 1,00 (asyncio) và 1,03 (Loom). Tốc độ đo lúc server khởi động không bắt được hiện tượng này (tương quan −0,08). Event log của Windows ghi lại, cùng lúc khoảng này bắt đầu:
+   - 00:14:24: ASUS PC Assistant tự chạy;
+   - 00:14:37: Windows Automatic Maintenance đổi trạng thái;
+   - 00:14:38: tạo snapshot VSS;
+   - 00:14:41: NTFS quét toàn bộ volume bitmap.
+
+   Đó mới là trùng thời điểm, chưa chứng minh là nguyên nhân. Vì thứ tự đo được xáo trộn, khoảng chậm rơi ngẫu nhiên vào các ô. Khi nó rơi vào lần đo hiệu chuẩn (Loom c = 1 λ = 10: cả 3 lần; asyncio c = 2 λ = 20: 2/3 lần), mô hình nhận `cpu_scale` quá cao (1,12 và 1,17) và dự đoán dư (Loom c = 1 λ = 40: +36%; asyncio c = 2 λ = 50: +33%). Khi nó rơi vào lần đo được dự đoán, mô hình dự đoán thiếu (asyncio c = 1 λ = 40: −51%, rep 1 và rep 2 có tỉ số 1,20). Bản chẩn đoán, dùng tốc độ CPU của chính từng lần đo, đưa cả 11 ô asyncio và Loom về trong ±10%. Phần sai số này vì vậy do máy, không do cấu trúc hàng đợi của mô hình. Lần đo sau nên tắt Automatic Maintenance và các dịch vụ của hãng (ASUS) trong lúc đo.
+2. **asyncio quá tải chờ trước khi đọc lâu hơn mô hình** (khoảng 4,6–5,3 s so với 3,2–3,5 s, ở mọi ô asyncio quá tải của cả hai phase). Có lẽ asyncio cần nhiều vòng loop cho một lần đọc (accept, tạo task, callback đọc), mỗi vòng lại xếp sau các compute, trong khi mô hình gộp tất cả vào một lần đọc 0,22–0,23 ms. Chưa kiểm chứng.
+3. **Kernel thread: mô hình processor sharing không bắt được những lần đo mà pool 16 thread bị đầy.** Ở threads c = 1 λ = 40, R đo được của 3 replication là 2901 / 179 / 297 ms. Với cùng hiệu chuẩn, processor sharing cho 292 / 170 / 244 ms, còn "mỗi core một việc" cho 408 / 236 / 375 ms. Rep 2 và rep 3 nằm giữa hai kiểu mô hình. Rep 1 có thời gian compute bằng 10,8 lần CPU yêu cầu và chờ thread trong pool trung bình 2,4 s, trong khi mô hình chỉ chờ 39 ms. CPU tiến trình mỗi request vẫn chỉ 24,6 ms, nên bản chẩn đoán cũng không sửa được.
+   - Ba lần lệch lớn nhất kiểu này đều nằm trong khoảng chậm của việc #1: threads c = 1 λ = 40 rep 1, threads c = 2 λ = 80 rep 3 và threads_gil c = 1 λ = 40 rep 3.
+   - Ngoài khoảng đó, mô hình vẫn lệch theo cả hai chiều: threads c = 2 λ = 90 rep 1, thật 737 ms, mô hình 1348 ms; threads_gil c = 1 λ = 40 rep 1, thật 516 ms, mô hình 327 ms.
+
+   Hệ điều hành có xen kẽ các thread (ở c = 1, compute kéo dài trung bình từ 1,25 lần CPU yêu cầu khi λ = 10 tới 4,6–5,9 lần ở λ = 40–45), nhưng quantum của Windows (cỡ vài chục ms, so với 20 ms CPU mỗi request) và việc ưu tiên thread vừa thức dậy làm nó không phải processor sharing lý tưởng. Phần này chưa được mô hình hóa.
+4. **Mỗi ô chỉ có r = 3 lần lặp,** nên ở tải cao khoảng tin cậy rất rộng (ví dụ threads c = 1 λ = 40: 1126 ± 3823 ms). "Nằm trong khoảng tin cậy" là một phép thử yếu. Ở ρ ≥ 0.8, phần lớn dao động giữa các replication đến từ workload của từng seed. Rep 2 có CPU yêu cầu trung bình thấp nhất ở 46/48 ô (khoảng 18,4–19,3 ms, so với 20,4–21,1 ms ở rep 1). Ở 10/11 ô có ρ ≥ 0.8 mà chưa quá tải, R của rep 2 cũng thấp nhất. Ngoại lệ duy nhất là Loom c = 2 λ = 80, và rep 2 của ô này rơi vào khoảng chậm của việc #1.
 5. **ρ được tính theo số core,** nhưng asyncio và threads_gil chỉ có một "quầy". Ở c = 2 và c = 4 chúng chạy ở ρ thật từ 1,0 tới 3,6, nên trong ANOVA yếu tố c và ρ bị trộn với cơ chế.
-6. **Warm-up 5 s chỉ được kiểm chứng một phần** (`make warmup`, trung bình trượt qua các replication, pe7). R tăng từ lúc hệ thống rỗng tới khoảng giây thứ 5–6, nên 5 s bỏ đúng phần khởi động, và ở tải thấp đường cong phẳng ngay sau đó. Ở ρ ≥ 0.8 đường cong không đi ngang: các cơ chế lên xuống cùng nhịp vì dùng chung seed, tức dao động do workload, lớn hơn hiệu ứng transient, nên với 30 s và r = 3 không xác định được điểm gãy. Vài ô chưa tới 1% request không được phục vụ nhưng R tăng suốt lần đo (asyncio c = 2 λ = 50, threads_gil c = 2 λ = 50, threads c = 2 λ = 90): chúng không có trạng thái ổn định.
+6. **Warm-up 5 s chỉ được kiểm chứng một phần** (`make warmup`, trung bình trượt qua các replication, pe7).
+   - Ở tải thấp, đường cong phẳng ngay từ đầu.
+   - Ở ρ = 0.8, R tăng từ lúc hệ thống rỗng tới khoảng giây thứ 6–7 rồi giảm lại. Mọi cơ chế lên đỉnh cùng lúc vì dùng chung seed, tức đỉnh này là của workload, lớn hơn hiệu ứng transient. Với 30 s và r = 3 vì vậy không xác định được điểm gãy.
+   - Vài ô chưa tới 1% request không được phục vụ nhưng R tăng suốt lần đo, nên chúng không có trạng thái ổn định: asyncio c = 2 λ = 50 (trung bình 5–12 s: 1,6 s; 20–30 s: 3,6 s), threads c = 2 λ = 80 và λ = 90 (tăng khoảng 2 lần), Loom c = 2 λ = 80 (tăng 1,3 lần).

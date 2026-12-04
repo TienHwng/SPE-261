@@ -55,7 +55,7 @@ endif
 
 PIP ?= uv pip
 
-.PHONY: help verify measure warmup simulate validate analyze pipeline samples scenario-coroutine app-distributed app-synchronous run-apps clean clean-all report clean-report clean-report-all install test test-verbose
+.PHONY: help verify measure warmup compute-first simulate validate analyze pipeline samples scenario-coroutine app-distributed app-synchronous run-apps clean clean-all report clean-report clean-report-all install test test-verbose
 
 # Default target
 help:
@@ -72,6 +72,7 @@ help:
 	@echo "  verify             - Phase 2 step 6a: simulation model vs formulas"
 	@echo "  measure PHASE=1|2  - Measure the real systems (do not use the PC meanwhile)"
 	@echo "  warmup PHASE=..    - Transient check of the measurements (moving average, pe7)"
+	@echo "  compute-first ..   - Evidence for the CPU queue order of asyncio and Loom"
 	@echo "  simulate PHASE=..  - Calibrate and simulate every measured cell"
 	@echo "  validate PHASE=..  - Simulation vs measurements"
 	@echo "  analyze PHASE=..   - Tables, effects / ANOVA, figures"
@@ -101,13 +102,15 @@ measure:             ## step 8: real-system campaign, resumable (phase 1 ~15 min
 	$(PYTHON) -m evaluation.experiments.run_measurements --phase $(PHASE)
 warmup:              ## transient removal check: moving average of replications (pe7)
 	$(PYTHON) -m evaluation.experiments.check_warmup --phase $(PHASE)
+compute-first:       ## does a waiting compute go before a waiting read? (asyncio, Loom)
+	$(PYTHON) -m evaluation.experiments.check_compute_first --phase $(PHASE)
 simulate:            ## calibrate on the lowest lambda, simulate every measured cell
 	$(PYTHON) -m evaluation.experiments.run_simulations --phase $(PHASE)
 validate:            ## step 6b: simulation vs measurements (paired CI, +-10%)
 	$(PYTHON) -m evaluation.experiments.validate_model --phase $(PHASE)
 analyze:             ## step 9: cells with CI, 2^3 effects / ANOVA, figures
 	$(PYTHON) -m evaluation.experiments.analyze_results --phase $(PHASE)
-pipeline: measure warmup simulate validate analyze
+pipeline: measure warmup compute-first simulate validate analyze
 
 # Run coroutine event loop example (network simulation)
 scenario-coroutine:
