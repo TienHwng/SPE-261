@@ -55,16 +55,16 @@ The folders \texttt{raw/}, \texttt{summary/} and \texttt{figures/} are inside \t
 \subsection*{Tips and warnings}
 
 \begin{itemize}
-  \item \textbf{Do not use the computer while it measures.} Other programs add noise to the results.
-  \item \textbf{You can stop and continue.} \texttt{make measure} skips the runs that already have a CSV and a JSON file. If a run has connection errors, it is not valid. Delete its two files and run the command again.
-  \item \textbf{See the plan first.} The command \texttt{uv run python -m evaluation.experiments.run\_measurements -{}-phase 2 -{}-dry-run} shows the list of runs, but does not measure.
-  \item \textbf{Run only one case.} The two commands below run a single test, with the real server or with the simulation. Choose the server with \texttt{-{}-mechanism}: \texttt{asyncio}, \texttt{threads}, \texttt{threads\_gil} or \texttt{loom}. \texttt{-{}-rep} is the repetition number (1, 2 or 3). The same number always gives the same random requests.
+  \item Do not use the computer while it measures. Other programs add noise to the results.
+  \item You can stop and continue. \texttt{make measure} skips the runs that already have a CSV and a JSON file. If a run has connection errors, it is not valid. Delete its two files and run the command again.
+  \item See the plan first. The command \texttt{uv run python -m evaluation.experiments.run\_measurements -{}-phase 2 -{}-dry-run} shows the list of runs, but does not measure.
+  \item Run only one case. The two commands below run a single test, with the real server or with the simulation. Choose the server with \texttt{-{}-mechanism}: \texttt{asyncio}, \texttt{threads}, \texttt{threads\_gil} or \texttt{loom}. \texttt{-{}-rep} is the repetition number (1, 2 or 3). The same number always gives the same random requests.
 \end{itemize}
 
 {\small
 \begin{itemize}
-  \item \textbf{One run of the real server:} \texttt{uv run python -m real\_system.measure\_one\_run -{}-mechanism loom -{}-num-cores 4 -{}-rate 160 -{}-rep 1}
-  \item \textbf{One run of the simulation:} \texttt{uv run python -m simulation.build\_model -{}-mechanism loom -{}-num-cores 4 -{}-rate 160 -{}-rep 1}
+  \item One run of the real server:\newline \texttt{uv run python -m real\_system.measure\_one\_run -{}-mechanism loom -{}-num-cores 4 -{}-rate 160 -{}-rep 1}
+  \item One run of the simulation:\newline \texttt{uv run python -m simulation.build\_model -{}-mechanism loom -{}-num-cores 4 -{}-rate 160 -{}-rep 1}
 \end{itemize}
 }
 

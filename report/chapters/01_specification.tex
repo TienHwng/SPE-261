@@ -87,7 +87,7 @@ In this study, \texttt{REJ} and \texttt{REFUSED} are treated as possible overloa
 
 Each run gives one value of each metric in \cref{tab:metrics}. Only requests sent after the warm-up and before the end of the schedule count, and the times use only \texttt{OK} requests.
 
-The analysis code in \texttt{evaluation/analysis/run\_summary.py} selects requests with actual client send times in $[5,30)$~s. An \texttt{OK} request is included even if its reply arrives after 30~s. The number of these successful requests is divided by 25~s to obtain the reported throughput. This value therefore describes the outcomes of requests sent during the analysis window. Because some replies may arrive later, it may differ from a steady-state throughput estimate under overload.
+The analysis code selects requests with client send times in $[5,30)$~s and divides the number of them that end \texttt{OK} by 25~s to give the throughput. An \texttt{OK} request of this window counts even if its reply arrives after 30~s.
 
 \begin{table}[H]
   \centering
@@ -108,7 +108,7 @@ The analysis code in \texttt{evaluation/analysis/run\_summary.py} selects reques
   \end{tabularx}
 \end{table}
 
-$t_{\mathrm{io\_start}}$ is the start of the I/O wait and $t_{\mathrm{io\_done}} = t_{\mathrm{io\_start}} + d_{\mathrm{io}}$ its nominal end. Only timestamps from the same program are subtracted: $t_{\mathrm{send}}$ and $t_{\mathrm{recv\_client}}$ use the clock of the load generator, and the server times are offsets on the clock of the server.
+$t_{\mathrm{io\_start}}$ is the start of the I/O wait and $t_{\mathrm{io\_done}} = t_{\mathrm{io\_start}} + d_{\mathrm{io}}$ its nominal end. Only timestamps from the same program are subtracted: $t_{\mathrm{send}}$ and $t_{\mathrm{recv\_client}}$ use the clock of the load generator, and the server times are offsets on the clock of the server. Two quantities combine both clocks: the wait before read, $t_{\mathrm{recv}} - t_{\mathrm{send}}$, through the reconstruction of Section~\ref{sec:arch-real}, and \texttt{net\_overhead}, which subtracts the server's read-to-reply interval from the client's response time.
 
 Because the I/O end is nominal, CPU waiting time can include timer wake-up and scheduling delay. Service time is elapsed computation time, which can include preemption or GIL waiting. Absolute server timestamps placed on the client's timeline are reconstructed using the timing offsets and a return-delay assumption, described in Section~\ref{sec:arch-real}.
 

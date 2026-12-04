@@ -13,7 +13,7 @@
     \label{fig:real-components}
 \end{figure}
 
-The request schedule generated in \nolinkurl{evaluation/experiments/workload.py}. \nolinkurl{real_system/load_generator.py} starts a task at each scheduled arrival without waiting for earlier replies. Each task opens a connection, sends its request and records response time when the reply line arrives. It then waits for EOF so the server closes first; this EOF wait is still covered by the request timeout.
+The request schedule is generated in \nolinkurl{evaluation/experiments/workload.py}. \nolinkurl{real_system/load_generator.py} starts a task at each scheduled arrival without waiting for earlier replies. Each task opens a connection, sends its request and records response time when the reply line arrives. It then waits for EOF so the server closes first; this EOF wait is still covered by the request timeout.
 
 \begin{itemize}
   \item \texttt{AsyncioServer.handle\_connection()} reads and admits a request in a coroutine, awaits the I/O delay, then calls \texttt{CpuBurner.burn\_us()} directly on the loop.
@@ -23,7 +23,7 @@ The request schedule generated in \nolinkurl{evaluation/experiments/workload.py}
 
 The Python servers share \texttt{CpuBurner}; Java has its own calibration and computation methods. All use a calibrated iteration count, rather than computing until a wall-clock deadline.
 
-The protocol is defined in \texttt{real\_system/protocol.py} and implemented separately in Java. An \texttt{OK} reply contains five offsets from the server's read timestamp. The client subtracts the server's read-to-reply interval from its own response time to obtain \texttt{net\_overhead}. This residual includes pre-read waiting as well as the return path, not just network transmission. \texttt{build\_row()} assigns the return path $\min(\texttt{net\_overhead}/2,0.35\ \mathrm{ms})$ to reconstruct the server timeline. Differences between server offsets do not depend on this split; their absolute positions on the client timeline do.
+The protocol is defined in \texttt{real\_system/protocol.py} and implemented separately in Java. An \texttt{OK} reply contains five offsets from the server's read timestamp. The client subtracts the server's read-to-reply interval from its own response time to obtain \texttt{net\_overhead}. This residual includes pre-read waiting as well as the return path, not just network transmission. \texttt{build\_row()} assigns the return path $\min(\texttt{net\_overhead}/2,0.35\ \mathrm{ms})$ to reconstruct the server timeline. The 0.35~ms is the constant \texttt{RETURN\_DELAY\_MS} in \texttt{load\_generator.py}, whose comment gives it as half of the 10th percentile of the overhead measured at low load in stage~1. Differences between server offsets do not depend on this split; their absolute positions on the client timeline do.
 
 The driver samples server-process CPU time with Windows \texttt{GetProcessTimes}. This measurement path targets Windows. Its CPU-affinity helper assumes even/odd logical-CPU siblings when selecting one logical CPU per physical core on a hyper-threaded processor.
 
@@ -112,7 +112,7 @@ In this CPU description the server count is the model's effective resource count
   \end{tabularx}
 \end{table}
 
-The order for \texttt{asyncio} and \texttt{loom} is a modelling choice.
+The order for \texttt{asyncio} and \texttt{loom} is a modelling choice. Running \texttt{make compute-first} counts the delayed reads, those with a wait before read above 5~ms (chosen for this study). In the cells with at least 30 of them, 94 to 99\% in stage~1 and 67 to 99.8\% in stage~2 happened while no computation was waiting (\nolinkurl{compute_first_phase1.csv} and \nolinkurl{compute_first_phase2.csv}).
 
 The GIL wait of $2 \times 5$~ms is derived, not fitted to the measurements: 5~ms is the default switch interval of Python, \texttt{sys.getswitchinterval()}, and the main thread of \texttt{real\_system/\allowbreak servers/\allowbreak thread\_server.py} releases the GIL twice per request, in \texttt{listener.accept} and \texttt{conn.recv}, so it waits twice.
 
@@ -157,16 +157,13 @@ The real server classes are shown in \cref{fig:real-classes}. The Python classes
     \label{fig:real-classes}
 \end{figure}
 
-\Cref{fig:sim-classes} shows selected framework and model classes.
-
-All six LPs in \cref{tab:lps} inherit from \texttt{BkSysCoLogicalProcess}. The diagram shows the classes responsible for admission and CPU/pool contention; the remaining LPs use the same superclass.
+\Cref{fig:sim-classes} shows the framework classes and the six LP classes of \cref{tab:lps}. All six inherit from the class \texttt{BkSysCoLogicalProcess}. Members are listed for the classes responsible for admission and CPU/pool contention; the other three are shown by name only.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{images/simulation_classes.png}
-    \caption{Selected framework and model classes. The LP classes
-    inherit from \texttt{BkSysCoLogicalProcess}; only
-    \texttt{SocketLP}, \texttt{CpuLP} and \texttt{ThreadPoolLP}
-    are shown here.}
+    \caption{Framework and model classes. All six LP classes inherit from
+    \texttt{BkSysCoLogicalProcess}; \texttt{ClientLP}, \texttt{IoWaitLP} and
+    \texttt{CollectorLP} are shown by name only.}
     \label{fig:sim-classes}
 \end{figure}
