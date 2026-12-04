@@ -1,52 +1,77 @@
 \section{Workload}\label{sec:workload}
 
-\subsection{Synthetic request model}\label{sec:workload-arrivals}
+\subsection{Synthetic workload}\label{sec:workload-arrivals}
 
-All four servers run against the same synthetic workload rather than a real application or database backend. In a real service, response time depends on disk caches, database locks, network hops and application logic, which makes it hard to separate the concurrency mechanism from the rest of the software stack. A synthetic request removes those extra variables so that every server executes the same work.
+We use a synthetic workload to compare how the four server configurations
+handle the same requests. Each admitted request first waits
+$d_{\mathrm{io}}=100$~ms to represent an I/O operation. It then runs a CPU
+loop. The requested CPU time is drawn independently for each request from
+an exponential distribution with mean $s_{\mathrm{cpu}}=20$~ms. The client
+sends the request identifier and the requested CPU time, rounded to the
+nearest microsecond.
 
-Each admitted request goes through two steps (\cref{sec:system}):
-\begin{enumerate}
-  \item A fixed I/O wait of $d_{\mathrm{io}} = 100$~ms, which stands for an external I/O call such as a database query or downstream service request.
-  \item CPU work whose requested duration is drawn independently from an exponential distribution with mean $s_{\mathrm{cpu}} = 20$~ms.
-\end{enumerate}
-
-This workload was chosen for two reasons. First, the average I/O wait is five times longer than the average CPU work (a 5:1 ratio). That models an I/O-heavy network service, where the main difference between concurrency mechanisms is how they manage waiting requests while keeping CPU cores busy. Second, combining a fixed delay with exponential CPU service times matches standard queueing models such as $d_{\mathrm{io}}$ plus M/M/1 and M/M/$c$. Those models have exact formulas for mean response time, which we use to verify the simulator before running comparisons (\cref{sec:verification}). Before sending a request over TCP, the client rounds its drawn CPU demand to an integer number of microseconds and formats one text line \texttt{<req\_id> <cpu\_us>}.
+The mean CPU demand is one fifth of the I/O delay. During the 100~ms
+wait, the server can work on other requests. The configurations differ
+in which resources a waiting request holds. For example, a request in
+a Python thread pool holds a worker during the wait, while a request
+waiting in \texttt{asyncio} leaves the event loop free. Keeping the I/O
+delay and the CPU demand distribution fixed lets us compare the effect
+of this difference as the arrival rate increases.
 
 \subsection{Open-loop load generation}\label{sec:workload-generator}
 
-One Python \texttt{asyncio} load generator (\nolinkurl{real_system/load_generator.py}) drives all four server configurations in open loop. In a closed-loop benchmark, a fixed set of clients waits for each reply before sending the next request; when the server slows down, clients wait longer and automatically send fewer requests per second, hiding queue growth and overload. In an open-loop benchmark, arrival times are fixed ahead of time and every request is sent on schedule regardless of whether earlier requests have finished. A slow server cannot throttle its own arrival rate.
+The load generator builds a 30~s schedule before each run. It draws
+independent exponential interarrival times with mean $1/\lambda$ seconds
+and adds them to obtain the scheduled arrival times. This gives a Poisson
+arrival process with rate $\lambda$ requests/s. At each scheduled time,
+the client starts a new task on a separate loopback TCP connection.
+Requests are generated in open loop: a slow reply does not delay the
+next scheduled arrival.
 
-Each 30~s measurement run follows four steps in the load generator:
-\begin{enumerate}
-  \item Before sending any traffic, the generator builds the full 30~s request schedule by summing independent exponential interarrival times with mean $1/\lambda$~s. This creates a Poisson arrival process at offered rate $\lambda$ requests per second.
-  \item During the run, the generator sleeps until each request's scheduled send time and starts a separate \texttt{asyncio} task for that request.
-  \item That task records $t_{\mathrm{send}}$ on the client's monotonic clock, opens a new loopback TCP connection to \texttt{127.0.0.1}, sends the request line and waits for the reply line.
-  \item As soon as the reply line arrives, the task records $t_{\mathrm{recv\_client}}$. It stops the timer at the reply line rather than at socket close, because \texttt{asyncio} closes the connection on a later loop turn after other requests' CPU bursts, and that close delay is not part of the answer time.
-\end{enumerate}
+The scheduled arrival time and the actual send time serve different
+purposes. The schedule specifies the workload. The client records the
+actual send time $t_{\mathrm{send}}$ just before opening the connection
+and records $t_{\mathrm{recv\_client}}$ when the reply line arrives.
+Their difference gives the response time seen by the client, including
+connection setup. The client then waits for the server to close the
+connection.
 
-The server closes each connection first and the client reads until end-of-file, so \texttt{TIME\_WAIT} sockets stay on the server side and do not use up the client's ephemeral ports. Each run also binds the server to a fresh loopback port chosen by the operating system.
+We checked how closely the generator followed its schedule by measuring
+the delay between the scheduled and actual start of each request. The
+largest per-run 99th percentile of this delay was 2.15~ms in Stage~1
+and 2.27~ms in Stage~2. These values describe the timing of the load
+generator. Server response time is measured separately.
 
-To check whether the load generator kept up with its schedule, the client records how late each request task started relative to its planned send time. Across all 24 runs of stage~1 and all 144 runs of stage~2, the 99th percentile of this send delay was at most 2.15~ms in stage~1 and 2.27~ms in stage~2 (2.3~ms or less overall), with zero connection errors (\texttt{ERR}, \texttt{TIMEOUT} or \texttt{ERR\_CLOCK}). Because the load generator ran on two dedicated physical cores (\cref{sec:exp-testbed}) and stayed within a few milliseconds of schedule, it was not a bottleneck.
+\subsection{Workload intensity and replications}\label{sec:workload-intensity}
 
-\subsection{Workload intensity and common random numbers}\label{sec:workload-intensity}
-
-The offered arrival rate $\lambda$ is determined from the server's allocated core count $c$ and the nominal CPU load per core $\rho$:
+We specify workload intensity by the offered arrival rate $\lambda$.
+For a server allocated $c$ physical cores, we calculate it from the
+nominal CPU load per allocated core, $\rho$:
 \begin{equation}\label{eq:arrival-rate}
-  \lambda = \frac{\rho c}{s_{\mathrm{cpu}}},
-  \qquad s_{\mathrm{cpu}} = 0.020~\mathrm{s}.
+  \lambda=\frac{\rho c}{s_{\mathrm{cpu}}},
+  \qquad s_{\mathrm{cpu}}=0.020~\mathrm{s}.
 \end{equation}
-One CPU core handling requests with an average CPU demand of 20~ms can complete at most $1 / 0.020 = 50$ requests per second, so $c$ parallel CPU cores have a nominal limit of $50c$ requests per second. Multiplying that limit by $\rho \in \{0.2, 0.5, 0.8, 0.9\}$ gives the arrival rates listed in \cref{tab:lambda}. For example, at $c = 4$ and $\rho = 0.8$, every server receives $\lambda = 0.8 \times 4 / 0.020 = 160$ requests per second.
+For example, $c=4$ and $\rho=0.8$ give $\lambda=160$~requests/s.
+At this rate the workload requests, on average, $160\times0.020=3.2$
+CPU-seconds per second. All four configurations receive this rate.
+Their measured throughput can differ because each configuration uses
+the allocated cores differently.
 
-The parameter $\rho$ represents nominal utilization for $c$ parallel CPU servers, not the true utilization of every mechanism:
-\begin{itemize}
-  \item In \texttt{loom}, virtual threads unmount during \texttt{Thread.sleep} and free their carrier thread, so all $c$ carriers stay available for CPU work and capacity scales toward $50c$ requests per second.
-  \item In \texttt{asyncio} (one event-loop thread) and \texttt{threads\_gil} (one Python GIL), only one request can compute at a time regardless of $c$ (\cref{sec:parameters}).
-  \item In \texttt{threads} (free-threaded Python 3.14t), worker threads can compute on all $c$ cores at once, but the pool of $T = 16$ threads also limits the throughput (\cref{sec:parameters}).
-\end{itemize}
-Offering the same $\lambda$ to all mechanisms at each $(c, \rho)$ level places single-CPU and thread-pool servers above capacity at higher $c$ and $\rho$, which lets us compare both normal queueing delay and overload behavior (\cref{sec:parameters}).
+With one event-loop thread, \texttt{asyncio} can run one CPU loop at a
+time. The global interpreter lock (GIL) also limits \texttt{threads\_gil}
+to one Python CPU loop at a time. Ignoring overhead, their CPU capacity
+is about $1/0.020=50$~requests/s. The free-threaded pool can run CPU
+loops on several cores, but each of its 16 workers spends at least
+$0.100+0.020=0.120$~s per request on average, including I/O.
+This gives a worker-pool upper bound of about $16/0.120=133$~requests/s.
+In \texttt{loom}, a virtual thread releases its carrier during the I/O
+wait. These limits explain why an experiment with $\rho<1$ can still
+overload some configurations.
 
-If two mechanisms were tested with different random arrival streams, one might get an easier sample with fewer bursts or shorter CPU times, adding noise to the comparison. To compare mechanisms fairly, both the real load generator and the discrete-event simulator call the same schedule builder (\nolinkurl{evaluation/experiments/workload.py}), applying common random numbers. For each replication (seeds 1, 2 and 3), the builder initializes two separate random streams: \texttt{arrivals-<seed>} for interarrival gaps and \texttt{cpu-<seed>} for CPU demands. Separating the two streams gives two properties:
-\begin{itemize}
-  \item At a fixed $\lambda$ and seed, all four real servers and the simulator receive the exact same arrival timestamps and requested CPU times.
-  \item When $\lambda$ changes for the same seed, only the spacing between arrivals rescales; request number $i$ still asks for the same CPU time whenever it falls within the 30~s run.
-\end{itemize}
+We use workload seeds 1, 2 and 3 for three replications. The load
+generator and the simulator use the same schedule builder, with one
+random stream for interarrival times and another for CPU demands.
+At a fixed $\lambda$ and seed, each configuration therefore receives
+the same scheduled arrivals and requested CPU times. When $\lambda$
+changes, the spacing between requests changes, but request $i$ keeps
+the same CPU demand whenever it occurs in both runs.
