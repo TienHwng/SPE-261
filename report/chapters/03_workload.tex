@@ -1,10 +1,52 @@
 \section{Workload}\label{sec:workload}
 
-The load generator (\texttt{real\_system/load\_generator.py}) is one Python \texttt{asyncio} program for all servers. It works in open loop:
+\subsection{Synthetic request model}\label{sec:workload-arrivals}
 
+All four servers run against the same synthetic workload rather than a real application or database backend. In a real service, response time depends on disk caches, database locks, network hops and application logic, which makes it hard to separate the concurrency mechanism from the rest of the software stack. A synthetic request removes those extra variables so that every server executes the same work.
+
+Each admitted request goes through two steps (\cref{sec:system}):
+\begin{enumerate}
+  \item A fixed I/O wait of $d_{\mathrm{io}} = 100$~ms, which stands for an external I/O call such as a database query or downstream service request.
+  \item CPU work whose requested duration is drawn independently from an exponential distribution with mean $s_{\mathrm{cpu}} = 20$~ms.
+\end{enumerate}
+
+This workload was chosen for two reasons. First, the average I/O wait is five times longer than the average CPU work (a 5:1 ratio). That models an I/O-heavy network service, where the main difference between concurrency mechanisms is how they manage waiting requests while keeping CPU cores busy. Second, combining a fixed delay with exponential CPU service times matches standard queueing models such as $d_{\mathrm{io}}$ plus M/M/1 and M/M/$c$. Those models have exact formulas for mean response time, which we use to verify the simulator before running comparisons (\cref{sec:verification}). Before sending a request over TCP, the client rounds its drawn CPU demand to an integer number of microseconds and formats one text line \texttt{<req\_id> <cpu\_us>}.
+
+\subsection{Open-loop load generation}\label{sec:workload-generator}
+
+One Python \texttt{asyncio} load generator (\nolinkurl{real_system/load_generator.py}) drives all four server configurations in open loop. In a closed-loop benchmark, a fixed set of clients waits for each reply before sending the next request; when the server slows down, clients wait longer and automatically send fewer requests per second, hiding queue growth and overload. In an open-loop benchmark, arrival times are fixed ahead of time and every request is sent on schedule regardless of whether earlier requests have finished. A slow server cannot throttle its own arrival rate.
+
+Each 30~s measurement run follows four steps in the load generator:
+\begin{enumerate}
+  \item Before sending any traffic, the generator builds the full 30~s request schedule by summing independent exponential interarrival times with mean $1/\lambda$~s. This creates a Poisson arrival process at offered rate $\lambda$ requests per second.
+  \item During the run, the generator sleeps until each request's scheduled send time and starts a separate \texttt{asyncio} task for that request.
+  \item That task records $t_{\mathrm{send}}$ on the client's monotonic clock, opens a new loopback TCP connection to \texttt{127.0.0.1}, sends the request line and waits for the reply line.
+  \item As soon as the reply line arrives, the task records $t_{\mathrm{recv\_client}}$. It stops the timer at the reply line rather than at socket close, because \texttt{asyncio} closes the connection on a later loop turn after other requests' CPU bursts, and that close delay is not part of the answer time.
+\end{enumerate}
+
+Because the generator opens one TCP connection per request, a 30~s run at 180 requests per second creates more than 5\,000 short-lived connections. To keep those connections from exhausting client ephemeral ports across repeated runs, the server closes each connection first and the client reads until end-of-file after recording $t_{\mathrm{recv\_client}}$. That keeps \texttt{TIME\_WAIT} sockets on the server side. Each run also binds the server to a fresh loopback port chosen by the operating system so leftover \texttt{TIME\_WAIT} sockets from an earlier run never collide with the next one.
+
+To check whether the load generator kept up with its schedule, the client records how late each request task started relative to its planned send time. Across all 24 runs of stage~1 and all 144 runs of stage~2, the 99th percentile of this send delay was at most 2.15~ms in stage~1 and 2.27~ms in stage~2 (2.3~ms or less overall), with zero connection errors (\texttt{ERR}, \texttt{TIMEOUT} or \texttt{ERR\_CLOCK}). Because the load generator ran on two dedicated physical cores (\cref{sec:exp-testbed}) and stayed within a few milliseconds of schedule, it was not a bottleneck.
+
+\subsection{Workload intensity and common random numbers}\label{sec:workload-intensity}
+
+The offered arrival rate $\lambda$ is determined from the server's allocated core count $c$ and the nominal CPU load per core $\rho$:
+\begin{equation}\label{eq:arrival-rate}
+  \lambda = \frac{\rho c}{s_{\mathrm{cpu}}},
+  \qquad s_{\mathrm{cpu}} = 0.020~\mathrm{s}.
+\end{equation}
+One CPU core handling requests with an average CPU demand of 20~ms can complete at most $1 / 0.020 = 50$ requests per second, so $c$ parallel CPU cores have a nominal limit of $50c$ requests per second. Multiplying that limit by $\rho \in \{0.2, 0.5, 0.8, 0.9\}$ gives the arrival rates listed in \cref{tab:lambda}. For example, at $c = 4$ and $\rho = 0.8$, every server receives $\lambda = 0.8 \times 4 / 0.020 = 160$ requests per second.
+
+The parameter $\rho$ represents nominal utilization for $c$ parallel CPU servers, not the true utilization of every mechanism:
 \begin{itemize}
-  \item Before the run it draws exponential gaps at rate $\lambda$ and, for each request, a CPU demand from an exponential distribution with mean $s_{\mathrm{cpu}} = 20$~ms.
-  \item It sends each request at its time on a new connection, without waiting for earlier replies.
-  \item It runs on the same machine as the server, pinned to the last two physical cores.
-  \item It takes $t_{\mathrm{send}}$ before it connects and $t_{\mathrm{recv\_client}}$ when the reply line arrives.
+  \item In \texttt{loom}, virtual threads unmount during \texttt{Thread.sleep} and free their carrier thread, so all $c$ carriers stay available for CPU work and capacity scales toward $50c$ requests per second.
+  \item In \texttt{asyncio} (one event-loop thread) and \texttt{threads\_gil} (one Python GIL), only one request can compute at a time regardless of $c$, so their CPU limit remains near 50 requests per second at $c = 1, 2$ and $4$.
+  \item In \texttt{threads} (free-threaded Python 3.14t), worker threads can compute on all $c$ cores at once, but each admitted request holds one of the $T = 16$ pool threads during both the 100~ms I/O wait and its 20~ms average CPU work (120~ms total on average). Even with four cores, those 16 threads limit throughput to about $16 / 0.120 \approx 133$ requests per second.
+\end{itemize}
+Offering the same $\lambda$ to all mechanisms at each $(c, \rho)$ level places single-CPU and thread-pool servers above capacity at higher $c$ and $\rho$, which lets us compare both normal queueing delay and overload behavior (\cref{sec:parameters}).
+
+If two mechanisms were tested with different random arrival streams, one might get an easier sample with fewer bursts or shorter CPU times, adding noise to the comparison. To compare mechanisms fairly, both the real load generator and the discrete-event simulator call the same schedule builder (\nolinkurl{evaluation/experiments/workload.py}), applying common random numbers~\cite{jain1991}. For each replication (seeds 1, 2 and 3), the builder initializes two separate random streams: \texttt{arrivals-<seed>} for interarrival gaps and \texttt{cpu-<seed>} for CPU demands. Separating the two streams gives two properties:
+\begin{itemize}
+  \item At a fixed $\lambda$ and seed, all four real servers and the simulator receive the exact same arrival timestamps and requested CPU times.
+  \item When $\lambda$ changes for the same seed, only the spacing between arrivals rescales; request number $i$ still asks for the same CPU time whenever it falls within the 30~s run.
 \end{itemize}

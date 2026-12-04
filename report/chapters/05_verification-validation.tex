@@ -1,74 +1,168 @@
 \section{Verification, validation and evaluation}\label{sec:vv}
 
+This section has three parts. In the first part, we check that our simulation program has no bug (verification). In the second part, we compare the simulation with the real servers to see if it gives similar results (validation). In the third part, we look at the results and see which mechanism is better (evaluation).
+
 \subsection{Verification}\label{sec:verification}
 
-The simulation is verified with these checks. The results below are written by \texttt{make verify} to \nolinkurl{evaluation/results/summary/verification.csv}.
+Here we only test the simulation program. We do not use the real servers. We run \texttt{make verify}, and the result is saved in \nolinkurl{evaluation/results/summary/verification.csv}. We do four checks.
 
 \begin{itemize}
-  \item Queueing formulas~\cite[ch.~31]{jain1991}: the simulated mean response time is compared with the formula for $d_{\mathrm{io}}$ plus M/M/1, M/M/$c$, M/D/1, M/M/1-PS and M/D/1-PS, and for M/M/1/$K$. M/M/1-PS and M/D/1-PS are cases of M/G/1 with processor sharing. With exponential service times, processor sharing on $c$ servers gives the same birth-death process as M/M/$c$ (rate $n\mu$ for $n \le c$ jobs, $c\mu$ above), so the mean response time of M/M/2-PS is the M/M/$c$ value. \Cref{tab:verif-formula} gives the results.
-  \item Conservation of requests and Little's law, in every case of \cref{tab:verif-formula}: the columns Conserved and Little gap.
-  \item Request by request against an independent implementation that does not use \texttt{bkitevsim}. \Cref{tab:verif-consistency} gives the results.
-  \item A pool of 10\,000 threads must give the same rows as no pool: passed (last row of \cref{tab:verif-consistency}).
-  \item Unit tests in \texttt{tests/} for deterministic traces, seeds and the time order of events. Their results are not in \texttt{verification.csv}.
+  \item \textbf{Compare with formulas.} For some simple queues, the mean response time has an exact formula. We simulate the same queue 5 times and take the 95\% confidence interval (CI) of the mean. If the formula value is inside the CI, the check passes. We try M/M/1, M/M/$c$, M/D/1 and M/M/1/$K$, all with the 100~ms I/O wait (except M/M/1/$K$, which has no I/O wait), and also the processor-sharing version.
+  \item \textbf{Count the requests and use Little's law.} Every request we send must end as ``done'' or ``not done'', none can be lost. We also check Little's law, $E[n] = \lambda E[r]$. Here $E[n]$ is the average number of requests in the server, $\lambda$ is the arrival rate and $E[r]$ is the average response time. We get $E[n]$ in two ways: by counting the requests in the server over time, and by computing $\lambda E[r]$. The two results must differ by less than 2\%.
+  \item \textbf{Write the same thing twice.} We wrote a second small program that does not use \texttt{bkitevsim}. It simulates the same queue. For each request, both programs must give the same status, and the response times must differ by less than 0.01~ms (0.05~ms for processor sharing).
+  \item \textbf{A special case of the thread pool.} We have no formula to test a small thread pool. But a pool with 10\,000 threads is so big that no request ever waits for a thread, so it is the same as having no pool. So we run the simulation two times with the same random numbers: one time with no pool, and one time with a pool of 10\,000 threads. Every request must get the same result in both runs.
 \end{itemize}
 
-In \texttt{evaluation/\allowbreak experiments/\allowbreak verify\_simulator.py} a formula case passes when the formula value lies inside the 95\% confidence interval of the simulated mean response time over the replications (5 by default), every run conserves requests, and the relative gap of Little's law is below 0.02 in every run. In the M/M/1/$K$ case the probability of rejection from the formula must also lie inside the 95\% confidence interval of the simulated fraction not done.
+We also wrote unit tests in \texttt{tests/} (run them with \texttt{make test}). They check the order of events, the random seeds, and some small traces that we can follow by hand.
+
+In these tests, every request has two steps. In step 1, the request waits 100~ms for I/O. Many requests can wait at the same time, so nobody has to line up in this step. In step 2, the request uses the CPU for 20~ms on average. There are only a few CPU cores, so a request may have to line up and wait for a free core. The M/M/1/$K$ case has no step 1.
+
+In the table, $\rho$ shows how busy the CPU is. It is $\rho = \lambda s / c$, where $\lambda$ is the number of requests that arrive per second, $s = 20$~ms is the CPU time of one request and $c$ is the number of cores. The numbers in the table are the mean response time: the average time from the moment a request arrives until it is finished.
 
 \begin{table}[H]
   \centering
   \small
-  \caption{Verification against queueing formulas, times in ms}\label{tab:verif-formula}
-  \begin{tabularx}{\textwidth}{@{}Lccccccc@{}}
+  \caption{Mean response time of the formula and of the simulation (times in ms)}\label{tab:verif-formula}
+  \begin{tabularx}{\textwidth}{@{}Lcccc@{}}
     \toprule
-    Case & Kind & Formula $W$ & Simulated $W$ & CI half-width & Relative error & Conserved & Little gap \\
+    Case & Formula & Simulation & CI half-width & Passed \\
     \midrule
-    M/M/1 behind $d_{\mathrm{io}}$, $\rho = 0.2$ & exact & 125.0 & 125.156 & 1.539 & 0.0012 & True & 0.0005 \\
-    M/M/1 behind $d_{\mathrm{io}}$, $\rho = 0.5$ & exact & 140.0 & 140.394 & 3.318 & 0.0028 & True & 0.0008 \\
-    M/M/1 behind $d_{\mathrm{io}}$, $\rho = 0.8$ & exact & 200.0 & 201.783 & 16.293 & 0.0089 & True & 0.0009 \\
-    M/M/2 behind $d_{\mathrm{io}}$, $\rho = 0.8$ & exact & 155.556 & 154.139 & 5.192 & $-0.0091$ & True & 0.0004 \\
-    M/M/4 behind $d_{\mathrm{io}}$, $\rho = 0.8$ & exact & 134.911 & 134.86 & 1.75 & $-0.0004$ & True & 0.0004 \\
-    M/M/4 behind $d_{\mathrm{io}}$, $\rho = 0.9$ & exact & 159.388 & 160.716 & 5.896 & 0.0083 & True & 0.0009 \\
-    M/D/1 behind $d_{\mathrm{io}}$, $\rho = 0.8$ & exact & 160.0 & 157.613 & 3.086 & $-0.0149$ & True & 0.0006 \\
-    M/M/1/$K$, $K = 5$, $\rho = 0.9$, $d_{\mathrm{io}} = 0$ & exact & 55.806 & 55.403 & 2.463 & $-0.0072$ & True & 0.0003 \\
-    M/M/1-PS behind $d_{\mathrm{io}}$, $\rho = 0.8$ & exact & 200.0 & 202.262 & 17.133 & 0.0113 & True & 0.0009 \\
-    M/D/1-PS behind $d_{\mathrm{io}}$, $\rho = 0.8$ & exact & 200.0 & 195.215 & 6.174 & $-0.0239$ & True & 0.0006 \\
-    M/M/2-PS behind $d_{\mathrm{io}}$, $\rho = 0.8$ & exact & 155.556 & 153.879 & 5.067 & $-0.0108$ & True & 0.0004 \\
+    M/M/1, $\rho = 0.2$ & 125.0 & 125.2 & 1.5 & yes \\
+    M/M/1, $\rho = 0.5$ & 140.0 & 140.4 & 3.3 & yes \\
+    M/M/1, $\rho = 0.8$ & 200.0 & 201.8 & 16.3 & yes \\
+    M/M/2, $\rho = 0.8$ & 155.6 & 154.1 & 5.2 & yes \\
+    M/M/4, $\rho = 0.8$ & 134.9 & 134.9 & 1.8 & yes \\
+    M/M/4, $\rho = 0.9$ & 159.4 & 160.7 & 5.9 & yes \\
+    M/D/1, $\rho = 0.8$ & 160.0 & 157.6 & 3.1 & yes \\
+    M/M/1/$K$, $K = 5$, $\rho = 0.9$ & 55.8 & 55.4 & 2.5 & yes \\
+    M/M/1-PS, $\rho = 0.8$ & 200.0 & 202.3 & 17.1 & yes \\
+    M/D/1-PS, $\rho = 0.8$ & 200.0 & 195.2 & 6.2 & yes \\
+    M/M/2-PS, $\rho = 0.8$ & 155.6 & 153.9 & 5.1 & yes \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-All eleven cases are marked passed. In the M/M/1/$K$ case the probability of rejection is 0.126 by the formula and $0.1239 \pm 0.0122$ in the simulation.
-
-A case against the independent implementation passes when both programs give the same number of rows, every request gets the same status in both, and the largest gap in the response time of an \texttt{OK} request is below 0.01~ms, or below 0.05~ms with processor sharing. The pool case passes when the two runs give exactly the same rows.
-
-\begin{table}[H]
-  \centering
-  \small
-  \caption{Verification against the independent implementation}\label{tab:verif-consistency}
-  \begin{tabularx}{\textwidth}{@{}Lcc@{}}
-    \toprule
-    Case & Passed & Largest gap (ms) \\
-    \midrule
-    Read step, arrival order, $c = 1$, $\rho = 0.5$ & True & 0.001 \\
-    Read step, arrival order, $c = 1$, $\rho = 0.9$ & True & 0.001 \\
-    Read step, arrival order, $c = 4$, $\rho = 0.9$ & True & 0.001 \\
-    Read step, compute first, $c = 1$, $\rho = 0.5$ & True & 0.001 \\
-    Read step, compute first, $c = 1$, $\rho = 0.9$ & True & 0.001 \\
-    Read step, compute first, $c = 4$, $\rho = 0.9$ & True & 0.001 \\
-    Sharing and pool $T = 16$, $c = 1$, $\rho = 0.9$ & True & 0.001 \\
-    Sharing and pool $T = 16$, $c = 4$, $\rho = 0.9$ & True & 0.001 \\
-    Sharing, pool and GIL wait 10~ms, $\rho = 0.9$ & True & 0.001 \\
-    Overload $\rho = 2$, $K$ and listen queue, compute first & True & 0.001 \\
-    Overload $\rho = 2$, $K$ and listen queue, sharing and pool & True & 0.0229 \\
-    Pool with $T = 10\,000$ gives the same rows as no pool & True & n/a \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
+\textbf{Result.} All 11 formula cases in the table pass. The error is (simulation $-$ formula) / formula. The biggest error is $-2.4$\%, in the M/D/1-PS row. For M/M/1/$K$, the table gives the response time. The probability of rejecting a request is 0.126 by the formula and $0.124 \pm 0.012$ in the simulation. No run loses a request, and the two results of Little's law differ by at most 0.09\%. All 11 cases against the second program pass, and the biggest difference is 0.023~ms. The run with the 10\,000-thread pool gives the same result as the run with no pool. So we conclude that the simulation program is correct.
 
 \subsection{Validation}\label{sec:validation}
 
-In each cell of the design the simulated mean response time must be within 10\% of the measured one. A cell with more than 1\% of the requests not done is overloaded. It is judged instead on throughput, which must be within 10\% of the measured one, and on the fraction not done. Both thresholds were chosen for this study. Each cell is the mean over the $r = 3$ repetitions, with a 95\% confidence interval from the $t$ distribution.
+Now we check if the simulation is close to the real servers. We compare the simulation with the real server in every cell. A cell is one test setting: one mechanism, one number of cores $c$ and one arrival rate $\lambda$. We run each setting 3 times with different random numbers (we write this as $r = 3$). The result of the cell is the average of the 3 runs.
+
+The runs are random, so the average is not exact. For this reason we also give a 95\% confidence interval (CI). It is a range around the average that probably contains the true value. With only 3 runs we cannot be very sure, so we use the $t$ distribution. It gives a wider range than the normal distribution.
+
+\textbf{How we set the model.} Before we simulate, we must tell the model how the real machine behaves. We need three numbers: how fast the CPU really works, how much extra CPU time the server program uses for each request, and how long a message takes to go between the client and the server.
+
+We get these numbers from the real measurement with the lowest $\lambda$. At this load, requests almost never wait, so the measurement shows the real speed of the machine. We do this for each mechanism and each $c$. After that, we keep the numbers fixed. For higher $\lambda$, the simulation has to predict the result, and we compare the prediction with the real measurement.
+
+There is one more number: the size of the waiting line for new connections. When the server is too busy, new connections wait in a line inside Windows. When the line is full, Windows refuses the next connection. We do not know the size of this line, so we estimate it from the runs where connections were refused.
+
+\textbf{When we accept a cell.} The two limits below are our own choice.
+\begin{itemize}
+  \item A normal cell is accepted if the simulated mean response time is within 10\% of the measured one.
+  \item If more than 1\% of the requests are ``not done'', we call the cell overloaded. In this case the response time only shows how long the queue became, so we look at the throughput (within 10\%) and the fraction of not-done requests instead.
+\end{itemize}
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Validation result}\label{tab:validation}
+  \begin{tabularx}{\textwidth}{@{}Lccc@{}}
+    \toprule
+    Stage & Cells & Accepted & Overloaded cells among them \\
+    \midrule
+    1 (screening) & 8 & 7 & 1 \\
+    2 (full design) & 48 & 28 & 16 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\textbf{What we see.} The full tables are in \texttt{validation\_phase1.csv} and \texttt{validation\_phase2.csv}, and the plots are in \texttt{figures/validation\_*.png}.
+\begin{itemize}
+  \item With light and medium load ($\rho \le 0.5$), the model is good. Most errors are only a few percent. Loom and kernel threads at $c = 2$ and $c = 4$ are within 1--7\% up to $\rho = 0.5$.
+  \item The throughput (the number of requests finished per second) is predicted well in almost all cells, mostly within 2\%. There are some exceptions. The asyncio server and the GIL server (kernel threads with the GIL) get too many requests when $c \ge 2$. In these cells, the simulated throughput is lower than the real one, by up to 17\%.
+  \item When asyncio is heavily overloaded ($c \ge 2$), the simulated response time is 14--26\% too fast, so these cells fail. In the simulation, the server works faster than the real one when the queue is long. The GIL server at $c \ge 2$ also fails in some overloaded cells, sometimes too high and sometimes too low (from $-13\%$ to $+11\%$).
+  \item Some cells with $c = 1$ and $\rho$ near 0.8--0.9 (for example asyncio at $\lambda = 40$) have a big relative error. But their CIs are also very wide (over 100\%). With only 3 runs, the result changes a lot when the queue is almost full. The paired CI contains zero, so we cannot say the difference is real.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{../evaluation/results/figures/validation_phase2_c4.png}
+  \caption{Measured (solid) and simulated (dashed) mean response time at $c = 4$. The error bars are the 95\% CI of the measurements. At $\rho = 0.2$ and $0.5$ the simulation is close to the measurements. For asyncio at high load, the simulated line is lower than the measured one.}\label{fig:val-c4}
+\end{figure}
+
+\textbf{Conclusion.} The model is valid for low and medium load, for all mechanisms, and for the throughput of almost all cells. It is not valid for the response time when asyncio and the GIL server are heavily overloaded. So we use the simulation only in the accepted cells. For the other cells, we read the measurements directly.
 
 \subsection{Evaluation}\label{sec:evaluation}
 
+In this part we compare the mechanisms using the measurements (3 repetitions per cell). All mechanisms use the same random numbers, so we compare them with paired differences and a 95\% CI. In the accepted cells, the simulation gives results close to the measurements, so it leads to the same conclusions.
+
+\textbf{Stage 1: which factor matters.} We use a $2^3$ design with three factors: mechanism (asyncio or Loom), $c$ (1 or 4) and load $\rho$ (0.2 or 0.8). The response is $\log_{10}$ of the mean response time. We use the allocation of variation from the lecture slides.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Stage 1: share of the variation of $\log_{10} R$}\label{tab:phase1}
+  \begin{tabularx}{\textwidth}{@{}Lc@{}}
+    \toprule
+    Factor & Share \\
+    \midrule
+    Load $\rho$ & 44\% \\
+    Mechanism $\times$ $c$ & 18\% \\
+    Mechanism & 17\% \\
+    $c$ & 14\% \\
+    Other interactions and error & 7\% \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The load has the biggest effect: it explains 44\% of the variation. The mechanism (17\%) and the number of cores $c$ (14\%) also matter. But the combination of the two matters even more (18\%). This means the mechanism does not have the same effect for every $c$. With 1 core, asyncio and Loom are similar. With 4 cores, they are very different.
+
+\textbf{Stage 2: all mechanisms.} For each $c$, we do a two-factor ANOVA (mechanism and $\rho$) on $\log_{10} R$ (see Jain for ANOVA). At $c = 2$ and $c = 4$, both factors are significant ($p < 0.001$). At $c = 1$, only $\rho$ is significant (for the mechanism, $p = 0.21$). So with one core, the mechanisms are close to each other.
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}{0.49\textwidth}\includegraphics[width=\linewidth,trim=0bp 28.8bp 576bp 0bp,clip]{../evaluation/results/figures/phase2_R_mean.png}\end{minipage}
+  \begin{minipage}{0.49\textwidth}\includegraphics[width=\linewidth,trim=331.2bp 28.8bp 288bp 0bp,clip]{../evaluation/results/figures/phase2_R_mean.png}\end{minipage}
+
+  \vspace{2mm}
+  \begin{minipage}{0.49\textwidth}\includegraphics[width=\linewidth,trim=619.2bp 28.8bp 0bp 0bp,clip]{../evaluation/results/figures/phase2_R_mean.png}\end{minipage}
+
+  \vspace{2mm}
+  \includegraphics[width=0.9\textwidth,trim=153.6bp 0bp 153.6bp 264bp,clip]{../evaluation/results/figures/phase2_R_mean.png}
+  \caption{Stage 2: measured mean response time (log scale) of each mechanism, for $c = 1, 2, 4$. With one core, all lines are close. With more cores, Loom and kernel threads stay low, but asyncio and the GIL server go up to several seconds.}\label{fig:r-mean}
+\end{figure}
+
+\textbf{Main findings.}
+\begin{itemize}
+  \item \textbf{One core ($c = 1$): all four are similar.} They all share one CPU, so this is the limit. At $\rho = 0.2$ the mean response time is about 130--145~ms for all of them, a little more than the 120~ms of I/O wait plus CPU. When the CPU is almost full ($\rho \ge 0.8$), the mean response time of every mechanism goes up to between 0.4 and 1.9 seconds. The 3 runs of a cell differ a lot here, so the CIs are very wide.
+  \item \textbf{With more cores, Loom and kernel threads can use them, but asyncio and the GIL server cannot.} Asyncio has only one event loop, and the GIL lets only one thread compute at a time. So their capacity stays around 50 requests per second, for any $c$. At $c = 4$ and $\lambda = 160$, asyncio needs about 7\,100~ms and Loom needs 550~ms. The not-done fraction is 69\% for asyncio and 0\% for Loom. The paired difference is significant (CI $\pm$ 1\,079~ms).
+  \item \textbf{At light load, Loom and kernel threads are almost the same.} For example, at $c = 4$ and $\lambda = 100$ they give 134 and 132~ms. The difference is not significant.
+  \item \textbf{The pool of 16 threads limits the kernel threads.} A request keeps its thread for about 120~ms, so the pool can serve at most $16 / 0.12 \approx 133$ requests per second. At $c = 4$ with $\lambda = 160$ and 180, kernel threads serve only 125 requests per second. 22--30\% of the requests are not done, and the response time is about 1\,575~ms. In the same cells, Loom serves 160 requests per second, with 0\% not done at 160. So the pool is the bottleneck here, not the CPU.
+  \item \textbf{Why Loom is better.} A virtual thread gives its carrier thread back during the 100~ms wait. So waiting costs nothing, and the $c$ carriers can keep computing.
+\end{itemize}
+
+\textbf{Warm-up.} We remove the first 5~s of every run. To check this, we use the moving average of the response time over the replications (\texttt{warmup\_phase1.csv} and \texttt{warmup\_phase2.csv}), like in the lecture slides. In the stable cells, the curve is flat after a few seconds, so 5~s is enough.
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}{0.49\textwidth}\includegraphics[width=\linewidth,trim=0bp 28.8bp 590.4bp 0bp,clip]{../evaluation/results/figures/warmup_phase2.png}\end{minipage}
+  \begin{minipage}{0.49\textwidth}\includegraphics[width=\linewidth,trim=316.8bp 28.8bp 292.8bp 0bp,clip]{../evaluation/results/figures/warmup_phase2.png}\end{minipage}
+
+  \vspace{2mm}
+  \begin{minipage}{0.49\textwidth}\includegraphics[width=\linewidth,trim=614.4bp 28.8bp 0bp 0bp,clip]{../evaluation/results/figures/warmup_phase2.png}\end{minipage}
+
+  \vspace{2mm}
+  \includegraphics[width=0.9\textwidth,trim=153.6bp 0bp 153.6bp 264bp,clip]{../evaluation/results/figures/warmup_phase2.png}
+  \caption{Moving average of the response time over the replications (window $2k+1 = 5$~s). The dashed line is the 5~s we remove. In stable cells (for example $c = 4$, $\rho = 0.5$, or $c = 2$, $\rho = 0.2$) the curve is flat. In overloaded cells it keeps going up, because the queue never becomes stable.}\label{fig:warmup}
+\end{figure}
+
 \subsection{Limitations}\label{sec:limitations}
+
+\begin{itemize}
+  \item \textbf{Few repetitions.} We have only $r = 3$. Near saturation, the response time changes a lot, so the CIs are wide and we cannot tell many pairs apart.
+  \item \textbf{Short runs.} Each run sends requests for 30~s. In overload, the queue is still growing at the end, so the mean depends on how long the run is.
+  \item \textbf{One machine.} The client and the server run on the same laptop (6 physical cores, Windows 11). We use $c \in \{1, 2, 4\}$ only, because $c = 6$ needs 8 cores. We lock the CPU at 99\% to reduce noise, but the machine is never completely quiet. Another computer or another OS may give different results.
+  \item \textbf{Limits of the simulation.} It is not valid for the response time when asyncio and the GIL server are heavily overloaded. We calibrate it from only one $\lambda$ for each mechanism and $c$, and the GIL and processor-sharing parts are simplified.
+  \item \textbf{Simple work.} The I/O is a fixed 100~ms wait and the CPU is a busy loop. A real database or network would give other results. The limits of 10\% and 1\% are our own choice.
+  \item \textbf{Not tested.} We keep the pool size $T = 16$. By Little's law, a bigger $T$ ($T \ge \lambda (d_{\mathrm{io}} + s_{\mathrm{cpu}})$) should remove the pool bottleneck, but we did not measure it.
+\end{itemize}

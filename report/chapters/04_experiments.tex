@@ -1,6 +1,119 @@
 \section{Experiments}\label{sec:experiments}
 
+\subsection{Experimental factors and design}\label{sec:exp-design}
+
+The experiments compare the four server configurations in \cref{tab:mechanisms}: single-threaded Python \texttt{asyncio}, free-threaded Python 3.14t kernel threads (\texttt{threads}), standard Python 3.14 kernel threads with the GIL enabled (\texttt{threads\_gil}) and Java virtual threads on JDK~25 (\texttt{loom}). Here \texttt{threads\_gil} runs the exact same server code as \texttt{threads} with the GIL turned on. It is a control case that separates the cost of the GIL from the cost of kernel threads. All other system settings stay fixed at the values in \cref{tab:fixed}: $d_{\mathrm{io}} = 100$~ms, mean $s_{\mathrm{cpu}} = 20$~ms, admission limit $K = 200$, thread-pool size $T = 16$ for both kernel-thread servers and a requested OS listen queue of 1024 connections.
+
+Measurements are organized in two stages, summarized in \cref{tab:experiment-design}. Every design cell is repeated $r = 3$ times using workload seeds 1, 2 and 3.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Factor levels and number of real-system runs. Each cell has $r = 3$ replications.}\label{tab:experiment-design}
+  \begin{tabularx}{\textwidth}{@{}Lcc@{}}
+    \toprule
+    Factor or count & Stage 1: screening & Stage 2: full comparison \\
+    \midrule
+    Server configuration & \texttt{asyncio}, \texttt{loom} & All four configurations \\
+    Allocated cores $c$ & 1, 4 & 1, 2, 4 \\
+    Offered load $\rho$ & 0.2, 0.8 & 0.2, 0.5, 0.8, 0.9 \\
+    Distinct cells & $2 \times 2 \times 2 = 8$ & $4 \times 3 \times 4 = 48$ \\
+    Measurement runs & 24 & 144 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Stage~1 is a replicated $2^3$ full factorial design used to screen main effects and interactions~\cite[ch.~18]{jain1991}. It sets three factors to two levels each:
 \begin{itemize}
-  \item Each server is pinned to its first $c$ physical cores, one logical CPU per core.
-  \item Each run records the CPU time of the server process, read with the Windows call \texttt{GetProcessTimes}. It gives the CPU time per request used to calibrate the simulation.
+  \item Factor $A$ (mechanism): \texttt{asyncio} at the low level ($-$) versus \texttt{loom} at the high level ($+$).
+  \item Factor $B$ (allocated cores $c$): 1 core ($-$) versus 4 cores ($+$).
+  \item Factor $C$ (offered load $\rho$): 0.2 ($-$) versus 0.8 ($+$).
 \end{itemize}
+Measuring all $2^3 = 8$ corner combinations three times (24 runs) estimates all three main effects ($A$, $B$, $C$), all four interactions ($AB$, $AC$, $BC$, $ABC$) and experimental error without confounding. Running this compact stage first also checks the full measurement, simulation and analysis pipeline before committing to the larger grid.
+
+Stage~2 measures every combination of the four configurations, three core counts ($c \in \{1, 2, 4\}$) and four offered load levels ($\rho \in \{0.2, 0.5, 0.8, 0.9\}$), giving 48 cells and 144 runs. Although \nolinkurl{evaluation/experiments/config.py} defines $c = 6$ for machines with at least eight physical cores, each run needs $c$ physical cores for the server plus two physical cores for the load generator. Because the test laptop has six physical cores, \nolinkurl{evaluation/experiments/run_measurements.py} skips $c = 6$ automatically. Cells that exceed a mechanism's capacity (\texttt{asyncio} and \texttt{threads\_gil} above 50~req/s, and \texttt{threads} above roughly 133~req/s) are included on purpose so we can measure throughput and the fraction of rejected or refused requests under overload.
+
+Within each stage, \nolinkurl{run_measurements.py} shuffles the run order with a fixed seed (\texttt{ORDER\_SEED = 2026}). A full stage~2 campaign takes about 1.5~hours. If runs were grouped by mechanism or load level, gradual machine warming or a brief background OS job could bias one factor. Randomizing the run order spreads slow host drift across all factors.
+
+\subsection{Testbed and noise control}\label{sec:exp-testbed}
+
+All measurements ran on a Windows~11 laptop with a six-core Intel Core i7{-}10750H connected to AC power. To stop the load generator from competing with the server for CPU cycles and to enforce the core-count factor $c$, \nolinkurl{real_system/measure_one_run.py} pins the server process to the first $c$ physical cores and pins the load generator to the last two physical cores. Each physical core is mapped through a single logical CPU so that server and client threads do not share Hyper-Threading siblings.
+
+Launching the Python servers on Windows requires one extra precaution. Inside a Python virtual environment on Windows, \texttt{python.exe} is a small launcher stub that spawns the real interpreter as a child process. If the harness launched that stub, CPU affinity and process CPU-time readings would attach to the launcher rather than the server. Because the server scripts use only the Python standard library, \nolinkurl{measure_one_run.py} starts \texttt{sys.\_base\_executable} directly for \texttt{asyncio} and \texttt{threads\_gil}, resolves free-threaded Python~3.14t via \texttt{uv python find 3.14t} for \texttt{threads}, and invokes the JDK~25 \texttt{java} executable directly for \texttt{loom}. The server process is pinned immediately after startup, before it executes its startup CPU calibration loop.
+
+Three additional steps reduce timing and frequency noise on Windows:
+\begin{itemize}
+  \item Every server and the load generator call Windows \texttt{timeBeginPeriod} to set a 1~ms timer resolution~\cite{timebeginperiod}, avoiding the coarse default Windows sleep tick (about 15.6~ms) that would distort 100~ms I/O waits and interarrival sleeps.
+  \item Before a campaign starts, \nolinkurl{evaluation/measurement/noise-on.ps1} backs up the active power plan, locks the AC minimum and maximum processor states (\texttt{PROCTHROTTLEMIN} and \texttt{PROCTHROTTLEMAX}) to 99\%, and adds the repository folder to Microsoft Defender's exclusion list so real-time virus scanning does not interrupt CSV writes. On Intel laptops, capping the processor state at 99\% disables Intel Turbo Boost, keeping the CPU near a steady base speed instead of boosting on light runs and throttling on heavy runs.
+  \item Windows Update, Wi-Fi, OneDrive and desktop notifications were switched off manually, and the laptop was not used for anything else while runs executed. Once a campaign ends, \nolinkurl{noise-off.ps1} restores the saved power-plan and Defender settings.
+\end{itemize}
+
+\subsection{Measurement procedure and warm-up check}\label{sec:exp-procedure}
+
+Each individual run executes in four steps:
+\begin{enumerate}
+  \item The harness picks an unused loopback port, starts a fresh server process, pins it to its $c$ physical cores and waits until the server finishes calibrating its CPU loop and prints \texttt{READY}\@.
+  \item The load generator sends requests according to the 30~s schedule. At the end of the 5~s warm-up and again right after the last request is sent, the harness reads the server's total CPU time (user plus kernel) using Windows \texttt{GetProcessTimes}.
+  \item After sending finishes at 30~s, the load generator waits for all in-flight requests to reply, up to the 30~s per-request timeout.
+  \item The harness stops the server process, writes one per-request CSV file and one run-metadata JSON file, and pauses 5~s before the next run so the host settles.
+\end{enumerate}
+
+Run validity follows the status definitions in \cref{tab:outcomes}. Any run containing a measurement error (\texttt{ERR}, \texttt{TIMEOUT} or \texttt{ERR\_CLOCK}) is invalid; its CSV and JSON files are deleted and the run is repeated. By contrast, \texttt{REJ} (server at admission limit $K = 200$) and \texttt{REFUSED} (OS listen queue full) are valid outcomes of overload and are kept. Because \nolinkurl{run_measurements.py} skips any run that already has both output files, an interrupted campaign or a deleted invalid run can resume cleanly without re-measuring finished runs.
+
+Analysis keeps only the cohort of requests sent in $5~\mathrm{s} \le t_{\mathrm{send}} < 30~\mathrm{s}$, which yields a 25~s measurement window after warm-up. Requests are selected by their send time, so a request sent before 30~s still counts if its reply arrives during the drain phase. Every interval is computed from timestamps on a single clock: end-to-end response time $R = t_{\mathrm{recv\_client}} - t_{\mathrm{send}}$ uses only the load generator's clock, while CPU waiting time, thread waiting time and service time come from microsecond offsets recorded on the server's own clock (\cref{sec:metrics}). To place the server read timestamp $t_{\mathrm{recv}}$ on the client clock for measuring wait before read, \nolinkurl{load_generator.py} subtracts the server's processing time and a small return-path allowance (at most 0.35~ms, half of the low-load 10th-percentile overhead) from $t_{\mathrm{recv\_client}}$. That puts queueing delay before \texttt{accept} and \texttt{recv} on the inbound leg rather than splitting it evenly onto the reply leg, which is written immediately.
+
+The 5~s warm-up cut is checked in \nolinkurl{evaluation/experiments/check_warmup.py} using the moving average across independent replications~\cite[ch.~25]{jain1991}:
+\begin{enumerate}
+  \item Divide each 30~s run into 1~s bins by send time $t_{\mathrm{send}}$ and compute the mean response time of \texttt{OK} requests in each bin.
+  \item Average each bin across the $r = 3$ replications to form the mean trajectory $\bar{x}_j$.
+  \item Smooth $\bar{x}_j$ with a centered moving average over $2k + 1$ bins using $k = 2$ (five consecutive seconds).
+\end{enumerate}
+At low load, the smoothed curve is flat from the start of the run. At $\rho \ge 0.8$, every mechanism peaks at the same seconds because all mechanisms share the same workload seeds; over a 30~s run with $r = 3$, those shared workload bursts are larger than the initial transient, so a distinct warm-up knee does not appear. A few cells near saturation that stay under the 1\% not-done threshold (such as \texttt{asyncio} at $c = 2, \lambda = 50$ and \texttt{threads} at $c = 2, \lambda = 80$ and $90$) climb throughout the 30~s run and do not reach a steady state.
+
+\subsection{Metrics, model calibration and statistical analysis}\label{sec:exp-analysis}
+
+For each measured or simulated CSV, \nolinkurl{evaluation/analysis/run_summary.py} computes one summary row containing every metric in \cref{tab:metrics}: throughput (\texttt{OK} requests in the 25~s window divided by 25~s), mean and 95th percentile response time, mean CPU waiting time, mean thread waiting time, mean service time and fraction not done (all non-\texttt{OK} requests divided by requests sent in the window). The script also records the 99th percentile response time, the mean wait before read ($t_{\mathrm{recv\_server}} - t_{\mathrm{send}}$), the rate of connections read by the server (\texttt{OK} plus \texttt{REJ} per second), the Little's law estimate $N = X \bar{R}$, and, for real runs, the server process CPU time per \texttt{OK} request computed from \texttt{GetProcessTimes}.
+
+Before simulating a stage, \nolinkurl{evaluation/experiments/run_simulations.py} calibrates the model parameters from the real measurements. For each pair of mechanism and core count $(m, c)$, calibration uses only the measured runs at the lowest arrival rate ($\rho = 0.2$). Every higher arrival rate of that $(m, c)$ pair uses the exact same calibrated parameters without retuning, so every higher load is a prediction. \Cref{tab:calibration-rules} summarizes the four calibrated inputs.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Simulation calibration rules from the lowest $\lambda$ of each (mechanism, $c$) pair}\label{tab:calibration-rules}
+  \begin{tabularx}{\textwidth}{@{}P{0.19\textwidth}LL@{}}
+    \toprule
+    Parameter & \texttt{asyncio} and \texttt{loom} & \texttt{threads} and \texttt{threads\_gil} \\
+    \midrule
+    \texttt{cpu\_scale} &
+    Mean of measured compute time divided by requested CPU time. &
+    Mean of $(\text{process CPU per request} - \texttt{read\_ms})$ divided by requested CPU time. \\
+    \texttt{read\_ms} &
+    Mean of $(\text{process CPU per request} - \text{measured compute time})$, clamped at 0. &
+    Taken from \texttt{asyncio} at the same $c$. \\
+    \texttt{network\_delay\_ms} &
+    Half of the mean 10th percentile of \texttt{net\_overhead} (one way). &
+    Same as \texttt{asyncio} and \texttt{loom}. \\
+    Listen backlog $B$ &
+    Once per stage: median of $(\text{read rate}) \times (\text{mean wait before read})$ over runs with \texttt{REFUSED} connections. &
+    Same OS-wide value. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Each calibration rule matches how the corresponding real server behaves:
+\begin{itemize}
+  \item In \texttt{asyncio} and \texttt{loom}, each compute burst runs to completion on its event loop or carrier without OS time-slicing against other server threads on the same core. Wall-clock compute time ($t_{\mathrm{cpu\_end}} - t_{\mathrm{cpu\_start}}$) therefore reflects actual compute time, and subtracting it from the OS process CPU time per request leaves the runtime overhead for accepting, reading, parsing and replying (\texttt{read\_ms}, clamped at 0 when CPU-sampling noise makes the difference slightly negative).
+  \item In \texttt{threads} and \texttt{threads\_gil}, up to $T = 16$ threads share $c$ cores or a single GIL, so wall-clock compute time includes waiting for a CPU slice or the GIL and grows with load. At $c = 4$, even the lowest rate ($\lambda = 40$~req/s) drives the single GIL of \texttt{threads\_gil} to $\rho = 0.8$. Both kernel-thread servers therefore take \texttt{read\_ms} from \texttt{asyncio} at the same $c$ (both use Python's standard socket and parsing code) and compute \texttt{cpu\_scale} from OS process CPU time reported by \texttt{GetProcessTimes}.
+  \item One-way network delay uses the 10th percentile of \texttt{net\_overhead} rather than the mean because that overhead also includes time spent waiting to be read by a busy server, and the simulator already produces that read-queue wait itself.
+  \item Although all servers request a listen queue of 1024 connections, Windows enforces a smaller effective backlog before refusing connections. Because this limit belongs to the OS rather than to one server mechanism, it is estimated once per stage with Little's law across all measured runs that had refused connections (\cref{sec:technique}).
+\end{itemize}
+
+Alongside the prediction runs, \nolinkurl{run_simulations.py} executes a second diagnostic set of simulations (\nolinkurl{sim_runs_phase<N>_diagnostic.csv}) in which each simulated run receives the \texttt{cpu\_scale} measured in that individual real run. The diagnostic pass is not a prediction; it separates host CPU-speed differences between runs from errors in the simulator's queueing structure.
+
+Statistical analysis in \nolinkurl{evaluation/experiments/analyze_results.py} summarizes the data at four levels:
+\begin{enumerate}
+  \item Cell summaries: for each design cell, the script computes the sample mean and a 95\% $t$ confidence interval across the $r = 3$ replications ($r - 1 = 2$ degrees of freedom).
+  \item Paired comparisons between mechanisms: because all mechanisms share workload seeds 1, 2 and 3 at each $(c, \lambda)$, runs with the same seed are paired observations. For every pair of mechanisms at each $(c, \lambda)$, the script computes a 95\% paired-$t$ confidence interval~\cite[sec.~13.4.1]{jain1991} on mean response time, 95th percentile response time, throughput and fraction not done. When zero lies outside the interval, the difference is statistically significant at the 95\% level; when zero lies inside, the difference is not significant. Model validation (\cref{sec:validation}) applies the same paired interval between simulated and measured runs with matching seeds.
+  \item Stage~1 sign-table analysis: both factorial analyses use $y = \log_{10}(\bar{R})$, where $\bar{R}$ is the run's mean response time in milliseconds. Queueing response time grows multiplicatively as load rises, so taking a logarithm makes factor effects approximately additive and stabilizes error variance~\cite[sec.~18.7]{jain1991}. In stage~1, the $2^3 r$ sign-table method~\cite[ch.~18]{jain1991} ($2^3(r - 1) = 16$ error degrees of freedom) computes each main effect and interaction, its 95\% confidence interval, and the share of total variation explained by each term and by experimental error.
+  \item Stage~2 two-factor ANOVA\@: at each fixed core count $c \in \{1, 2, 4\}$, the script runs a $4 \times 4$ two-factor ANOVA with $r = 3$ replications on $\log_{10}(\bar{R})$~\cite[ch.~22]{jain1991}. Each ANOVA partitions total variation across mechanism (3 degrees of freedom), offered load $\rho$ (3 degrees of freedom), their interaction (9 degrees of freedom) and experimental error ($4 \times 4 \times (3 - 1) = 32$ degrees of freedom).
+\end{enumerate}

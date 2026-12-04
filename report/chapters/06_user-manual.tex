@@ -29,7 +29,7 @@ All commands run from the repository folder. The make variable \texttt{PHASE} se
     \texttt{make simulate PHASE=<N>} & Calibrates the model and simulates every measured run. Writes \texttt{evaluation/results/raw/sim/phase<N>/} and the files \texttt{calibration\_phase<N>.csv}, \texttt{sim\_runs\_phase<N>.csv} and \texttt{sim\_runs\_phase<N>\_diagnostic.csv} in \texttt{evaluation/results/summary/}. \\
     \texttt{make validate PHASE=<N>} & Compares the simulation with the measurements. Writes \texttt{evaluation/results/summary/validation\_phase<N>.csv} and the figures \texttt{evaluation/results/figures/validation\_phase<N>\_c<c>.png}. \\
     \texttt{make analyze PHASE=<N>} & Writes the tables of runs and cells, the effects of stage 1 or the ANOVA of stage 2 in \texttt{evaluation/results/summary/}, and the figures in \texttt{evaluation/results/figures/}. \\
-    \texttt{make pipeline PHASE=<N>} & Runs \texttt{measure}, \texttt{warmup}, \texttt{simulate}, \texttt{validate} and \texttt{analyze}. \\
+    \texttt{make pipeline PHASE=<N>} & Runs \texttt{measure}, \texttt{warmup}, \texttt{compute-first}, \texttt{simulate}, \texttt{validate} and \texttt{analyze}. \\
     \texttt{make report} & Builds \texttt{report/main.pdf} with \texttt{latexmk}. \\
     \bottomrule
   \end{tabularx}
