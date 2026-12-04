@@ -1,19 +1,32 @@
 \section{User manual}\label{sec:manual}
 
-\subsection*{Requirements}
+This section shows how to install the project and how to run each step. Run all commands in the main folder of the project, the folder that contains the file \texttt{Makefile}.
+
+\subsection*{What you need}
 
 \begin{itemize}
-  \item Windows. The measurement code reads the CPU time of the server process with \texttt{GetProcessTimes}, which is implemented only for Windows.
-  \item \texttt{uv}, then \texttt{uv sync} in the repository folder. The Python version is set in \texttt{.python-version} (3.14).
+  \item Windows. The measurement code reads the CPU time of the server with \texttt{GetProcessTimes}, and this only works on Windows. (Verification, simulation and analysis can run on any system.)
+  \item \texttt{uv}. Run \texttt{uv sync} one time. The Python version (3.14) is in the file \texttt{.python-version}.
   \item Free-threaded Python for the kernel thread server: \texttt{uv python install 3.14t}.
-  \item JDK 25 unpacked in \texttt{temp/jdk/jdk-25*}. Without it the scripts use the \texttt{java} found on the path.
-  \item GNU make. On Windows the Makefile runs its recipes with Git Bash.
-  \item \texttt{latexmk} and \texttt{pdflatex} to build this report.
+  \item JDK 25, unpacked in \texttt{temp/jdk/jdk-25*}. If it is not there, the scripts use the \texttt{java} on your path.
+  \item GNU make. On Windows, the Makefile runs its commands with Git Bash.
+  \item \texttt{latexmk} and \texttt{pdflatex}, only if you want to build this report.
 \end{itemize}
+
+\subsection*{Quick start}
+
+\begin{enumerate}
+  \item Run \texttt{uv sync}.
+  \item Run \texttt{make test} and \texttt{make verify}. They check that the code and the simulation are correct (about 1 minute). \texttt{make test} should end with \texttt{Ran 67 tests} and \texttt{OK}.
+  \item Run \texttt{make pipeline PHASE=1}. This is a short version of the whole study (about 15 minutes of measuring). Use \texttt{PHASE=2} for the full study (about 1.5 hours).
+  \item Open the tables in \texttt{evaluation/results/summary/} and the figures in \texttt{evaluation/results/figures/}.
+\end{enumerate}
+
+If you only want to see our results again, you do not need to measure. The measured data are already in the project, in the folder \nolinkurl{evaluation/results/raw/real/}. Run \texttt{make simulate}, \texttt{make validate} and \texttt{make analyze} (with \texttt{PHASE=1} or \texttt{PHASE=2}) and all the tables and figures are made again.
 
 \subsection*{Commands}
 
-All commands run from the repository folder. The make variable \texttt{PHASE} selects the experiment stage: 1 or 2, and 2 when it is not given.
+The variable \texttt{PHASE} chooses the stage: 1 (screening) or 2 (full design). If you do not write it, the default is 2.
 
 \begin{table}[H]
   \centering
@@ -24,27 +37,46 @@ All commands run from the repository folder. The make variable \texttt{PHASE} se
     Command & What it does \\
     \midrule
     \texttt{make test} & Runs the unit tests in \texttt{tests/}. \\
-    \texttt{make verify} & Runs \texttt{evaluation.experiments.verify\_simulator} and writes \texttt{evaluation/results/summary/verification.csv}. \\
-    \texttt{make measure PHASE=<N>} & Measures the real servers. Writes one CSV and one JSON file per run in \texttt{evaluation/results/raw/real/phase<N>/}. \\
-    \texttt{make simulate PHASE=<N>} & Calibrates the model and simulates every measured run. Writes \texttt{evaluation/results/raw/sim/phase<N>/} and the files \texttt{calibration\_phase<N>.csv}, \texttt{sim\_runs\_phase<N>.csv} and \texttt{sim\_runs\_phase<N>\_diagnostic.csv} in \texttt{evaluation/results/summary/}. \\
-    \texttt{make validate PHASE=<N>} & Compares the simulation with the measurements. Writes \texttt{evaluation/results/summary/validation\_phase<N>.csv} and the figures \texttt{evaluation/results/figures/validation\_phase<N>\_c<c>.png}. \\
-    \texttt{make analyze PHASE=<N>} & Writes the tables of runs and cells, the effects of stage 1 or the ANOVA of stage 2 in \texttt{evaluation/results/summary/}, and the figures in \texttt{evaluation/results/figures/}. \\
-    \texttt{make pipeline PHASE=<N>} & Runs \texttt{measure}, \texttt{warmup}, \texttt{simulate}, \texttt{validate} and \texttt{analyze}. \\
-    \texttt{make report} & Builds \texttt{report/main.pdf} with \texttt{latexmk}. \\
+    \texttt{make verify} & Checks the simulation against the formulas and the second program. Writes \texttt{summary/verification.csv}. \\
+    \texttt{make measure PHASE=<N>} & Measures the real servers. Writes one CSV and one JSON file for each run in \texttt{raw/real/phase<N>/}. \\
+    \texttt{make warmup PHASE=<N>} & Checks that the 5~s warm-up is long enough. \\
+    \texttt{make compute-first PHASE=<N>} & Checks in which order asyncio and Loom serve the waiting jobs. \\
+    \texttt{make simulate PHASE=<N>} & Sets the model from the lowest $\lambda$ and simulates every measured run. Writes \texttt{raw/sim/phase<N>/}. \\
+    \texttt{make validate PHASE=<N>} & Compares the simulation with the measurements. Writes \texttt{summary/validation\_phase<N>.csv} and the validation figures. \\
+    \texttt{make analyze PHASE=<N>} & Writes the tables with CIs, the effects (stage 1) or the ANOVA (stage 2), the pair comparisons and the figures. \\
+    \texttt{make pipeline PHASE=<N>} & Runs measure, warmup, compute-first, simulate, validate and analyze, in this order. \\
+    \texttt{make report} & Builds \texttt{report/main.pdf}. \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-Stage 1 (screening) runs \texttt{asyncio} and \texttt{loom} at $c = 1$ and $c = 4$, at 20 and 80 percent of the limit $c / s_{\mathrm{cpu}}$, with 3 repetitions each. Stage 2 (full design with ANOVA) runs every mechanism at every usable $c$ and every $\lambda$ level of \cref{tab:lambda}. \texttt{uv run python -m evaluation.experiments.run\_measurements -{}-phase 2 -{}-dry-run} prints the list of runs without measuring.
+The folders \texttt{raw/}, \texttt{summary/} and \texttt{figures/} are inside \texttt{evaluation/results/}.
 
-One measured run or one simulated run can be started alone:
+\subsection*{Tips and warnings}
+
+\begin{itemize}
+  \item \textbf{Do not use the computer while it measures.} Other programs add noise to the results.
+  \item \textbf{You can stop and continue.} \texttt{make measure} skips the runs that already have a CSV and a JSON file. If a run has connection errors, it is not valid. Delete its two files and run the command again.
+  \item \textbf{See the plan first.} The command \texttt{uv run python -m evaluation.experiments.run\_measurements -{}-phase 2 -{}-dry-run} shows the list of runs, but does not measure.
+  \item \textbf{Run only one case.} The two commands below run a single test, with the real server or with the simulation. Choose the server with \texttt{-{}-mechanism}: \texttt{asyncio}, \texttt{threads}, \texttt{threads\_gil} or \texttt{loom}. \texttt{-{}-rep} is the repetition number (1, 2 or 3). The same number always gives the same random requests.
+\end{itemize}
 
 {\small
 \begin{itemize}
-  \item \texttt{uv run python -m real\_system.measure\_one\_run -{}-mechanism loom -{}-num-cores 4 -{}-rate 160 -{}-rep 1}
-  \item \texttt{uv run python -m simulation.build\_model -{}-mechanism loom -{}-num-cores 4 -{}-rate 160 -{}-rep 1}
+  \item \textbf{One run of the real server:} \texttt{uv run python -m real\_system.measure\_one\_run -{}-mechanism loom -{}-num-cores 4 -{}-rate 160 -{}-rep 1}
+  \item \textbf{One run of the simulation:} \texttt{uv run python -m simulation.build\_model -{}-mechanism loom -{}-num-cores 4 -{}-rate 160 -{}-rep 1}
 \end{itemize}
 }
 
-The mechanism is one of \texttt{asyncio}, \texttt{threads}, \texttt{threads\_gil} and \texttt{loom}. \texttt{-{}-rep} is also the seed.
+\subsection*{Measuring again with less noise}
 
+If you want to measure everything again when the computer is quiet, open PowerShell \emph{as administrator} and run \texttt{evaluation/measurement/run-all.ps1} (about 2 hours). The script runs the tests, saves a copy of the old results, turns on the quiet settings (CPU locked at 99\%, Defender exclusion), measures both stages, and always turns the settings back at the end. After that, it does the analysis again. Use \texttt{-DryRun} to only see the plan, and \texttt{-Shutdown} to turn off the computer at the end. If it stops in the middle, run it again and it continues. You still have to pause Windows Update, Wi-Fi and OneDrive by hand.
+
+\subsection*{Where to find things}
+
+\begin{itemize}
+  \item \texttt{real\_system/}: the servers and the load generator.
+  \item \texttt{simulation/}: the model on \texttt{bkitevsim}.
+  \item \texttt{evaluation/experiments/}: the scripts behind the commands, and \texttt{config.py} with all the parameters.
+  \item \texttt{evaluation/results/}: raw data, summary tables and figures.
+\end{itemize}
