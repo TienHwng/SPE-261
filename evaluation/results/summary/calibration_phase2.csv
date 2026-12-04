@@ -1,13 +1,13 @@
 mechanism,c,calibrated_at_lambda,reps_used,method,cpu_scale,read_raw_ms,read_ms,network_delay_ms,backlog,backlog_runs
-asyncio,1,10.0,3,compute time,0.904,0.2846,0.2846,0.3518,282,30
-asyncio,2,20.0,3,compute time,0.8946,0.2992,0.2992,0.3342,282,30
-asyncio,4,40.0,3,compute time,0.9724,0.2818,0.2818,0.3983,282,30
-loom,1,10.0,3,compute time,0.9578,0.3277,0.3277,0.356,282,30
-loom,2,20.0,3,compute time,0.9499,0.5806,0.5806,0.314,282,30
-loom,4,40.0,3,compute time,0.951,0.5146,0.5146,0.3042,282,30
-threads,1,10.0,3,process CPU time,0.869,-1.8557,0.2846,0.3045,282,30
-threads,2,20.0,3,process CPU time,1.0011,-0.4461,0.2992,0.2893,282,30
-threads,4,40.0,3,process CPU time,0.9708,0.0503,0.2818,0.291,282,30
-threads_gil,1,10.0,3,process CPU time,0.9294,-0.0382,0.2846,0.3382,282,30
-threads_gil,2,20.0,3,process CPU time,0.9246,-7.5225,0.2992,0.3103,282,30
-threads_gil,4,40.0,3,process CPU time,0.9508,-38.1511,0.2818,0.3237,282,30
+asyncio,1,10.0,3,compute time,1.0156,-0.361,0.0,0.5442,260,30
+asyncio,2,20.0,3,compute time,1.1658,0.2247,0.2247,0.5397,260,30
+asyncio,4,40.0,3,compute time,1.0435,0.2336,0.2336,0.5982,260,30
+loom,1,10.0,3,compute time,1.1223,0.4595,0.4595,0.5343,260,30
+loom,2,20.0,3,compute time,1.0389,0.844,0.844,0.4658,260,30
+loom,4,40.0,3,compute time,1.0393,0.6175,0.6175,0.4547,260,30
+threads,1,10.0,3,process CPU time,1.0357,-4.2431,0.0,0.46,260,30
+threads,2,20.0,3,process CPU time,1.1078,-0.5128,0.2247,0.4342,260,30
+threads,4,40.0,3,process CPU time,1.1541,0.2262,0.2336,0.4273,260,30
+threads_gil,1,10.0,3,process CPU time,1.0507,-3.1947,0.0,0.5007,260,30
+threads_gil,2,20.0,3,process CPU time,1.1036,-13.7907,0.2247,0.4733,260,30
+threads_gil,4,40.0,3,process CPU time,1.16,-83.2474,0.2336,2.916,260,30

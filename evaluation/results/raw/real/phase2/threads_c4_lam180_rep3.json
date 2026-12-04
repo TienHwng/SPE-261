@@ -10,7 +10,7 @@
  "cpu_mean_ms": 20.0,
  "max_in_system": 200,
  "num_threads": 16,
- "banner": "READY threads port=52424 iterations_per_us=31.991 threads=16 gil=False",
+ "banner": "READY threads port=56488 iterations_per_us=21.527 threads=16 gil=False",
  "server_cpus": [
   0,
   2,
@@ -21,11 +21,11 @@
   8,
   10
  ],
- "server_cpu_s_after_warmup": 72.2188,
+ "server_cpu_s_after_warmup": 73.2188,
  "num_sent": 5551,
  "sending_s": 29.989,
- "send_late_p50_ms": 0.565,
- "send_late_p99_ms": 2.012,
+ "send_late_p50_ms": 0.59,
+ "send_late_p99_ms": 2.059,
  "num_refused": 0,
  "num_connection_errors": 0
 }

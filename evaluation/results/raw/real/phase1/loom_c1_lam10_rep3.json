@@ -10,7 +10,7 @@
  "cpu_mean_ms": 20.0,
  "max_in_system": 200,
  "num_threads": 16,
- "banner": "READY loom port=58675 iterations_per_us=1900.161 carriers=1",
+ "banner": "READY loom port=55662 iterations_per_us=1138.539 carriers=1",
  "server_cpus": [
   0
  ],
@@ -18,11 +18,11 @@
   8,
   10
  ],
- "server_cpu_s_after_warmup": 4.8906,
+ "server_cpu_s_after_warmup": 5.2656,
  "num_sent": 332,
  "sending_s": 29.895,
- "send_late_p50_ms": 0.557,
- "send_late_p99_ms": 1.88,
+ "send_late_p50_ms": 0.802,
+ "send_late_p99_ms": 2.145,
  "num_refused": 0,
  "num_connection_errors": 0
 }

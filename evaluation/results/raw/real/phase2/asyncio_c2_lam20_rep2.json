@@ -10,7 +10,7 @@
  "cpu_mean_ms": 20.0,
  "max_in_system": 200,
  "num_threads": 16,
- "banner": "READY asyncio port=59646 iterations_per_us=32.774",
+ "banner": "READY asyncio port=50812 iterations_per_us=23.676",
  "server_cpus": [
   0,
   2
@@ -19,11 +19,11 @@
   8,
   10
  ],
- "server_cpu_s_after_warmup": 8.5781,
+ "server_cpu_s_after_warmup": 10.7812,
  "num_sent": 600,
  "sending_s": 29.991,
- "send_late_p50_ms": 0.705,
- "send_late_p99_ms": 1.994,
+ "send_late_p50_ms": 0.745,
+ "send_late_p99_ms": 1.973,
  "num_refused": 0,
  "num_connection_errors": 0
 }

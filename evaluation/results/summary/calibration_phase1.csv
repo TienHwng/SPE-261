@@ -1,5 +1,5 @@
 mechanism,c,calibrated_at_lambda,reps_used,method,cpu_scale,read_raw_ms,read_ms,network_delay_ms,backlog,backlog_runs
-asyncio,1,10.0,3,compute time,0.882,0.2274,0.2274,0.3995,312,3
-asyncio,4,40.0,3,compute time,0.9665,0.2661,0.2661,0.4148,312,3
-loom,1,10.0,3,compute time,0.9649,0.5513,0.5513,0.3643,312,3
-loom,4,40.0,3,compute time,0.9203,0.5802,0.5802,0.2777,312,3
+asyncio,1,10.0,3,compute time,1.0193,-0.0612,0.0,0.5325,309,3
+asyncio,4,40.0,3,compute time,1.0281,0.3023,0.3023,0.5712,309,3
+loom,1,10.0,3,compute time,1.0118,0.6368,0.6368,0.5323,309,3
+loom,4,40.0,3,compute time,1.0199,0.6095,0.6095,0.4303,309,3
