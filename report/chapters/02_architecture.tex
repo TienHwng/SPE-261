@@ -2,6 +2,31 @@
 
 \subsection{Real system}\label{sec:arch-real}
 
+\texttt{real\_system/measure\_one\_run.py} starts one selected server process and runs the load generator in the client process. It chooses a free local port, requests separate CPU affinities for server and client, waits for the server's \texttt{READY} message, then collects per-request rows. The driver writes a CSV and a JSON containing run settings, the launch banner, CPU sets, send lateness and error counts.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/measurement_architecture.png}
+    \caption{Architecture of the measurement setup. The measurement
+    driver and load generator run in the client process, while the
+    selected server runs in a separate process.}
+    \label{fig:real-components}
+\end{figure}
+
+The request schedule generated in \nolinkurl{evaluation/experiments/workload.py}. \nolinkurl{real_system/load_generator.py} starts a task at each scheduled arrival without waiting for earlier replies. Each task opens a connection, sends its request and records response time when the reply line arrives. It then waits for EOF so the server closes first; this EOF wait is still covered by the request timeout.
+
+\begin{itemize}
+  \item \texttt{AsyncioServer.handle\_connection()} reads and admits a request in a coroutine, awaits the I/O delay, then calls \texttt{CpuBurner.burn\_us()} directly on the loop.
+  \item \texttt{ThreadServer.accept\_forever()} reads and admits requests on the main thread. Its executor runs \texttt{handle\_request()}, holding a worker through both the I/O wait and computation. A lock protects the admission count. The same code is used with and without the GIL.
+  \item \texttt{LoomServer.main()} submits each accepted connection to a virtual thread. \texttt{handleConnection()} reads the request, checks admission using an atomic counter, sleeps and computes. This implementation uses the JDK directly, without Spring.
+\end{itemize}
+
+The Python servers share \texttt{CpuBurner}; Java has its own calibration and computation methods. All use a calibrated iteration count, rather than computing until a wall-clock deadline.
+
+The protocol is defined in \texttt{real\_system/protocol.py} and implemented separately in Java. An \texttt{OK} reply contains five offsets from the server's read timestamp. The client subtracts the server's read-to-reply interval from its own response time to obtain \texttt{net\_overhead}. This residual includes pre-read waiting as well as the return path, not just network transmission. \texttt{build\_row()} assigns the return path $\min(\texttt{net\_overhead}/2,0.35\ \mathrm{ms})$ to reconstruct the server timeline. Differences between server offsets do not depend on this split; their absolute positions on the client timeline do.
+
+The driver samples server-process CPU time with Windows \texttt{GetProcessTimes}. This measurement path targets Windows. Its CPU-affinity helper assumes even/odd logical-CPU siblings when selecting one logical CPU per physical core on a hyper-threaded processor.
+
 \subsection{Simulation on bkitevsim}\label{sec:arch-sim}
 
 The model extends \texttt{scenarios/\allowbreak coroutine\_network\_sim.py}: it keeps its socket logical process (LP) and three event types, replaces the application LP with thread pool, I/O wait and CPU LPs, and adds client and collector LPs.
@@ -26,6 +51,16 @@ Every LP is a subclass of \texttt{BkSysCoLogicalProcess}. \texttt{simulation/bui
   \end{tabularx}
 \end{table}
 
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/simulation_event_flow.png}
+    \caption{Event flow of the simulation model. The
+    \texttt{APP\_ACK} event returns through \texttt{ThreadPoolLP}
+    when a thread pool is used; otherwise, it returns directly
+    to \texttt{SocketLP}.}
+    \label{fig:sim-components}
+\end{figure}
+
 \texttt{CpuLP} has three serving modes:
 
 \begin{itemize}
@@ -33,6 +68,8 @@ Every LP is a subclass of \texttt{BkSysCoLogicalProcess}. \texttt{simulation/bui
   \item One job per server, compute first: as above, but the model serves a waiting computation before a waiting read.
   \item Processor sharing: all jobs in service share the $c$ servers, and the server's main thread does one read at a time.
 \end{itemize}
+
+In this CPU description the server count is the model's effective resource count: it is one for \texttt{asyncio} and \texttt{threads\_gil}, as shown in \cref{tab:mapping}. Worker coroutines represent resources in simulated time; they do not run the measured servers or create their OS threads. I/O completion is a future-dated event, so the model does not wait 100~ms of wall-clock time for each I/O.
 
 \Cref{tab:events} lists the event types, defined in \texttt{simulation/event\_types.py}.
 
@@ -108,3 +145,28 @@ While building the model, the group met twelve issues in \texttt{bkitevsim} (\cr
 \end{table}
 
 \subsection{Class diagram}\label{sec:arch-class}
+
+The real server classes are shown in \cref{fig:real-classes}. The Python classes use \texttt{CpuBurner}; the Java class is independent and has its own \texttt{calibrate()} and \texttt{burnUs()} methods.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/real_system_classes.png}
+    \caption{Class diagram of the real servers. The Python servers
+    use \texttt{CpuBurner}, while \texttt{LoomServer} has its own
+    calibration and computation methods.}
+    \label{fig:real-classes}
+\end{figure}
+
+\Cref{fig:sim-classes} shows selected framework and model classes.
+
+All six LPs in \cref{tab:lps} inherit from \texttt{BkSysCoLogicalProcess}. The diagram shows the classes responsible for admission and CPU/pool contention; the remaining LPs use the same superclass.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/simulation_classes.png}
+    \caption{Selected framework and model classes. The LP classes
+    inherit from \texttt{BkSysCoLogicalProcess}; only
+    \texttt{SocketLP}, \texttt{CpuLP} and \texttt{ThreadPoolLP}
+    are shown here.}
+    \label{fig:sim-classes}
+\end{figure}

@@ -12,6 +12,8 @@ The system is a request server. It receives requests over Transmission Control P
   \item At $t_{\mathrm{reply}}$ the server writes \texttt{<req\_id> OK} with the start and the nominal end of the I/O wait, $t_{\mathrm{cpu\_start}}$, $t_{\mathrm{cpu\_end}}$ and $t_{\mathrm{reply}}$, in microseconds from $t_{\mathrm{recv}}$, and closes the connection.
 \end{enumerate}
 
+The CPU demand is nominal: the calibrated iteration count is fixed, while the elapsed computation can vary with CPU speed, preemption and GIL contention. The admission count $K$ includes accepted requests waiting for a pool thread, I/O or CPU; it excludes connections not yet admitted after the read. It is separate from the listen backlog.
+
 \Cref{tab:mechanisms} shows the mechanisms. The code adds kernel threads with the global interpreter lock (GIL) as a control case for the kernel thread server.
 
 \begin{table}[H]
@@ -73,17 +75,19 @@ The system offers one service: handle one request. \Cref{tab:outcomes} lists the
     \midrule
     Done & \texttt{OK} & The client received the reply line. \\
     Not done & \texttt{REJ} & $K$ requests were already in the server. \\
-    Not done & \texttt{REFUSED} & The operating system (OS) refused the connection because the listen queue was full. \\
-    Not done & \texttt{TIMEOUT}, \texttt{ERR}, \texttt{ERR\_CLOCK} & No reply within 30~s, another socket error or a bad reply, or a client that waited less than the server reports. \\
+    Not done & \texttt{REFUSED} & The operating system refused the connection; treated as a possible overload outcome while the server is running. \\
+    Not done & \texttt{TIMEOUT}, \texttt{ERR}, \texttt{ERR\_CLOCK} & The request did not finish within 30~s, including the EOF wait, another socket error or a bad reply, or a client that waited less than the server reports. \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-\texttt{REJ} and \texttt{REFUSED} are outcomes of an overloaded server. The other three are errors of the measurement, and a run with any of them is measured again.
+In this study, \texttt{REJ} and \texttt{REFUSED} are treated as possible overload outcomes while the server is running. The other three are errors of the measurement, and a run with any of them is measured again.
 
 \subsection{Performance metrics}\label{sec:metrics}
 
 Each run gives one value of each metric in \cref{tab:metrics}. Only requests sent after the warm-up and before the end of the schedule count, and the times use only \texttt{OK} requests.
+
+The analysis code in \texttt{evaluation/analysis/run\_summary.py} selects requests with actual client send times in $[5,30)$~s. An \texttt{OK} request is included even if its reply arrives after 30~s. The number of these successful requests is divided by 25~s to obtain the reported throughput. This value therefore describes the outcomes of requests sent during the analysis window. Because some replies may arrive later, it may differ from a steady-state throughput estimate under overload.
 
 \begin{table}[H]
   \centering
@@ -105,6 +109,8 @@ Each run gives one value of each metric in \cref{tab:metrics}. Only requests sen
 \end{table}
 
 $t_{\mathrm{io\_start}}$ is the start of the I/O wait and $t_{\mathrm{io\_done}} = t_{\mathrm{io\_start}} + d_{\mathrm{io}}$ its nominal end. Only timestamps from the same program are subtracted: $t_{\mathrm{send}}$ and $t_{\mathrm{recv\_client}}$ use the clock of the load generator, and the server times are offsets on the clock of the server.
+
+Because the I/O end is nominal, CPU waiting time can include timer wake-up and scheduling delay. Service time is elapsed computation time, which can include preemption or GIL waiting. Absolute server timestamps placed on the client's timeline are reconstructed using the timing offsets and a return-delay assumption, described in Section~\ref{sec:arch-real}.
 
 \subsection{Parameters and factors}\label{sec:parameters}
 
@@ -153,12 +159,16 @@ A seed fixes the arrival times and the CPU demands, drawn from two separate rand
   \end{tabular}
 \end{table}
 
-The limit $c / s_{\mathrm{cpu}}$ counts $c$ requests computing at once. It does not apply to the kernel thread server. There a request holds a pool thread during the I/O wait and the CPU work, so the $T$ threads also limit the rate, to about $T / (d_{\mathrm{io}} + s_{\mathrm{cpu}}) \approx 133$ requests per second. It does not apply either to the event loop and the GIL control case at $c = 2$ and $c = 4$: only one request computes at a time there, so their limit is $1 / s_{\mathrm{cpu}} = 50$ requests per second at every $c$. Cells above a mechanism's limit (\texttt{asyncio} and \texttt{threads\_gil} above 50 requests per second, \texttt{threads} above about 133 requests per second) are overloaded on purpose, and are judged on throughput and on the fraction not done, as in the validation criterion (Section~\ref{sec:validation}).
+The load levels correspond to $\rho_{\mathrm{nom}}=\lambda s_{\mathrm{cpu}}/c$. This is an experimental load index, not the measured utilization of every mechanism. The following bounds use nominal demands and ignore other overheads.
+
+The limit $c / s_{\mathrm{cpu}}$ counts $c$ requests computing at once. It is not the only limit for the kernel thread server. There a request holds a pool thread during the I/O wait and the CPU work, so the $T$ threads also limit the rate, to about $T / (d_{\mathrm{io}} + s_{\mathrm{cpu}}) \approx 133$ requests per second. It does not apply either to the event loop and the GIL control case at $c = 2$ and $c = 4$: only one request computes at a time there, so their limit is $1 / s_{\mathrm{cpu}} = 50$ requests per second at every $c$. Cells above a mechanism's limit (\texttt{asyncio} and \texttt{threads\_gil} above 50 requests per second, \texttt{threads} above about 133 requests per second) are overloaded on purpose, and are judged on throughput and on the fraction not done, as in the validation criterion (Section~\ref{sec:validation}).
 
 \subsection{Evaluation technique}\label{sec:technique}
 
 The study uses measurement of the real servers and simulation of a model of them on \texttt{bkitevsim} (Section~\ref{sec:arch-sim}). A simulated run gets the same request stream as the measured run it is compared with, and writes its rows in the same format.
 
-The simulation takes its CPU service time, the time to read a request and the network delay from the measured runs at the lowest $\lambda$ of each pair of mechanism and $c$, and no parameter is tuned to fit the other $\lambda$ levels. The servers ask for 1024 connections. The effective listen queue estimated from the measured runs is 260 connections in stage 2 (309 in stage 1), and the model uses that value. The effective listen queue is estimated once per stage with Little's law, as the median, over the measured runs with refused connections, of the requests read per second times the mean wait before the read.
+The simulation takes its CPU service time, the time to read a request and the network delay from the measured runs at the lowest $\lambda$ of each pair of mechanism and $c$, and these three parameters are not retuned at the other $\lambda$ levels. The servers ask for 1024 connections. The effective listen queue estimated from the measured runs is 260 connections in stage 2 (309 in stage 1), and the model uses that value. The effective listen queue is estimated once per stage with Little's law, as the median, over the measured runs with refused connections, of the requests read per second times the mean wait before the read.
+
+For the thread-pool mechanisms, the computation scale uses process CPU time per successful request; the read estimate is taken from \texttt{asyncio} at the same $c$. The backlog estimate also uses runs with refusals at higher loads. Since these runs contribute to the estimate, comparison with the same runs does not provide an independent test of that parameter. Diagnostic runs use a computation scale obtained from the measured run being compared. They can help investigate differences, but are reported separately from predictions.
 
 The simulation is verified (Section~\ref{sec:verification}) and validated against the measurements (Section~\ref{sec:validation}) before it is used.
