@@ -1,18 +1,117 @@
 \section{Verification, validation and evaluation}\label{sec:vv}
 
+This section answers three questions, in this order:
+
+\begin{enumerate}
+  \item Verification: is the simulation model implemented as it was specified in \cref{sec:arch-sim}? Are the measurement tools correct?
+  \item Validation: does the verified model reproduce the measured behaviour of the real servers?
+  \item Evaluation: how do the mechanisms compare in throughput, response time and waiting time?
+\end{enumerate}
+
+Verification uses no measured data. Validation compares the model with the measurements of \cref{sec:experiments}. The evaluation uses the measurements, and the validated model to explain them. All numbers in this section come from the files in \nolinkurl{evaluation/results/summary/}, written by the commands of \cref{sec:manual}.
+
 \subsection{Verification}\label{sec:verification}
 
-The simulation is verified with these checks. The results below are written by \texttt{make verify} to \nolinkurl{evaluation/results/summary/verification.csv}.
+The assignment asks for verification by logical consistency checks, component testing and computational trace analysis. \Cref{tab:vv-plan} lists the checks of each kind and where they are implemented. The queueing-formula cases and the comparison with an independent implementation are logical consistency checks with a known reference value, so they are listed apart.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Verification checks}\label{tab:vv-plan}
+  \begin{tabularx}{\textwidth}{@{}P{0.24\textwidth}LP{0.27\textwidth}@{}}
+    \toprule
+    Technique & What is checked & Where \\
+    \midrule
+    Component testing & Each of the twelve fixes to \texttt{bkitevsim} (\cref{tab:fixes}), the queueing formulas, the $t$ and $F$ distributions, the confidence intervals, the factorial analysis, the run summary, the wire protocol and the clock check. & \texttt{tests/}, 67 unit tests (\cref{sec:vv-components}) \\
+    Computational trace analysis & Requests with hand-computed timestamps go through the model, and every timestamp is compared with the expected one. & \texttt{tests/\allowbreak test\_simulation.py} (\cref{sec:vv-traces}) \\
+    Comparison with queueing formulas & The simulated mean response time against eleven exact formulas. & \texttt{make verify} (\cref{sec:vv-formulas}) \\
+    Comparison with an independent implementation & The same workload through the model and through a second program that does not use \texttt{bkitevsim}, request by request. & \texttt{make verify}, \texttt{tests/\allowbreak test\_simulation.py} (\cref{sec:vv-reference}) \\
+    Logical consistency & Conservation of requests, Little's law, degenerate settings, seeds and common random numbers. & \texttt{make verify}, \texttt{tests/} (\cref{sec:vv-consistency}) \\
+    Checks of the measurement tools & Open-loop sending, connection errors, the clock check, the CPU work loop and core pinning. & Measured runs (\cref{sec:vv-tools}) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The results below were produced again for this report on 2026-12-04, with the commands behind \texttt{make test} and \texttt{make verify}: the unit tests ran 67 tests in 16~s with no failure, and the verification passed all 23 checks in 5~min 40~s. Its output \nolinkurl{evaluation/results/summary/verification.csv} was equal, value by value, to the committed file, because a simulation depends only on its seed.
+
+\subsubsection{Component testing}\label{sec:vv-components}
+
+\Cref{tab:vv-tests} lists the unit tests. They need neither a running server nor measured data, and they run with \texttt{make test}.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Unit tests in \texttt{tests/}}\label{tab:vv-tests}
+  \begin{tabularx}{\textwidth}{@{}P{0.27\textwidth}cL@{}}
+    \toprule
+    File & Tests & What the tests check \\
+    \midrule
+    \texttt{test\_bkitevsim\_fixes.py} & 23 & One pair of tests for each fix F1 to F12. The \texttt{original} test runs the code of the course with the fixes off and asserts that the bug shows. The \texttt{fixed} test runs with the fixes on and asserts the correct behaviour. So the file passes with and without the fixes, and it documents what each fix changes. \\
+    \texttt{test\_simulation.py} & 21 & Conservation and Little's law, deterministic traces, the model against the independent implementation, seeds, common random numbers and degenerate settings (\cref{sec:vv-traces,sec:vv-reference,sec:vv-consistency}). \\
+    \texttt{test\_analysis.py} & 18 & Queueing formulas against closed forms, $t$ quantiles and $F$ tail probabilities against the tables of Jain~\cite{jain1991}, the paired confidence interval against Example~13.4 of Jain, the sign-table method on a known model, the percentile rule, the removal of warm-up rows, and the compute-first check of \cref{sec:vv-structure}. \\
+    \texttt{test\_real\_system.py} & 5 & The request and reply format, the offsets in a reply, the server times rebuilt on the client's clock, and the \texttt{ERR\_CLOCK} flag for a reply that claims more time than the client waited. \\
+    \midrule
+    Total & 67 & All passed. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Three of the fixes concern the requirement of the assignment that simulated time stays separate from wall-clock time and is advanced only by the discrete-event scheduler:
 
 \begin{itemize}
-  \item Queueing formulas~\cite[ch.~31]{jain1991}: the simulated mean response time is compared with the formula for $d_{\mathrm{io}}$ plus M/M/1, M/M/$c$, M/D/1, M/M/1-PS and M/D/1-PS, and for M/M/1/$K$. M/M/1-PS and M/D/1-PS are cases of M/G/1 with processor sharing. With exponential service times, processor sharing on $c$ servers gives the same birth-death process as M/M/$c$ (rate $n\mu$ for $n \le c$ jobs, $c\mu$ above), so the mean response time of M/M/2-PS is the M/M/$c$ value. \Cref{tab:verif-formula} gives the results.
-  \item Conservation of requests and Little's law, in every case of \cref{tab:verif-formula}: the columns Conserved and Little gap.
-  \item Request by request against an independent implementation that does not use \texttt{bkitevsim}. \Cref{tab:verif-consistency} gives the results.
-  \item A pool of 10\,000 threads must give the same rows as no pool: passed (last row of \cref{tab:verif-consistency}).
-  \item Unit tests in \texttt{tests/} for deterministic traces, seeds and the time order of events. Their results are not in \texttt{verification.csv}.
+  \item F3: the timeout of \texttt{wait\_for\_event} counted wall-clock seconds. The test shows that the original timeout never fires in simulated time, and that the fixed one fires at the right simulated time.
+  \item F4: an LP with several tasks (\texttt{asyncio.TaskGroup} or \texttt{asyncio.gather}) stopped simulated time from advancing. The test shows the hang, and that the fixed loop runs both forms to the end.
+  \item F10: the scheduler read the internal fields of \texttt{LadderQueue}. The test shows that a cancelled timeout no longer advances simulated time.
 \end{itemize}
 
-In \texttt{evaluation/\allowbreak experiments/\allowbreak verify\_simulator.py} a formula case passes when the formula value lies inside the 95\% confidence interval of the simulated mean response time over the replications (5 by default), every run conserves requests, and the relative gap of Little's law is below 0.02 in every run. In the M/M/1/$K$ case the probability of rejection from the formula must also lie inside the 95\% confidence interval of the simulated fraction not done.
+The model needs F1 and F5. Without them the CPU LP with $c > 1$ workers loses jobs (F1) or gives one job to two workers (F5), which the tests \texttt{test\_F1\_*} and \texttt{test\_F5\_*} reproduce with two workers.
+
+\subsubsection{Computational trace analysis}\label{sec:vv-traces}
+
+Each trace test sends a few requests with chosen arrival times and CPU demands, so every timestamp can be computed by hand. \Cref{tab:vv-traces} lists them. All of them pass.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Deterministic trace tests in \texttt{tests/test\_simulation.py}}\label{tab:vv-traces}
+  \begin{tabularx}{\textwidth}{@{}P{0.3\textwidth}LL@{}}
+    \toprule
+    Test & Input & Expected trace \\
+    \midrule
+    \texttt{single\_request\_trace} & One request at 1000~ms, 7~ms of CPU, network delay 0.5~ms one way, read 0.25~ms, \texttt{cpu\_scale} 2. & Read at 1000.75, I/O from 1000.75 to 1100.75, compute until 1114.75, reply at the client at 1115.25, network overhead 1.25~ms. \\
+    \texttt{fifo\_on\_one\_server} & Two requests 1~ms apart, 10~ms each, $c = 1$. & The second compute starts at 110~ms and waits 9~ms. \\
+    \texttt{two\_servers\_work\_in\_parallel} & The same two requests, $c = 2$. & The second compute starts as soon as its I/O ends. \\
+    \texttt{thread\_pool\_holds\_a\_thread\_during\_io} & The same two requests, $T = 1$. & The second request starts its I/O when the first one ends its compute. \\
+    \texttt{admission\_rejects\_beyond\_k} & Five requests at once, $K = 2$. & \texttt{OK}, \texttt{OK}, \texttt{REJ}, \texttt{REJ}, \texttt{REJ}. \\
+    \texttt{k\_is\_checked\_after\_the\_read} & Three requests at once, $K = 1$, read 2~ms. & \texttt{OK}, \texttt{REJ}, \texttt{REJ}. The rejected replies leave at 4 and 6~ms, because a rejected request is read first, as in the real servers. \\
+    \texttt{full\_backlog\_refuses} & Four requests at once, read 5~ms, listen queue of 2. & \texttt{OK}, \texttt{OK}, \texttt{REFUSED}, \texttt{REFUSED}. \\
+    \texttt{processor\_sharing\_trace} & Two computes of 10~ms start together under processor sharing. & Each takes 20~ms on one core and 10~ms on two cores. \\
+    \texttt{processor\_sharing\_short\_job\_leaves\_first} & Computes of 30 and 10~ms start together on one shared core. & The short one ends after 20~ms, the long one after 40~ms. \\
+    \texttt{gil\_wait\_only\_while\_something\_computes} & A request arrives at 120~ms while another computes from 100 to 150~ms, GIL wait 10~ms. & The first read is at 0~ms, the second at 130~ms. \\
+    \texttt{compute\_first\_serves\_a\_waiting\_compute\_before\_a\_read} & While a compute runs, a read arrives, then a compute becomes ready. & In arrival order the read goes first; with compute first the read waits until the compute ends. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsubsection{Comparison with queueing formulas}\label{sec:vv-formulas}
+
+For these cases the model runs without network delay and without the read step (\texttt{read\_on\_cpu = False}), because the formulas assume one visit to the CPU per request. The I/O wait is a station with unlimited servers and a constant delay, so the requests leave it as a Poisson stream shifted by $d_{\mathrm{io}}$, and the CPU sees Poisson arrivals. The mean response time is then exactly $d_{\mathrm{io}}$ plus the mean response time of the CPU queue. With $\rho = \lambda s_{\mathrm{cpu}} / c$ and $a = \lambda s_{\mathrm{cpu}}$~\cite[ch.~31]{jain1991}:
+\begin{align}
+  W_{\mathrm{M/M/1}} &= d_{\mathrm{io}} + \frac{s_{\mathrm{cpu}}}{1 - \rho}, &
+  W_{\mathrm{M/D/1}} &= d_{\mathrm{io}} + s_{\mathrm{cpu}} + \frac{\rho\, s_{\mathrm{cpu}}}{2(1 - \rho)}, \label{eq:vv-mm1}\\
+  W_{\mathrm{M/M/}c} &= d_{\mathrm{io}} + s_{\mathrm{cpu}} + \frac{C(c, a)}{c / s_{\mathrm{cpu}} - \lambda}, &
+  C(c, a) &= \frac{\frac{a^c}{c!} \frac{1}{1 - \rho}}{\sum_{k=0}^{c-1} \frac{a^k}{k!} + \frac{a^c}{c!} \frac{1}{1 - \rho}}, \label{eq:vv-mmc}
+\end{align}
+where $C(c, a)$ is the Erlang C probability of waiting. Processor sharing on one server gives $W = d_{\mathrm{io}} + s_{\mathrm{cpu}} / (1 - \rho)$ for any distribution of the demand, so the same value is expected with exponential (M/M/1-PS) and with constant demands (M/D/1-PS). With exponential demands, processor sharing on $c$ servers is the same birth-death process as M/M/$c$ (rate $n / s_{\mathrm{cpu}}$ for $n \le c$ jobs, $c / s_{\mathrm{cpu}}$ above), so M/M/2-PS has the value of \cref{eq:vv-mmc}. For M/M/1/$K$ the model runs with $d_{\mathrm{io}} = 0$ and $K = 5$. Its state probabilities are $p_n \propto \rho^n$ for $n \le K$, the probability of rejection is $p_K = (1 - \rho)\rho^K / (1 - \rho^{K + 1})$, and $W = L / (\lambda (1 - p_K))$ by Little's law.
+
+Each case runs $5$ replications of 300~s, with the first 20~s removed. A case passes when:
+
+\begin{itemize}
+  \item the formula value lies inside the 95\% confidence interval of the simulated mean response time ($t$ distribution, 4 degrees of freedom);
+  \item every run conserves requests (\cref{sec:vv-consistency});
+  \item the relative gap of Little's law is below 0.02 in every run;
+  \item for M/M/1/$K$ only, the formula value of $p_K$ also lies inside the 95\% confidence interval of the simulated fraction not done.
+\end{itemize}
 
 \begin{table}[H]
   \centering
@@ -37,9 +136,15 @@ In \texttt{evaluation/\allowbreak experiments/\allowbreak verify\_simulator.py} 
   \end{tabularx}
 \end{table}
 
-All eleven cases are marked passed. In the M/M/1/$K$ case the probability of rejection is 0.126 by the formula and $0.1239 \pm 0.0122$ in the simulation.
+All eleven cases pass (\cref{tab:verif-formula}). The relative errors lie between $-2.4\%$ and $+1.1\%$, and the largest gap of Little's law is 0.09\%. In the M/M/1/$K$ case the probability of rejection is 0.126 by the formula and $0.1239 \pm 0.0122$ in the simulation. The confidence interval is wider at $\rho = 0.8$ than at $\rho = 0.2$ (16.3~ms against 1.5~ms for M/M/1), as expected, since the variance of the waiting time grows quickly with the load.
 
-A case against the independent implementation passes when both programs give the same number of rows, every request gets the same status in both, and the largest gap in the response time of an \texttt{OK} request is below 0.01~ms, or below 0.05~ms with processor sharing. The pool case passes when the two runs give exactly the same rows.
+Two cases are degenerate on purpose. M/D/1 uses a constant demand (\texttt{cpu\_fixed\_ms} $= 20$), which should halve the queueing time of M/M/1: the simulation gives 157.6~ms against 160.0~ms. M/D/1-PS checks that processor sharing does not depend on the demand distribution: it gives 195.2~ms against 200~ms, inside the interval.
+
+\subsubsection{Comparison with an independent implementation}\label{sec:vv-reference}
+
+The read step on the CPU, the compute-first order and the thread pool have no closed form in the course material, because the two visits of a request to the CPU are correlated, and a pool of $T$ threads with service time $d_{\mathrm{io}}$ plus the CPU work is an M/G/$T$ queue. These parts are checked against \texttt{simulation/\allowbreak reference\_queue.py}, a second program written only for this purpose. It shares no code with the LPs or with \texttt{bkitevsim}, and it is written in another style: one loop over one heap of timed events, and processor sharing handled by jumping to the earlier of the next event and the next completion.
+
+Both programs get the same workload (seed 7, 120~s). A case passes when they give the same number of rows, every request gets the same status (\texttt{OK}, \texttt{REJ} or \texttt{REFUSED}), and the largest difference in the response time of an \texttt{OK} request is below 0.01~ms, or 0.05~ms with processor sharing. The rows are rounded to 0.001~ms, which is the gap found in most cases (\cref{tab:verif-consistency}).
 
 \begin{table}[H]
   \centering
@@ -65,10 +170,542 @@ A case against the independent implementation passes when both programs give the
   \end{tabularx}
 \end{table}
 
+The two overload cases exercise $K$ (\texttt{REJ}) and the listen queue (\texttt{REFUSED}) at the same time. The gap of 0.023~ms with processor sharing comes from floating-point rounding: the remaining work of every job is updated at every event, and over a 120~s overloaded run the errors add up to about $10^{-7}$ of the time. These cases use a read of 0.37~ms instead of 0.5~ms. With 0.5~ms, a sequence of reads can end at exactly the same time as an I/O wait of 100~ms, and the two programs may order the two simultaneous events differently, which is correct in both. Four more tests in \texttt{tests/test\_simulation.py} compare the two programs with other seeds and settings.
+
+\subsubsection{Logical consistency}\label{sec:vv-consistency}
+
+\begin{itemize}
+  \item Conservation. Every request that arrives leaves exactly once: received $=$ refused $+$ admitted $+$ rejected at the socket, and the number of rows equals the number of requests. \texttt{run\_jobs.py} checks this in every simulated run, including the 336 runs used for validation (\cref{sec:validation}); none failed.
+  \item Little's law. The time-weighted number in the server, sampled by the socket LP, must equal $X \cdot R$. \texttt{make verify} requires a gap below 2\% (the largest was 0.09\%). In a run without warm-up removal, where every request finishes, the area under $N(t)$ must equal the sum of the times in the server, and the test \texttt{littles\_law} finds them equal within 1~ms.
+  \item Degenerate settings. A pool of $T = 10\,000$ (and $100\,000$ in the unit test) gives exactly the same rows as no pool. A constant demand gives the M/D/1 value, and processor sharing with constant demands gives the M/M/1-PS value.
+  \item Seeds and common random numbers. The same seed gives the same rows, different seeds give different arrivals, and request $i$ asks for the same CPU time at every $\lambda$, because arrivals and demands come from two separate random streams.
+\end{itemize}
+
+\subsubsection{Checks of the measurement tools}\label{sec:vv-tools}
+
+The real servers and the load generator are the reference for validation, so they are checked as well. The data cover 168 measured runs (24 in stage 1, 144 in stage 2) with $37\,629$ and $251\,967$ requests in the analysis window.
+
+\begin{itemize}
+  \item Errors of the measurement. No run had a \texttt{TIMEOUT}, \texttt{ERR} or \texttt{ERR\_CLOCK}, so no run had to be measured again. \texttt{REFUSED} occurred in 3 runs of stage 1 and 30 of stage 2, all in overloaded cells, where it is an outcome of the system (\cref{tab:outcomes}).
+  \item Open loop. The load generator records how late it sends each request. The 99th percentile of this delay is at most 2.27~ms in every run (median over the runs 2.0~ms), small against the mean gap between requests (at least 5.6~ms at $\lambda = 180$). The schedule was therefore kept, and a slow server could not slow the arrivals down.
+  \item The CPU work loop. For \texttt{asyncio} and \texttt{loom}, where one request computes at a time on its worker, the measured compute time divided by the requested CPU time lies between 0.98 and 1.04 in stage 1 (median 1.02). In stage 2 it lies between 0.96 and 1.28 (median 1.05). The 12 of 72 runs above 1.10 all fall in one period of the night, discussed in \cref{sec:limitations}. The CPU time charged to the server process per request, read with \texttt{GetProcessTimes}, is 0.94 to 1.30 times the requested CPU in the runs without rejections.
+  \item Core pinning. Each JSON file records the logical CPUs used. On the 6-core test machine with hyper-threading, the server at $c = 4$ ran on logical CPUs 0, 2, 4 and 6 (one per physical core) and the load generator on 8 and 10. The server is started with the base Python interpreter, not with the launcher in \texttt{.venv}, so that the pinning and the CPU time apply to the server itself.
+  \item The clock check. The client marks a reply as \texttt{ERR\_CLOCK} when the server reports more time than the client waited. It never happened, and the unit test \texttt{impossible\_clock\_is\_flagged} checks the rule.
+\end{itemize}
+
+\subsubsection{Summary of verification}
+
+All 67 unit tests and all 23 checks of \texttt{make verify} pass. The model gives the exact queueing values within their confidence intervals, agrees request by request with an independent program to within 0.023~ms, conserves requests and satisfies Little's law. The model is taken as implemented according to its specification. The measurement tools kept the open-loop schedule and produced no measurement errors.
+
 \subsection{Validation}\label{sec:validation}
 
-In each cell of the design the simulated mean response time must be within 10\% of the measured one. A cell with more than 1\% of the requests not done is overloaded. It is judged instead on throughput, which must be within 10\% of the measured one, and on the fraction not done. Both thresholds were chosen for this study. Each cell is the mean over the $r = 3$ repetitions, with a 95\% confidence interval from the $t$ distribution.
+\subsubsection{Method}\label{sec:vv-method}
+
+The reference data are the measured runs. The model is calibrated on part of them and then predicts the rest:
+
+\begin{enumerate}
+  \item Calibration. For each pair of mechanism and $c$, only the 3 runs at the lowest $\lambda$ (20\% of the limit $c / s_{\mathrm{cpu}}$) set the parameters of \cref{sec:vv-calibration}.
+  \item Prediction. Every other $\lambda$ is simulated with these parameters. Nothing is tuned to fit them.
+  \item Pairing. Simulated run $i$ uses the same seed, hence the same arrival times and CPU demands, as measured run $i$, and writes its rows in the same format. The same script computes the metrics of both.
+\end{enumerate}
+
+A cell (mechanism, $c$, $\lambda$) is judged with two tests on the mean response time, each over the $r = 3$ repetitions:
+
+\begin{itemize}
+  \item Paired confidence interval~\cite[sec.~13.4.1]{jain1991}. Because run $i$ of the model and run $i$ of the system saw the same requests, they are paired observations. The 95\% confidence interval of the mean of (simulated $-$ measured) is computed from the three differences. Zero inside the interval means the model and the system cannot be told apart at this $r$. With 2 degrees of freedom the interval is wide ($t = 4.303$), so this test is weak.
+  \item Relative error. The simulated mean response time must be within $\pm 10\%$ of the measured one.
+\end{itemize}
+
+A cell with more than 1\% of the requests not done is overloaded. There the response time is set by $K$ and by the listen queue rather than by queueing for the CPU, so the cell is judged on throughput, which must be within $\pm 10\%$, and on the fraction not done. Both thresholds, $\pm 10\%$ and 1\%, were chosen for this study; they do not come from the course material.
+
+A second set of runs, called diagnostic, gives each simulated run the \texttt{cpu\_scale} of its own measured run instead of the calibrated one. It is not a prediction. It separates two causes of error: if the diagnostic run agrees and the prediction does not, the error comes from the CPU speed of the machine changing between runs, not from the structure of the model.
+
+\subsubsection{Calibration}\label{sec:vv-calibration}
+
+Four parameters are taken from the measurements (\texttt{evaluation/\allowbreak experiments/\allowbreak run\_simulations.py}):
+
+\begin{itemize}
+  \item \texttt{cpu\_scale}: measured compute time divided by the requested CPU time. It absorbs the difference between the requested microseconds and what the calibrated loop really takes.
+  \item \texttt{read\_ms}: CPU time of the server process per request minus the measured compute time. It is the runtime's own work to accept, read, parse and answer. A negative value, which comes from noise in the CPU sampling, is set to 0.
+  \item \texttt{network\_delay\_ms}: half of the 10th percentile of the network overhead, one way. A low percentile is used instead of the mean, because the overhead also contains the wait before a busy CPU reads the request, which the model produces itself.
+  \item The listen queue: one value per stage, since it is a property of the OS. By Little's law it is the median, over the runs with refused connections, of the requests read per second times the mean wait before the read. The servers ask for 1024 connections; the estimate is 260 in stage 2 (from 30 runs) and 309 in stage 1 (from 3 runs).
+\end{itemize}
+
+The kernel thread servers need another method. With threads, $t_{\mathrm{cpu\_end}} - t_{\mathrm{cpu\_start}}$ is wall-clock time while the OS or the GIL shares the CPU, so it includes waiting and grows with the load. For \texttt{threads} at $c = 1$ it is 1.25 times the requested CPU at $\lambda = 10$ and 4.6 times at $\lambda = 45$, while the process CPU time stays about 20 to 22~ms per request. For \texttt{threads} and \texttt{threads\_gil}, \texttt{read\_ms} is therefore taken from \texttt{asyncio} at the same $c$ (the same Python code accepts, reads and parses), and \texttt{cpu\_scale} is (process CPU time per request $-$ \texttt{read\_ms}) divided by the requested CPU. \Cref{tab:vv-calibration} gives the values for stage 2.
+
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \caption{Calibration of stage 2, from \texttt{calibration\_phase2.csv}; $\lambda$ is the level used, times in ms}\label{tab:vv-calibration}
+  \begin{tabular}{@{}lcclcccc@{}}
+    \toprule
+    Mechanism & $c$ & $\lambda$ & Method & \texttt{cpu\_scale} & Raw read & \texttt{read\_ms} & Network, one way \\
+    \midrule
+\texttt{asyncio} & 1 & 10 & compute time & 1.016 & $-$0.36 & 0.00 & 0.54 \\
+\texttt{asyncio} & 2 & 20 & compute time & 1.166 & 0.22 & 0.22 & 0.54 \\
+\texttt{asyncio} & 4 & 40 & compute time & 1.044 & 0.23 & 0.23 & 0.60 \\
+\texttt{threads} & 1 & 10 & process CPU time & 1.036 & $-$4.24 & 0.00 & 0.46 \\
+\texttt{threads} & 2 & 20 & process CPU time & 1.108 & $-$0.51 & 0.22 & 0.43 \\
+\texttt{threads} & 4 & 40 & process CPU time & 1.154 & 0.23 & 0.23 & 0.43 \\
+\texttt{threads\_gil} & 1 & 10 & process CPU time & 1.051 & $-$3.19 & 0.00 & 0.50 \\
+\texttt{threads\_gil} & 2 & 20 & process CPU time & 1.104 & $-$13.79 & 0.22 & 0.47 \\
+\texttt{threads\_gil} & 4 & 40 & process CPU time & 1.160 & $-$83.25 & 0.23 & 2.92 \\
+\texttt{loom} & 1 & 10 & compute time & 1.122 & 0.46 & 0.46 & 0.53 \\
+\texttt{loom} & 2 & 20 & compute time & 1.039 & 0.84 & 0.84 & 0.47 \\
+\texttt{loom} & 4 & 40 & compute time & 1.039 & 0.62 & 0.62 & 0.45 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+For the thread servers, the raw read is the measured compute time subtracted from the process CPU, which is meaningless there; it is shown only to explain why another method is needed. The values of stage 1 are close: \texttt{cpu\_scale} 1.012 to 1.028, \texttt{read\_ms} 0 to 0.64~ms and a network delay of 0.43 to 0.57~ms.
+
+\subsubsection{Evidence for the structure of the model}\label{sec:vv-structure}
+
+Three choices in the model (\cref{tab:mapping}) were checked against the traces of the measured runs before the comparison, so that they are not fitted to the results.
+
+The read step. In the real servers, reading a request also has to wait for a free loop, carrier or main thread. In stage 2, at \texttt{asyncio} $c = 1$, $\lambda = 10$, requests sent while a compute was running waited on average 34~ms from sending to the end of the read (231 requests), against about 1~ms for requests sent while the CPU was idle (749 requests). So the model sends every request to the CPU twice, once to be read and once to compute.
+
+The compute-first order of \texttt{asyncio} and \texttt{loom}. A task that wakes up after its I/O goes to the ready queue of the loop or carrier, while a new connection still has to be accepted and read. If a waiting compute goes first, a delayed read should almost never happen while some compute is waiting. \texttt{make compute-first} counts, per cell, the reads delayed by more than 5~ms and the share of them that happened while no compute was waiting (\cref{tab:vv-compute-first}). In arrival order this share would drop at high load; it stays at 94 to 99.8\% in every cell with $\rho \ge 0.8$.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Share of delayed reads with no compute waiting; number of delayed reads in brackets}\label{tab:vv-compute-first}
+  \begin{tabularx}{\textwidth}{@{}cccL@{}}
+    \toprule
+    Stage & Mechanism & $c$ & $\lambda$: share (delayed reads) \\
+    \midrule
+1 & \texttt{asyncio} & 1 & 10: 94.4\% (198); 40: 95.8\% (2893) \\
+1 & \texttt{asyncio} & 4 & 40: 96.3\% (2885); 160: 94.1\% (5358) \\
+1 & \texttt{loom} & 1 & 10: 94.9\% (196); 40: 99.1\% (2916) \\
+1 & \texttt{loom} & 4 & 40: 89.3\% (28); 160: 98.2\% (11091) \\
+2 & \texttt{asyncio} & 1 & 10: 96.0\% (199); 25: 88.6\% (1056); 40: 97.2\% (3161); 45: 97.8\% (3602) \\
+2 & \texttt{asyncio} & 2 & 20: 92.9\% (787); 50: 97.3\% (4259); 80: 97.6\% (4928); 90: 95.2\% (5092) \\
+2 & \texttt{asyncio} & 4 & 40: 96.0\% (2994); 100: 96.6\% (5023); 160: 95.8\% (5390); 180: 96.9\% (5126) \\
+2 & \texttt{loom} & 1 & 10: 92.7\% (219); 25: 92.5\% (1073); 40: 99.3\% (2965); 45: 99.8\% (3717) \\
+2 & \texttt{loom} & 2 & 20: 78.0\% (109); 50: 76.5\% (1582); 80: 96.7\% (5707); 90: 98.2\% (7053) \\
+2 & \texttt{loom} & 4 & 40: 88.9\% (27); 100: 67.4\% (1662); 160: 98.6\% (11325); 180: 98.4\% (13844) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+At low load few computes wait, so the order matters little and the share is lower. It is lowest for \texttt{loom} at $c > 1$ and $\rho \le 0.5$ (67 to 78\%), because each carrier has its own queue, and a compute waiting on one carrier does not block a read on another. Cells with fewer than 30 delayed reads say little.
+
+The GIL wait. The wait of $2 \times 5$~ms before a read of \texttt{threads\_gil} comes from the code and from \texttt{sys.getswitchinterval()}, not from the measurements (\cref{sec:arch-sim}).
+
+\subsubsection{Results of stage 1}\label{sec:vv-stage1}
+
+Stage 1 has 8 cells: 4 calibration cells, 3 predicted cells that are not overloaded, and 1 overloaded cell (\cref{tab:vv-stage1}).
+
+\begin{table}[H]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \caption{Validation of stage 1: mean response time in ms, mean $\pm$ 95\% CI half-width over $r = 3$}\label{tab:vv-stage1}
+  \begin{tabular}{@{}lcccccrrrcr@{}}
+    \toprule
+    Mechanism & $c$ & $\lambda$ & $\rho$ & Role & Measured $R$ & Simulated $R$ & Error & Paired difference & 0 in CI & Diagnostic error \\
+    \midrule
+\texttt{asyncio} & 1 & 10 & 0.2 & cal. & 136.8 $\pm$ 18.4 & 135.5 & $-$1.0\% & $-$1.3 $\pm$ 1.1 & no & $-$0.9\% \\
+\texttt{asyncio} & 1 & 40 & 0.8 & pred. & 566.8 $\pm$ 582.1 & 579.5 & $+$2.2\% & 12.7 $\pm$ 72.3 & yes & $+$0.6\% \\
+\texttt{asyncio} & 4 & 40 & 0.2 & cal. & 607.9 $\pm$ 619.4 & 603.4 & $-$0.7\% & $-$4.5 $\pm$ 56.8 & yes & $+$0.8\% \\
+\texttt{loom} & 1 & 10 & 0.2 & cal. & 137.7 $\pm$ 16.1 & 135.8 & $-$1.3\% & $-$1.8 $\pm$ 3.3 & yes & $-$1.3\% \\
+\texttt{loom} & 1 & 40 & 0.8 & pred. & 611.6 $\pm$ 545.2 & 569.6 & $-$6.9\% & $-$42.0 $\pm$ 52.7 & yes & $-$4.2\% \\
+\texttt{loom} & 4 & 40 & 0.2 & cal. & 122.1 $\pm$ 3.6 & 121.7 & $-$0.4\% & $-$0.4 $\pm$ 0.8 & yes & $-$0.4\% \\
+\texttt{loom} & 4 & 160 & 0.8 & pred. & 487.8 $\pm$ 194.9 & 440.2 & $-$9.8\% & $-$47.6 $\pm$ 46.3 & no & $-$4.3\% \\
+    \midrule
+\texttt{asyncio} & 4 & 160 & 0.8 & over. & 7\,088.6 $\pm$ 454.4 & 5\,398.7 & $-$23.8\% & $-$1\,689.9 $\pm$ 483.7 & no & $-$24.0\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+All 3 predicted cells are within $\pm 10\%$ ($+2.2\%$, $-6.9\%$ and $-9.8\%$), and 2 of 3 have zero inside the paired interval. At \texttt{loom} $c = 4$, $\lambda = 160$, the model is lower in every repetition by a small and consistent amount, so the narrow paired interval excludes zero although the error is within 10\%. The overloaded cell has a throughput of 49.1 against 48.4 requests per second in the model ($-1.5\%$) and 69.3\% against 69.8\% not done, but its response time is 24\% lower in the model, an effect discussed in \cref{sec:vv-discrepancies}.
+
+\subsubsection{Results of stage 2}\label{sec:vv-stage2}
+
+Stage 2 has 48 cells: 12 calibration cells, 20 predicted cells that are not overloaded (\cref{tab:vv-stage2-ok}) and 16 overloaded cells (\cref{tab:vv-stage2-over}). \Cref{fig:vv-c1,fig:vv-c2,fig:vv-c4} plot the measured and simulated mean response times.
+
+\begin{table}[H]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \caption{Validation of stage 2, cells not overloaded: mean response time in ms, mean $\pm$ 95\% CI half-width over $r = 3$}\label{tab:vv-stage2-ok}
+  \begin{tabular}{@{}lcccccrrrcr@{}}
+    \toprule
+    Mechanism & $c$ & $\lambda$ & $\rho$ & Role & Measured $R$ & Simulated $R$ & Error & Paired difference & 0 in CI & Diagnostic error \\
+    \midrule
+\texttt{asyncio} & 1 & 10 & 0.2 & cal. & 136.9 $\pm$ 19.2 & 135.4 & $-$1.1\% & $-$1.5 $\pm$ 0.9 & no & $-$1.1\% \\
+\texttt{asyncio} & 1 & 25 & 0.5 & pred. & 191.9 $\pm$ 47.5 & 197.1 & $+$2.7\% & 5.3 $\pm$ 9.2 & yes & $+$4.1\% \\
+\texttt{asyncio} & 1 & 40 & 0.8 & pred. & 1\,169.4 $\pm$ 2\,322.5 & 573.9 & $-$50.9\% & $-$595.5 $\pm$ 1\,987.8 & yes & $-$5.8\% \\
+\texttt{asyncio} & 1 & 45 & 0.9 & pred. & 1\,022.4 $\pm$ 1\,117.9 & 1\,026.6 & $+$0.4\% & 4.3 $\pm$ 291.5 & yes & $-$1.1\% \\
+\texttt{asyncio} & 2 & 20 & 0.2 & cal. & 192.0 $\pm$ 116.3 & 187.4 & $-$2.4\% & $-$4.6 $\pm$ 80.3 & yes & 0.0\% \\
+\texttt{asyncio} & 2 & 50 & 0.5 & pred. & 2\,697.8 $\pm$ 611.0 & 3\,591.3 & $+$33.1\% & 893.5 $\pm$ 2\,315.6 & yes & $+$5.1\% \\
+\texttt{asyncio} & 4 & 40 & 0.2 & cal. & 599.3 $\pm$ 426.4 & 647.2 & $+$8.0\% & 47.9 $\pm$ 198.2 & yes & $+$2.1\% \\
+    \midrule
+\texttt{threads} & 1 & 10 & 0.2 & cal. & 128.5 $\pm$ 16.0 & 127.4 & $-$0.8\% & $-$1.0 $\pm$ 1.5 & yes & $-$0.8\% \\
+\texttt{threads} & 1 & 25 & 0.5 & pred. & 157.8 $\pm$ 40.5 & 143.0 & $-$9.4\% & $-$14.8 $\pm$ 36.0 & yes & $-$5.8\% \\
+\texttt{threads} & 1 & 40 & 0.8 & pred. & 1\,125.7 $\pm$ 3\,823.0 & 235.6 & $-$79.1\% & $-$890.1 $\pm$ 3\,698.1 & yes & $-$69.2\% \\
+\texttt{threads} & 1 & 45 & 0.9 & pred. & 426.6 $\pm$ 576.9 & 381.7 & $-$10.5\% & $-$44.9 $\pm$ 190.1 & yes & $-$13.8\% \\
+\texttt{threads} & 2 & 20 & 0.2 & cal. & 124.2 $\pm$ 7.0 & 123.4 & $-$0.6\% & $-$0.7 $\pm$ 3.5 & yes & $-$0.5\% \\
+\texttt{threads} & 2 & 50 & 0.5 & pred. & 144.1 $\pm$ 25.9 & 134.0 & $-$7.0\% & $-$10.1 $\pm$ 22.4 & yes & $-$1.3\% \\
+\texttt{threads} & 2 & 80 & 0.8 & pred. & 627.6 $\pm$ 1\,542.8 & 208.5 & $-$66.8\% & $-$419.2 $\pm$ 1\,497.4 & yes & $-$56.7\% \\
+\texttt{threads} & 2 & 90 & 0.9 & pred. & 653.8 $\pm$ 974.6 & 905.7 & $+$38.5\% & 251.8 $\pm$ 784.0 & yes & $-$52.1\% \\
+\texttt{threads} & 4 & 40 & 0.2 & cal. & 124.5 $\pm$ 7.9 & 124.0 & $-$0.4\% & $-$0.5 $\pm$ 5.0 & yes & $-$0.4\% \\
+\texttt{threads} & 4 & 100 & 0.5 & pred. & 132.1 $\pm$ 8.5 & 133.5 & $+$1.1\% & 1.5 $\pm$ 1.0 & no & $-$1.4\% \\
+    \midrule
+\texttt{threads\_gil} & 1 & 10 & 0.2 & cal. & 132.6 $\pm$ 32.4 & 130.3 & $-$1.8\% & $-$2.3 $\pm$ 17.0 & yes & $-$0.9\% \\
+\texttt{threads\_gil} & 1 & 25 & 0.5 & pred. & 166.2 $\pm$ 75.4 & 149.5 & $-$10.0\% & $-$16.7 $\pm$ 60.1 & yes & $-$6.3\% \\
+\texttt{threads\_gil} & 1 & 40 & 0.8 & pred. & 522.6 $\pm$ 838.9 & 256.7 & $-$50.9\% & $-$266.0 $\pm$ 752.2 & yes & $-$43.0\% \\
+\texttt{threads\_gil} & 2 & 20 & 0.2 & cal. & 144.6 $\pm$ 25.0 & 143.3 & $-$0.9\% & $-$1.2 $\pm$ 11.9 & yes & $-$0.2\% \\
+\texttt{threads\_gil} & 4 & 40 & 0.2 & cal. & 481.1 $\pm$ 623.8 & 452.3 & $-$6.0\% & $-$28.7 $\pm$ 612.6 & yes & $-$20.2\% \\
+    \midrule
+\texttt{loom} & 1 & 10 & 0.2 & cal. & 143.8 $\pm$ 18.1 & 141.2 & $-$1.8\% & $-$2.6 $\pm$ 3.3 & yes & $-$2.0\% \\
+\texttt{loom} & 1 & 25 & 0.5 & pred. & 205.8 $\pm$ 63.7 & 229.9 & $+$11.7\% & 24.0 $\pm$ 35.4 & yes & $+$0.2\% \\
+\texttt{loom} & 1 & 40 & 0.8 & pred. & 689.0 $\pm$ 740.6 & 933.8 & $+$35.5\% & 244.8 $\pm$ 520.4 & yes & $-$5.9\% \\
+\texttt{loom} & 1 & 45 & 0.9 & pred. & 1\,904.4 $\pm$ 2\,438.1 & 1\,922.8 & $+$1.0\% & 18.5 $\pm$ 136.5 & yes & $-$7.8\% \\
+\texttt{loom} & 2 & 20 & 0.2 & cal. & 124.2 $\pm$ 4.8 & 124.0 & $-$0.2\% & $-$0.3 $\pm$ 0.5 & yes & $-$0.2\% \\
+\texttt{loom} & 2 & 50 & 0.5 & pred. & 155.8 $\pm$ 35.8 & 163.1 & $+$4.7\% & 7.3 $\pm$ 11.6 & yes & $+$7.5\% \\
+\texttt{loom} & 2 & 80 & 0.8 & pred. & 504.5 $\pm$ 128.5 & 540.5 & $+$7.1\% & 36.0 $\pm$ 445.1 & yes & $-$0.4\% \\
+\texttt{loom} & 4 & 40 & 0.2 & cal. & 122.5 $\pm$ 2.2 & 122.2 & $-$0.3\% & $-$0.4 $\pm$ 1.8 & yes & $-$0.3\% \\
+\texttt{loom} & 4 & 100 & 0.5 & pred. & 133.9 $\pm$ 14.2 & 135.7 & $+$1.3\% & 1.8 $\pm$ 13.9 & yes & $+$3.0\% \\
+\texttt{loom} & 4 & 160 & 0.8 & pred. & 552.3 $\pm$ 448.1 & 484.3 & $-$12.3\% & $-$68.0 $\pm$ 231.9 & yes & $-$5.4\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \caption{Validation of stage 2, overloaded cells: throughput in requests per second, mean response time in ms}\label{tab:vv-stage2-over}
+  \begin{tabular}{@{}lcccrrrrrrrr@{}}
+    \toprule
+    & & & & \multicolumn{3}{c}{Throughput} & \multicolumn{2}{c}{Not done} & \multicolumn{3}{c}{Mean response time} \\
+    \cmidrule(lr){5-7}\cmidrule(lr){8-9}\cmidrule(l){10-12}
+    Mechanism & $c$ & $\lambda$ & $\rho$ & Measured & Simulated & Error & Measured & Simulated & Measured & Simulated & Error \\
+    \midrule
+\texttt{asyncio} & 2 & 80 & 0.8 & 50.1 & 43.7 & $-$12.8\% & 37.4\% & 45.4\% & 6\,903 & 5\,876 & $-$14.9\% \\
+\texttt{asyncio} & 2 & 90 & 0.9 & 51.1 & 42.7 & $-$16.5\% & 43.3\% & 52.6\% & 6\,940 & 5\,961 & $-$14.1\% \\
+\texttt{asyncio} & 4 & 100 & 0.5 & 47.9 & 48.2 & $+$0.6\% & 52.1\% & 51.8\% & 7\,290 & 5\,425 & $-$25.6\% \\
+\texttt{asyncio} & 4 & 160 & 0.8 & 49.2 & 48.0 & $-$2.5\% & 69.3\% & 70.0\% & 7\,100 & 5\,600 & $-$21.1\% \\
+\texttt{asyncio} & 4 & 180 & 0.9 & 47.7 & 47.5 & $-$0.6\% & 73.5\% & 73.7\% & 7\,374 & 5\,610 & $-$23.9\% \\
+\texttt{threads} & 4 & 160 & 0.8 & 125.5 & 126.6 & $+$0.9\% & 21.7\% & 21.0\% & 1\,577 & 1\,561 & $-$1.1\% \\
+\texttt{threads} & 4 & 180 & 0.9 & 125.8 & 125.4 & $-$0.4\% & 30.1\% & 30.4\% & 1\,573 & 1\,583 & $+$0.6\% \\
+\texttt{threads\_gil} & 1 & 45 & 0.9 & 43.4 & 44.4 & $+$2.4\% & 2.2\% & 0.0\% & 1\,493 & 436 & $-$70.8\% \\
+\texttt{threads\_gil} & 2 & 50 & 0.5 & 48.3 & 48.6 & $+$0.6\% & 1.4\% & 0.9\% & 1\,912 & 2\,083 & $+$8.9\% \\
+\texttt{threads\_gil} & 2 & 80 & 0.8 & 55.9 & 48.0 & $-$14.1\% & 30.2\% & 40.0\% & 5\,751 & 5\,016 & $-$12.8\% \\
+\texttt{threads\_gil} & 2 & 90 & 0.9 & 51.0 & 49.9 & $-$2.2\% & 43.3\% & 44.6\% & 6\,818 & 6\,786 & $-$0.5\% \\
+\texttt{threads\_gil} & 4 & 100 & 0.5 & 47.3 & 46.1 & $-$2.6\% & 52.7\% & 53.9\% & 7\,147 & 7\,679 & $+$7.4\% \\
+\texttt{threads\_gil} & 4 & 160 & 0.8 & 45.0 & 41.8 & $-$7.0\% & 71.9\% & 73.9\% & 7\,505 & 8\,100 & $+$7.9\% \\
+\texttt{threads\_gil} & 4 & 180 & 0.9 & 49.3 & 42.7 & $-$13.3\% & 72.6\% & 76.3\% & 7\,250 & 8\,067 & $+$11.3\% \\
+\texttt{loom} & 2 & 90 & 0.9 & 88.7 & 90.3 & $+$1.8\% & 1.7\% & 0.0\% & 1\,314 & 1\,138 & $-$13.4\% \\
+\texttt{loom} & 4 & 180 & 0.9 & 175.3 & 177.3 & $+$1.1\% & 2.6\% & 1.6\% & 900 & 910 & $+$1.2\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\textwidth]{../evaluation/results/figures/validation_phase2_c1.png}
+  \caption{Measured (solid) and simulated (dashed) mean response time, stage 2, $c = 1$; bars are 95\% confidence intervals}\label{fig:vv-c1}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\textwidth]{../evaluation/results/figures/validation_phase2_c2.png}
+  \caption{Measured (solid) and simulated (dashed) mean response time, stage 2, $c = 2$}\label{fig:vv-c2}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\textwidth]{../evaluation/results/figures/validation_phase2_c4.png}
+  \caption{Measured (solid) and simulated (dashed) mean response time, stage 2, $c = 4$}\label{fig:vv-c4}
+\end{figure}
+
+\Cref{tab:vv-summary} counts the results. The calibration cells are not evidence for the model, since the model was fitted there; they only show that the calibration reproduces its own data.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Summary of validation}\label{tab:vv-summary}
+  \begin{tabularx}{\textwidth}{@{}Lcc@{}}
+    \toprule
+    Test & Stage 1 & Stage 2 \\
+    \midrule
+    Calibration cells within $\pm 10\%$ & 4/4 & 12/12 \\
+    Predicted cells, not overloaded: within $\pm 10\%$ & 3/3 & 9/20 \\
+    \quad of which \texttt{asyncio} and \texttt{loom} & 3/3 & 6/11 \\
+    \quad of which \texttt{threads} and \texttt{threads\_gil} & -- & 3/9 \\
+    Predicted cells, not overloaded: zero inside the paired 95\% CI & 2/3 & 19/20 \\
+    Predicted cells, not overloaded: diagnostic run within $\pm 10\%$ & 3/3 & 15/20 \\
+    \quad of which \texttt{asyncio} and \texttt{loom} & 3/3 & 11/11 \\
+    \quad of which \texttt{threads} and \texttt{threads\_gil} & -- & 4/9 \\
+    Overloaded cells: throughput within $\pm 10\%$ & 1/1 & 12/16 \\
+    Overloaded cells: mean response time within $\pm 10\%$ & 0/1 & 7/16 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The results by group:
+
+\begin{itemize}
+  \item \texttt{asyncio} and \texttt{loom}, not overloaded. 6 of 11 predicted cells are within $\pm 10\%$, and all 11 have zero inside the paired interval. The diagnostic runs bring all 11 within $\pm 10\%$ (largest error $-7.8\%$). The errors of the predictions go in both directions: $-50.9\%$ at \texttt{asyncio} $c = 1$, $\lambda = 40$, $+35.5\%$ at \texttt{loom} $c = 1$, $\lambda = 40$, $+33.1\%$ at \texttt{asyncio} $c = 2$, $\lambda = 50$. Since the diagnostic runs agree, these errors come from differences in CPU speed between the runs, not from the queueing structure (\cref{sec:vv-discrepancies}).
+  \item \texttt{threads} and \texttt{threads\_gil}, not overloaded. 3 of 9 predicted cells are within $\pm 10\%$, and 4 of 9 with the diagnostic runs. Up to $\rho = 0.5$ the errors are small ($-10.0\%$ to $+1.1\%$). At $\rho \ge 0.8$ the model is far off in both directions, and the diagnostic runs do not fix it, so here the structure of the model is at fault.
+  \item Overloaded cells. Throughput is within $\pm 10\%$ in 12 of 16 cells. In the other four (\texttt{asyncio} $c = 2$ at $\lambda = 80$ and 90, \texttt{threads\_gil} $c = 2$ at $\lambda = 80$, \texttt{threads\_gil} $c = 4$ at $\lambda = 180$) the model drops 4 to 10 percentage points more requests, so its throughput is 13 to 17\% lower. The pool limit of \texttt{threads} at $c = 4$ is reproduced within 1\% in throughput, fraction not done and response time. The response time of the overloaded \texttt{asyncio} cells is 14 to 26\% lower in the model.
+\end{itemize}
+
+The same structure of results was found with the earlier measurements of 2026-11-27, made with Turbo Boost on (\cref{tab:vv-repeat}). Locking the CPU at 99\% of its base frequency removed the slow rise of the compute time with the load and reduced the spread of the CPU speed between runs, but the shares of cells that pass changed little.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Validation with the measurements of 2026-11-27 (Turbo Boost on) and of 2026-12-03 (CPU locked at 99\%)}\label{tab:vv-repeat}
+  \begin{tabularx}{\textwidth}{@{}Lcc@{}}
+    \toprule
+    Quantity & 2026-11-27 & 2026-12-03 \\
+    \midrule
+    Spread between runs of the CPU loop speed measured at server start, stage 2 & 23 to 35\% & 8 to 13\% \\
+    Compute time per requested ms, \texttt{asyncio} and \texttt{loom}, stage 2, lowest to highest $\lambda$ & 0.94 to 1.02 & 1.07 to 1.05 \\
+    Stage 2, predicted cells not overloaded: within $\pm 10\%$ & 8/22 & 9/20 \\
+    Stage 2, predicted cells not overloaded: zero inside the paired CI & 18/22 & 19/20 \\
+    Stage 2, predicted cells not overloaded: diagnostic within $\pm 10\%$ & 18/22 & 15/20 \\
+    Overloaded cells: throughput within $\pm 10\%$ & 13/14 & 12/16 \\
+    Median relative half-width of the 95\% CI of the measured $R$ & 35.5\% and 18.1\% & 26.7\% and 23.7\% \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The last row gives stage 1 and stage 2. The number of overloaded cells differs between the two sets, because a cell near the threshold of 1\% can fall on either side.
+
+\subsubsection{Analysis of the differences}\label{sec:vv-discrepancies}
+
+Three causes explain the cells that fail.
+
+CPU speed differs between runs. In stage 2, the runs made between 00:15 and 00:42 used 5 to 12\% more CPU per requested millisecond than the other runs of the same mechanism, whatever their load; the slowest needed 1.28 times the requested CPU. All 12 runs of \texttt{asyncio} and \texttt{loom} with a ratio above 1.10 fall in this period; outside it the mean ratio is 1.00 for \texttt{asyncio} and 1.03 for \texttt{loom}. The speed of the CPU loop measured when the server starts does not detect it (correlation $-0.08$). The Windows event log shows, at the start of this period, ASUS PC Assistant starting (00:14:24), Windows Automatic Maintenance changing state (00:14:37), a VSS snapshot (00:14:38) and an NTFS scan of the volume bitmap (00:14:41). This is a coincidence in time, not a proven cause. Because the order of the runs was shuffled, the slow period fell on random cells:
+
+\begin{itemize}
+  \item When it fell on calibration runs (all 3 runs of \texttt{loom} $c = 1$, $\lambda = 10$, and 2 of 3 of \texttt{asyncio} $c = 2$, $\lambda = 20$), \texttt{cpu\_scale} came out too high (1.122 and 1.166) and the model over-predicts: $+35.5\%$ at \texttt{loom} $c = 1$, $\lambda = 40$ and $+33.1\%$ at \texttt{asyncio} $c = 2$, $\lambda = 50$.
+  \item When it fell on predicted runs, the model under-predicts: at \texttt{asyncio} $c = 1$, $\lambda = 40$, repetitions 1 and 2 needed 1.20 times the requested CPU. Repetition 1 measured 2248~ms against 739~ms in the model.
+\end{itemize}
+
+The overloaded \texttt{asyncio} server waits longer before a read than the model. In every overloaded \texttt{asyncio} cell of both stages, the measured wait from sending to the end of the read is 4.6 to 5.3~s, against 3.2 to 3.5~s in the model. A possible cause is that one read in \texttt{asyncio} takes several passes of the loop (accept, create the task, call back the read), and each pass queues behind the computes, while the model lumps all of it into one read of 0.22 to 0.23~ms. This has not been checked.
+
+Processor sharing does not capture the runs where the pool of 16 threads fills up. At \texttt{threads} $c = 1$, $\lambda = 40$, the three repetitions measured 2901, 179 and 297~ms. With the same calibration the model gives 293, 170 and 244~ms with processor sharing; a variant with one job per core gives 408, 236 and 375~ms. Repetitions 2 and 3 lie between the two variants. In repetition 1 the compute took 10.8 times the requested CPU and requests waited 2.4~s on average for a pool thread, against 39~ms in the model, while the process CPU per request was only 24.6~ms, so the diagnostic run cannot fix it either. The three largest differences of this kind (\texttt{threads} $c = 1$, $\lambda = 40$, repetition 1; \texttt{threads} $c = 2$, $\lambda = 80$, repetition 3; \texttt{threads\_gil} $c = 1$, $\lambda = 40$, repetition 3) all fall in the slow period above. Outside it the model is still off in both directions: \texttt{threads} $c = 2$, $\lambda = 90$, repetition 1 measured 737~ms against 1348~ms in the model, and \texttt{threads\_gil} $c = 1$, $\lambda = 40$, repetition 1 measured 516~ms against 327~ms. The OS does interleave the threads (at $c = 1$ the compute stretches from 1.25 times the requested CPU at $\lambda = 10$ to 4.6 to 5.9 times at $\lambda = 40$ to 45). But the Windows quantum of some tens of milliseconds, against 20~ms of CPU per request, and the priority boost of a thread that wakes up make it differ from ideal processor sharing. This is not modelled.
+
+\subsubsection{Checks of the measurement procedure}\label{sec:vv-warmup}
+
+The warm-up of 5~s was checked with the moving average of independent replications (lecture pe7): each run is cut into bins of 1~s by send time, the mean response time of each bin is averaged over the three repetitions, and a moving average of $2k + 1 = 5$ bins is plotted (\texttt{make warmup}). The warm-up is long enough when the knee of the curve lies left of 5~s. \Cref{fig:vv-warmup} shows, for each mechanism and $c$, the highest load that is not overloaded.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{../evaluation/results/figures/warmup_phase2.png}
+  \caption{Moving average ($k = 2$, bins of 1~s) of the mean response time over the three repetitions, stage 2; the dashed line is the end of the warm-up}\label{fig:vv-warmup}
+\end{figure}
+
+\begin{itemize}
+  \item At low load the curves are flat from the start, so 5~s is enough.
+  \item At $\rho = 0.8$ the response time rises from the empty system to a peak at about 6 to 7~s and falls again. All mechanisms peak at the same time because they share the seeds, so the peak belongs to the workload, and it is larger than the transient. With 30~s runs and $r = 3$ the knee cannot be located.
+  \item A few cells with less than 1\% not done have a response time that grows during the whole run, so they never reach a steady state: \texttt{asyncio} $c = 2$, $\lambda = 50$ (mean of 1.6~s over 5 to 12~s, 3.6~s over 20 to 30~s), \texttt{threads} $c = 2$ at $\lambda = 80$ and 90 (about twice as high at the end) and \texttt{loom} $c = 2$, $\lambda = 80$ (1.3 times).
+\end{itemize}
+
+The warm-up is therefore only partly verified.
+
+\subsubsection{Conclusion of validation}
+
+For \texttt{asyncio} and \texttt{loom} below overload, the structure of the model is validated: zero lies inside the paired interval in 11 of 11 predicted cells, and with the CPU speed of each run the model is within $\pm 10\%$ in 11 of 11. The predictions reach $\pm 10\%$ in only 6 of 11, and the misses are explained by the CPU speed changing between runs. The model reproduces the throughput limits of all mechanisms in 12 of 16 overloaded cells, and the pool limit of \texttt{threads} within 1\%. For the kernel thread servers at $\rho \ge 0.8$ and for the response time of the overloaded \texttt{asyncio} server, the model is not valid, and only measured values are used there.
 
 \subsection{Evaluation}\label{sec:evaluation}
 
+The comparison uses the measured runs of stage 2, all at the same cells and with the same request streams. The model is used where it was validated, to explain the measured differences. \Cref{tab:vv-cells} gives every cell, and \cref{fig:vv-R,fig:vv-X,fig:vv-notdone} plot the main metrics.
+
+{\scriptsize
+\setlength{\tabcolsep}{3pt}
+\captionsetup{font=small}
+\begin{longtable}{@{}lcccrrrrrrr@{}}
+  \caption{Measured results of stage 2: mean $\pm$ 95\% CI half-width over $r = 3$; throughput $X$ in requests per second, times in ms}\label{tab:vv-cells}\\
+  \toprule
+  Mechanism & $c$ & $\lambda$ & $\rho$ & $X$ & Mean $R$ & 95th pct. $R$ & Not done & CPU wait & Thread wait & Service \\
+  \midrule
+  \endfirsthead
+  \toprule
+  Mechanism & $c$ & $\lambda$ & $\rho$ & $X$ & Mean $R$ & 95th pct. $R$ & Not done & CPU wait & Thread wait & Service \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+\texttt{asyncio} & 1 & 10 & 0.2 & 10.9 $\pm$ 2.1 & 136.9 $\pm$ 19.2 & 211.1 & 0.0\% & 7.9 & 0.0 & 19.7 \\
+\texttt{asyncio} & 1 & 25 & 0.5 & 24.8 $\pm$ 3.5 & 191.9 $\pm$ 47.5 & 336.1 & 0.0\% & 36.6 & 0.0 & 19.9 \\
+\texttt{asyncio} & 1 & 40 & 0.8 & 39.8 $\pm$ 5.7 & 1\,169.4 $\pm$ 2\,322.5 & 1\,599.2 & 0.0\% & 524.5 & 0.0 & 22.5 \\
+\texttt{asyncio} & 1 & 45 & 0.9 & 44.4 $\pm$ 6.0 & 1\,022.4 $\pm$ 1\,117.9 & 1\,534.4 & 0.0\% & 450.3 & 0.0 & 20.0 \\
+\texttt{asyncio} & 2 & 20 & 0.2 & 20.0 $\pm$ 1.6 & 192.0 $\pm$ 116.3 & 355.4 & 0.0\% & 34.2 & 0.0 & 22.5 \\
+\texttt{asyncio} & 2 & 50 & 0.5 & 49.0 $\pm$ 5.0 & 2\,697.8 $\pm$ 611.0 & 4\,255.1 & 0.1\% & 1\,305.9 & 0.0 & 21.6 \\
+\texttt{asyncio} & 2 & 80 & 0.8 & 50.1 $\pm$ 5.0 & 6\,902.9 $\pm$ 695.5 & 9\,116.1 & 37.4\% & 2\,157.9 & 0.0 & 21.9 \\
+\texttt{asyncio} & 2 & 90 & 0.9 & 51.1 $\pm$ 4.0 & 6\,940.2 $\pm$ 742.4 & 9\,223.1 & 43.3\% & 2\,077.1 & 0.0 & 20.9 \\
+\texttt{asyncio} & 4 & 40 & 0.2 & 39.8 $\pm$ 5.7 & 599.3 $\pm$ 426.4 & 1\,002.8 & 0.0\% & 246.8 & 0.0 & 20.6 \\
+\texttt{asyncio} & 4 & 100 & 0.5 & 47.9 $\pm$ 9.8 & 7\,289.5 $\pm$ 1\,362.0 & 9\,604.3 & 52.1\% & 2\,162.2 & 0.0 & 21.5 \\
+\texttt{asyncio} & 4 & 160 & 0.8 & 49.2 $\pm$ 8.8 & 7\,100.3 $\pm$ 635.1 & 9\,315.6 & 69.3\% & 1\,929.3 & 0.0 & 20.4 \\
+\texttt{asyncio} & 4 & 180 & 0.9 & 47.7 $\pm$ 2.0 & 7\,374.1 $\pm$ 188.5 & 9\,701.2 & 73.5\% & 1\,998.3 & 0.0 & 21.2 \\
+\midrule
+\texttt{threads} & 1 & 10 & 0.2 & 10.9 $\pm$ 2.1 & 128.5 $\pm$ 16.0 & 195.8 & 0.0\% & 3.0 & 0.1 & 24.3 \\
+\texttt{threads} & 1 & 25 & 0.5 & 24.8 $\pm$ 3.5 & 157.8 $\pm$ 40.5 & 304.2 & 0.0\% & 15.2 & 0.2 & 39.0 \\
+\texttt{threads} & 1 & 40 & 0.8 & 39.8 $\pm$ 5.7 & 1\,125.7 $\pm$ 3\,823.0 & 1\,899.5 & 0.0\% & 75.1 & 828.3 & 120.8 \\
+\texttt{threads} & 1 & 45 & 0.9 & 44.4 $\pm$ 6.0 & 426.6 $\pm$ 576.9 & 914.9 & 0.0\% & 72.6 & 160.2 & 92.3 \\
+\texttt{threads} & 2 & 20 & 0.2 & 20.0 $\pm$ 1.6 & 124.2 $\pm$ 7.0 & 167.3 & 0.0\% & 0.9 & 0.1 & 22.1 \\
+\texttt{threads} & 2 & 50 & 0.5 & 49.0 $\pm$ 5.2 & 144.1 $\pm$ 25.9 & 239.2 & 0.0\% & 7.7 & 1.4 & 33.8 \\
+\texttt{threads} & 2 & 80 & 0.8 & 80.1 $\pm$ 7.3 & 627.6 $\pm$ 1\,542.8 & 955.1 & 0.0\% & 25.6 & 446.2 & 53.3 \\
+\texttt{threads} & 2 & 90 & 0.9 & 90.3 $\pm$ 8.3 & 653.8 $\pm$ 974.6 & 1\,045.8 & 0.0\% & 25.6 & 479.4 & 48.0 \\
+\texttt{threads} & 4 & 40 & 0.2 & 39.8 $\pm$ 5.7 & 124.5 $\pm$ 7.9 & 167.6 & 0.0\% & 0.5 & 0.1 & 22.8 \\
+\texttt{threads} & 4 & 100 & 0.5 & 100.3 $\pm$ 9.4 & 132.1 $\pm$ 8.5 & 191.7 & 0.0\% & 1.8 & 6.7 & 22.7 \\
+\texttt{threads} & 4 & 160 & 0.8 & 125.5 $\pm$ 1.0 & 1\,577.4 $\pm$ 22.3 & 1\,679.2 & 21.7\% & 3.0 & 1\,448.4 & 24.9 \\
+\texttt{threads} & 4 & 180 & 0.9 & 125.8 $\pm$ 8.5 & 1\,573.4 $\pm$ 105.7 & 1\,657.9 & 30.1\% & 2.8 & 1\,445.6 & 23.9 \\
+\midrule
+\texttt{threads\_gil} & 1 & 10 & 0.2 & 10.9 $\pm$ 2.1 & 132.6 $\pm$ 32.4 & 201.6 & 0.0\% & 5.3 & 0.7 & 23.9 \\
+\texttt{threads\_gil} & 1 & 25 & 0.5 & 24.8 $\pm$ 3.5 & 166.2 $\pm$ 75.4 & 307.9 & 0.0\% & 14.3 & 6.6 & 38.0 \\
+\texttt{threads\_gil} & 1 & 40 & 0.8 & 39.8 $\pm$ 5.7 & 522.6 $\pm$ 838.9 & 1\,113.3 & 0.0\% & 61.2 & 240.8 & 101.1 \\
+\texttt{threads\_gil} & 1 & 45 & 0.9 & 43.4 $\pm$ 2.4 & 1\,492.8 $\pm$ 4\,402.9 & 2\,426.6 & 2.2\% & 71.0 & 1\,178.2 & 121.6 \\
+\texttt{threads\_gil} & 2 & 20 & 0.2 & 20.0 $\pm$ 1.6 & 144.6 $\pm$ 25.0 & 234.5 & 0.0\% & 3.2 & 1.8 & 35.4 \\
+\texttt{threads\_gil} & 2 & 50 & 0.5 & 48.3 $\pm$ 2.5 & 1\,911.7 $\pm$ 4\,111.8 & 3\,028.4 & 1.4\% & 35.7 & 821.9 & 137.5 \\
+\texttt{threads\_gil} & 2 & 80 & 0.8 & 55.9 $\pm$ 5.1 & 5\,750.8 $\pm$ 1\,823.6 & 7\,843.6 & 30.2\% & 38.6 & 2\,421.7 & 128.7 \\
+\texttt{threads\_gil} & 2 & 90 & 0.9 & 51.0 $\pm$ 25.0 & 6\,817.9 $\pm$ 1\,280.3 & 8\,944.9 & 43.3\% & 40.3 & 2\,309.7 & 152.9 \\
+\texttt{threads\_gil} & 4 & 40 & 0.2 & 39.8 $\pm$ 5.7 & 481.1 $\pm$ 623.8 & 1\,013.8 & 0.0\% & 29.0 & 83.1 & 106.3 \\
+\texttt{threads\_gil} & 4 & 100 & 0.5 & 47.3 $\pm$ 4.9 & 7\,146.6 $\pm$ 1\,642.9 & 9\,605.1 & 52.7\% & 42.5 & 2\,356.4 & 144.1 \\
+\texttt{threads\_gil} & 4 & 160 & 0.8 & 45.0 $\pm$ 8.3 & 7\,504.7 $\pm$ 702.9 & 9\,703.0 & 71.9\% & 41.3 & 2\,623.4 & 134.9 \\
+\texttt{threads\_gil} & 4 & 180 & 0.9 & 49.3 $\pm$ 6.3 & 7\,250.0 $\pm$ 719.6 & 9\,422.2 & 72.6\% & 41.4 & 2\,631.6 & 138.7 \\
+\midrule
+\texttt{loom} & 1 & 10 & 0.2 & 10.9 $\pm$ 2.1 & 143.8 $\pm$ 18.1 & 231.1 & 0.0\% & 11.8 & 0.1 & 21.8 \\
+\texttt{loom} & 1 & 25 & 0.5 & 24.8 $\pm$ 3.5 & 205.8 $\pm$ 63.7 & 377.0 & 0.0\% & 44.0 & 0.0 & 20.4 \\
+\texttt{loom} & 1 & 40 & 0.8 & 39.8 $\pm$ 5.7 & 689.0 $\pm$ 740.6 & 1\,170.3 & 0.0\% & 290.9 & 0.0 & 20.5 \\
+\texttt{loom} & 1 & 45 & 0.9 & 44.4 $\pm$ 6.0 & 1\,904.4 $\pm$ 2\,438.1 & 2\,676.3 & 0.0\% & 917.2 & 0.0 & 21.7 \\
+\texttt{loom} & 2 & 20 & 0.2 & 20.0 $\pm$ 1.6 & 124.2 $\pm$ 4.8 & 164.0 & 0.0\% & 2.1 & 0.0 & 20.0 \\
+\texttt{loom} & 2 & 50 & 0.5 & 49.0 $\pm$ 5.2 & 155.8 $\pm$ 35.8 & 255.6 & 0.0\% & 17.4 & 0.0 & 20.9 \\
+\texttt{loom} & 2 & 80 & 0.8 & 80.1 $\pm$ 7.3 & 504.5 $\pm$ 128.5 & 752.2 & 0.0\% & 203.8 & 0.0 & 20.4 \\
+\texttt{loom} & 2 & 90 & 0.9 & 88.7 $\pm$ 8.7 & 1\,314.4 $\pm$ 2\,039.9 & 1\,721.1 & 1.7\% & 606.0 & 0.0 & 20.9 \\
+\texttt{loom} & 4 & 40 & 0.2 & 39.8 $\pm$ 5.7 & 122.5 $\pm$ 2.2 & 162.4 & 0.0\% & 0.9 & 0.0 & 20.5 \\
+\texttt{loom} & 4 & 100 & 0.5 & 100.3 $\pm$ 9.4 & 133.9 $\pm$ 14.2 & 193.5 & 0.0\% & 6.1 & 0.0 & 21.1 \\
+\texttt{loom} & 4 & 160 & 0.8 & 160.3 $\pm$ 8.7 & 552.3 $\pm$ 448.1 & 747.8 & 0.0\% & 227.4 & 0.0 & 20.9 \\
+\texttt{loom} & 4 & 180 & 0.9 & 175.3 $\pm$ 8.5 & 899.6 $\pm$ 563.8 & 1\,178.4 & 2.6\% & 397.9 & 0.0 & 20.8 \\
+\end{longtable}
+}
+
+CPU wait is $t_{\mathrm{cpu\_start}} - t_{\mathrm{io\_done}}$, thread wait is $t_{\mathrm{io\_start}} - t_{\mathrm{recv}}$, and service is $t_{\mathrm{cpu\_end}} - t_{\mathrm{cpu\_start}}$ (\cref{tab:metrics}). For the kernel thread servers the service time is wall-clock time while the CPU is shared, so it includes waiting for the CPU. The confidence interval of the throughput at low load reflects the different number of requests drawn by each seed, not noise of the server.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{../evaluation/results/figures/phase2_R_mean.png}
+  \caption{Measured mean response time, stage 2, log scale; bars are 95\% confidence intervals}\label{fig:vv-R}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{../evaluation/results/figures/phase2_throughput.png}
+  \caption{Measured throughput, stage 2}\label{fig:vv-X}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{../evaluation/results/figures/phase2_not_done.png}
+  \caption{Measured fraction of requests not done, stage 2}\label{fig:vv-notdone}
+\end{figure}
+
+\subsubsection{Throughput}
+
+\begin{itemize}
+  \item \texttt{asyncio} and \texttt{threads\_gil} compute one request at a time at every $c$, so their throughput stops at about $1 / s_{\mathrm{cpu}} = 50$ requests per second: 45 to 56 requests per second in every cell with $\lambda \ge 50$, at $c = 2$ and at $c = 4$. Giving them more cores does not help. At $c = 4$, $\lambda = 180$, they leave 73.5\% and 72.6\% of the requests not done.
+  \item \texttt{threads} computes on $c$ cores, but each request holds one of the $T = 16$ pool threads for $d_{\mathrm{io}}$ plus its CPU work. Its throughput stops at 125.5 to 125.8 requests per second at $c = 4$, $\lambda = 160$ and 180. This is the pool limit $T / (d_{\mathrm{io}} + \bar{s}) = 16 / (0.100 + 0.024) \approx 129$ requests per second, with the measured mean service time $\bar{s}$ of about 24~ms. The CPU is not the bottleneck there: the CPU wait is only 3~ms, while the thread wait is 1.45~s.
+  \item \texttt{loom} computes on $c$ carriers and frees its carrier during the I/O wait, so nothing but the CPU limits it. It carries 160.3 requests per second at $c = 4$, $\lambda = 160$ with no request lost, and 175.3 at $\lambda = 180$, where 2.6\% are not done.
+\end{itemize}
+
+Paired by repetition, \texttt{loom} has a higher throughput than \texttt{threads} by $34.8 \pm 7.7$ requests per second at $c = 4$, $\lambda = 160$ and by $49.5 \pm 8.9$ at $\lambda = 180$, and a higher throughput than \texttt{asyncio} by $111.1 \pm 11.2$ and $127.6 \pm 6.9$. The model reproduces these limits within 3\% for \texttt{asyncio} at $c = 4$ and within 1\% for \texttt{threads} and \texttt{loom} (\cref{tab:vv-stage2-over}), which supports the explanation by the number of requests that can compute at once and by the pool size.
+
+\subsubsection{Response time}
+
+\begin{itemize}
+  \item At $c = 1$ all four mechanisms share one core. At $\rho = 0.2$ the mean response times are close: 128.5~ms for \texttt{threads}, 132.6~ms for \texttt{threads\_gil}, 136.9~ms for \texttt{asyncio} and 143.8~ms for \texttt{loom}. Some of these differences are significant in the paired comparison (\texttt{loom} $-$ \texttt{threads} $= 15.4 \pm 3.0$~ms), but part of the higher value of \texttt{loom} comes from its calibration runs falling in the slow period of the night (\texttt{cpu\_scale} 1.122). At $\rho \ge 0.8$ no difference at $c = 1$ is significant, because the intervals are very wide.
+  \item At $c = 2$ and $c = 4$, \texttt{threads} and \texttt{loom} stay close to $d_{\mathrm{io}} + s_{\mathrm{cpu}} = 120$~ms up to $\rho = 0.5$ (122 to 156~ms), and the difference between them is not significant below the pool limit. \texttt{asyncio} and \texttt{threads\_gil} are at or past saturation from $\rho = 0.5$ at $c = 2$ and $c = 4$, because their real utilisation is $\lambda s_{\mathrm{cpu}} = 1.0$ to 3.6. In the overloaded cells their response time reaches 5.8 to 7.5~s, a value set by $K$ and the listen queue: by Little's law, about 350 requests are in the system (up to $K = 200$ in the server and the rest in the listen queue) at 50 requests per second.
+  \item At $c = 4$, $\lambda = 160$, \texttt{loom} has a lower mean response time than \texttt{threads} by $1025 \pm 467$~ms, and at $\lambda = 180$ by $674 \pm 488$~ms, because \texttt{threads} is past its pool limit.
+\end{itemize}
+
+The 95th percentile follows the mean: at $c = 4$, $\lambda = 160$ it is 748~ms for \texttt{loom}, 1679~ms for \texttt{threads} and over 9.3~s for \texttt{asyncio} and \texttt{threads\_gil}.
+
+\subsubsection{Waiting time}
+
+The two waiting times of \cref{tab:metrics} show where each mechanism queues:
+
+\begin{itemize}
+  \item \texttt{asyncio} and \texttt{loom} queue for the CPU worker (loop or carrier). Their thread wait is 0, and their CPU wait grows with the load: at $c = 1$, $\lambda = 45$, 450~ms for \texttt{asyncio} and 917~ms for \texttt{loom}; at $c = 4$, $\lambda = 160$, 227~ms for \texttt{loom} against 1.9~s for \texttt{asyncio}, whose single loop is overloaded.
+  \item \texttt{threads} queues for a pool thread. Its CPU wait stays below 76~ms in every cell, and below 3~ms at $c = 4$, while its thread wait reaches 1.45~s past the pool limit.
+  \item \texttt{threads\_gil} queues for both. The GIL makes threads take turns, so the service time stretches to 100 to 150~ms per request under load, and the requests waiting for a pool thread wait up to 2.6~s.
+\end{itemize}
+
+\subsubsection{Effects of the factors}
+
+Stage 1 is a $2^3$ design with $r = 3$ on $\log_{10}$ of the mean response time, with A the mechanism (\texttt{asyncio} $-1$, \texttt{loom} $+1$), B the number of cores ($1$ and $4$) and C the load ($\rho = 0.2$ and $0.8$). The logarithm is used because the response time grows by multiplication with the load~\cite[sec.~18.7]{jain1991}. \Cref{tab:vv-effects} gives the effects by the sign-table method and the allocation of variation.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Effects in stage 1, response $\log_{10} R$, from \texttt{phase1\_effects.csv}}\label{tab:vv-effects}
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    Term & Effect & 95\% CI half-width & Variation explained \\
+    \midrule
+    Mean $q_0$ & 2.642 & 0.055 & -- \\
+    A (mechanism) & $-0.224$ & 0.055 & 16.7\% \\
+    B (cores) & 0.202 & 0.055 & 13.6\% \\
+    C (load) & 0.364 & 0.055 & 44.1\% \\
+    AB & $-0.235$ & 0.055 & 18.3\% \\
+    AC & $-0.058$ & 0.055 & 1.1\% \\
+    BC & 0.060 & 0.055 & 1.2\% \\
+    ABC & $-0.067$ & 0.055 & 1.5\% \\
+    Error & -- & -- & 3.5\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+All effects are significant at 95\%. The load explains most of the variation (44.1\%). The interaction AB (18.3\%) is as large as the effect of the mechanism itself: \texttt{loom} gains from more cores and \texttt{asyncio} does not. B is positive because $\rho$ is defined per core, so $c = 4$ means a four times higher $\lambda$, which \texttt{asyncio} cannot carry.
+
+Stage 2 is analysed for each $c$ with a two-factor ANOVA on $\log_{10} R$, with the mechanism (4 levels) and $\rho$ (4 levels) as factors (\cref{tab:vv-anova}).
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{ANOVA of stage 2 on $\log_{10} R$, from \texttt{phase2\_anova.csv}: share of variation and $p$-value}\label{tab:vv-anova}
+  \begin{tabular}{@{}lcccccc@{}}
+    \toprule
+    & \multicolumn{2}{c}{$c = 1$} & \multicolumn{2}{c}{$c = 2$} & \multicolumn{2}{c}{$c = 4$} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+    Term & Variation & $p$ & Variation & $p$ & Variation & $p$ \\
+    \midrule
+    Mechanism (3 df) & 4.3\% & 0.21 & 36.4\% & $< 0.001$ & 52.0\% & $< 0.001$ \\
+    Load $\rho$ (3 df) & 62.1\% & $< 0.001$ & 47.8\% & $< 0.001$ & 36.8\% & $< 0.001$ \\
+    Interaction (9 df) & 5.3\% & 0.74 & 9.6\% & $< 0.001$ & 10.3\% & $< 0.001$ \\
+    Error (32 df) & 28.3\% & -- & 6.3\% & -- & 0.9\% & -- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+At $c = 1$ the mechanism is not significant ($p = 0.21$): with one core every mechanism computes one request at a time, and the load and the noise between repetitions dominate. The share of the mechanism grows with $c$, to 52.0\% at $c = 4$, as the mechanisms differ in how many requests compute at once. Across all cells of stage 2, 32 of the 72 paired comparisons of the mean response time between two mechanisms are significant at 95\% (\texttt{mechanism\_pairs\_phase2.csv}), 27 of them at $c = 2$ and $c = 4$.
+
+\subsubsection{Conclusions of the evaluation}
+
+For a request of 100~ms of I/O and 20~ms of CPU on average:
+
+\begin{itemize}
+  \item With one core the four mechanisms perform alike; the mechanism explains no significant part of the variation.
+  \item The event loop and kernel threads with the GIL cannot use more than one core. Their capacity stays at about $1 / s_{\mathrm{cpu}} = 50$ requests per second at any $c$.
+  \item Kernel threads without the GIL use all cores, but a fixed pool caps them at $T / (d_{\mathrm{io}} + s_{\mathrm{cpu}})$, about 125 requests per second with $T = 16$. By Little's law the pool must hold at least $\lambda (d_{\mathrm{io}} + s_{\mathrm{cpu}})$ threads, for example 22 threads for 180 requests per second.
+  \item Virtual threads use all cores and need no pool size, because a blocked virtual thread gives its carrier back. They gave the highest throughput and the lowest response time at $c = 4$ and high load.
+\end{itemize}
+
 \subsection{Limitations}\label{sec:limitations}
+
+\begin{enumerate}
+  \item CPU speed differs between runs, and each calibration uses only 3 runs. In stage 2 a period of 27 minutes during the night was 5 to 12\% slower (\cref{sec:vv-discrepancies}). Its likely causes were background jobs of Windows and of the laptop vendor; future measurements should turn off Automatic Maintenance and the vendor services. The model's predictions for \texttt{asyncio} and \texttt{loom} inherit this noise.
+  \item The model underestimates the wait before a read in the overloaded \texttt{asyncio} server (3.2 to 3.5~s against 4.6 to 5.3~s), so its response time there is 14 to 26\% too low.
+  \item Processor sharing is not a valid model of Windows scheduling for the kernel thread servers at $\rho \ge 0.8$. The quantum and the boost of waking threads are not modelled.
+  \item Each cell has $r = 3$ repetitions, so the confidence intervals at high load are very wide (for example $1126 \pm 3823$~ms at \texttt{threads} $c = 1$, $\lambda = 40$), and ``zero inside the interval'' is a weak test. At $\rho \ge 0.8$ most of the variation between repetitions comes from the workload of each seed: repetition 2 has the lowest mean CPU demand in 46 of 48 cells (about 18.4 to 19.3~ms, against 20.4 to 21.1~ms for repetition 1), and the lowest response time in 10 of the 11 cells with $\rho \ge 0.8$ that are not overloaded.
+  \item $\rho$ is defined per core, but \texttt{asyncio} and \texttt{threads\_gil} have one server. At $c = 2$ and $c = 4$ their real utilisation is 1.0 to 3.6, so in the ANOVA the factors $c$ and $\rho$ are confounded with the mechanism.
+  \item The warm-up of 5~s is only partly verified, and a few cells below the overload threshold never reach a steady state (\cref{sec:vv-warmup}).
+  \item The thresholds of $\pm 10\%$ and 1\% were chosen by the team. The listen queue is estimated from the measurements, and the GIL wait is derived, not measured.
+  \item The study runs on one machine (an Intel Core i7-10750H with 6 physical cores, Windows 11), with client and server on the loopback interface, and the I/O operation is a fixed wait. The level $c = 6$ was skipped, because the machine has fewer than 8 physical cores. The results may differ on other machines, other operating systems and with real backends.
+\end{enumerate}

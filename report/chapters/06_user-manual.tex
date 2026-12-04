@@ -1,50 +1,394 @@
 \section{User manual}\label{sec:manual}
 
-\subsection*{Requirements}
+This manual explains how to install the project, reproduce every result of this report, measure the real servers again, run one measurement or one simulation, change the parameters and read the output files. All commands run from the repository folder, in PowerShell or Git Bash, unless stated otherwise.
 
-\begin{itemize}
-  \item Windows. The measurement code reads the CPU time of the server process with \texttt{GetProcessTimes}, which is implemented only for Windows.
-  \item \texttt{uv}, then \texttt{uv sync} in the repository folder. The Python version is set in \texttt{.python-version} (3.14).
-  \item Free-threaded Python for the kernel thread server: \texttt{uv python install 3.14t}.
-  \item JDK 25 unpacked in \texttt{temp/jdk/jdk-25*}. Without it the scripts use the \texttt{java} found on the path.
-  \item GNU make. On Windows the Makefile runs its recipes with Git Bash.
-  \item \texttt{latexmk} and \texttt{pdflatex} to build this report.
-\end{itemize}
+\subsection{Contents of the repository}\label{sec:man-contents}
 
-\subsection*{Commands}
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Folders of the repository}\label{tab:man-folders}
+  \begin{tabularx}{\textwidth}{@{}P{0.3\textwidth}L@{}}
+    \toprule
+    Folder & Contents \\
+    \midrule
+    \texttt{real\_system/} & The real system: the three servers in \texttt{servers/} (\texttt{asyncio\_server.py}, \texttt{thread\_server.py}, \texttt{LoomServer.java}), the wire protocol, the calibrated CPU loop, the Windows helpers (timer, pinning, process CPU time), the load generator and \texttt{measure\_one\_run.py}. \\
+    \texttt{simulation/} & The model on \texttt{bkitevsim}: the event types, the six LPs, \texttt{build\_model.py} (one simulated run), \texttt{run\_jobs.py} (runs in parallel) and \texttt{reference\_queue.py} (the independent implementation used for verification). \\
+    \texttt{bkitevsim/} & The simulation framework of the course, with the group's fixes in \texttt{fixes.py} (\cref{sec:arch-fixes}). \\
+    \texttt{evaluation/analysis/} & Queueing formulas, confidence intervals and the $t$ and $F$ distributions, the summary of one run, the factorial design and the ANOVA, and the figures. \\
+    \texttt{evaluation/experiments/} & \texttt{config.py} (every parameter), \texttt{workload.py} (the request stream) and one script per step: verify, measure, warm-up, compute first, simulate, validate, analyze. \\
+    \texttt{evaluation/measurement/} & PowerShell scripts that measure everything again with less noise (\cref{sec:man-lownoise}). \\
+    \texttt{evaluation/results/} & All data: \texttt{raw/real/} (measured), \texttt{raw/sim/} (simulated), \texttt{summary/} (tables) and \texttt{figures/}. \\
+    \texttt{tests/} & The 67 unit tests (\cref{tab:vv-tests}). \\
+    \texttt{apps/}, \texttt{scenarios/} & The sample programs of \texttt{bkitevsim}. \\
+    \texttt{docs/} & The assignment and the design notes of stage 2. \\
+    \texttt{report/} & The \LaTeX{} sources of this report. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
 
-All commands run from the repository folder. The make variable \texttt{PHASE} selects the experiment stage: 1 or 2, and 2 when it is not given.
+\subsection{Requirements}\label{sec:man-requirements}
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Requirements}\label{tab:man-requirements}
+  \begin{tabularx}{\textwidth}{@{}P{0.25\textwidth}LP{0.25\textwidth}@{}}
+    \toprule
+    Item & Why & Needed for \\
+    \midrule
+    Windows 10 or 11 & The measurement reads the CPU time of the server process with \texttt{GetProcessTimes} and asks for a 1~ms timer with \texttt{timeBeginPeriod}, both Windows calls. & Measuring only \\
+    At least $c + 2$ physical cores & The server gets $c$ cores and the load generator the last 2. With 6 cores, $c \in \{1, 2, 4\}$ runs and $c = 6$ is skipped. & Measuring only \\
+    \texttt{uv} & Installs Python and the dependencies (\texttt{matplotlib}, \texttt{rich}) from \texttt{pyproject.toml} and \texttt{uv.lock}. The Makefile runs every script with \texttt{uv run python}. & Everything \\
+    Python 3.14 & Set in \texttt{.python-version}. The code needs at least Python 3.11. & Everything \\
+    Python 3.14t (free-threaded) & Runs the kernel thread server without the GIL. Found with \texttt{uv python find 3.14t}. & Measuring \texttt{threads} \\
+    JDK 25 & Runs \texttt{LoomServer.java} as a single source file. Looked for in \texttt{temp/jdk/jdk-25*/bin}, otherwise \texttt{java} on the path. & Measuring \texttt{loom} \\
+    GNU make and Git for Windows & The Makefile recipes are POSIX shell; on Windows they run in Git Bash, which the Makefile finds by itself. & The \texttt{make} targets \\
+    \texttt{latexmk}, \texttt{pdflatex}, BibTeX & Build this report (TeX Live or MiKTeX). & The report only \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Verification, simulation, validation and analysis need no measurement and run on any operating system with Python 3.11 or later. Only the measurement needs Windows, the free-threaded Python and the JDK.
+
+\subsection{Installation}\label{sec:man-install}
+
+\begin{enumerate}
+  \item Install \texttt{uv}, Git for Windows and GNU make (for example \texttt{winget install astral-sh.uv Git.Git ezwinports.make}).
+  \item Get the repository and install the Python environment:
+\begin{lstlisting}[numbers=none]
+git clone <repository URL> SPE-261
+cd SPE-261
+uv sync
+uv python install 3.14t
+\end{lstlisting}
+  \item Unpack JDK 25 (for example the OpenJDK build for Windows x64) so that \texttt{temp/jdk/jdk-25.../bin/java.exe} exists. \texttt{temp/} is not in git.
+  \item Check the installation:
+\begin{lstlisting}[numbers=none]
+make test
+uv python find 3.14t
+temp\jdk\jdk-25*\bin\java.exe -version
+\end{lstlisting}
+  \texttt{make test} must end with \texttt{Ran 67 tests} and \texttt{OK}.
+\end{enumerate}
+
+\subsection{Reproducing the results of this report}\label{sec:man-reproduce}
+
+The measured data of both stages are committed in \nolinkurl{evaluation/results/raw/real/}, so every number and figure of \cref{sec:vv} can be produced again without measuring:
+
+\begin{lstlisting}[numbers=none]
+make test                 # 67 unit tests, about 20 s
+make verify               # model against formulas and independent code, 1 to 6 min
+make warmup PHASE=2       # warm-up check
+make compute-first PHASE=2
+make simulate PHASE=2     # calibrate on the lowest lambda, simulate every run
+make validate PHASE=2     # simulation against measurements
+make analyze PHASE=2      # tables, ANOVA, mechanism pairs, figures
+make report               # report/main.pdf
+\end{lstlisting}
+
+Repeat the middle five commands with \texttt{PHASE=1} for stage 1. A simulation depends only on its seed and its calibration, so on the committed data these commands write the same values as the committed files.
+
+\subsection{Make targets}\label{sec:man-make}
 
 \begin{table}[H]
   \centering
   \small
   \caption{Make targets}\label{tab:make}
-  \begin{tabularx}{\textwidth}{@{}P{0.3\textwidth}L@{}}
+  \begin{tabularx}{\textwidth}{@{}P{0.29\textwidth}L@{}}
     \toprule
     Command & What it does \\
     \midrule
+    \texttt{make} or \texttt{make help} & Lists the targets. \\
     \texttt{make test} & Runs the unit tests in \texttt{tests/}. \\
-    \texttt{make verify} & Runs \texttt{evaluation.experiments.verify\_simulator} and writes \texttt{evaluation/results/summary/verification.csv}. \\
+    \texttt{make verify} & Runs \texttt{evaluation.experiments.verify\_simulator} and writes \texttt{verification.csv}. Exits with an error if a check fails. \\
     \texttt{make measure PHASE=<N>} & Measures the real servers. Writes one CSV and one JSON file per run in \texttt{evaluation/results/raw/real/phase<N>/}. \\
-    \texttt{make simulate PHASE=<N>} & Calibrates the model and simulates every measured run. Writes \texttt{evaluation/results/raw/sim/phase<N>/} and the files \texttt{calibration\_phase<N>.csv}, \texttt{sim\_runs\_phase<N>.csv} and \texttt{sim\_runs\_phase<N>\_diagnostic.csv} in \texttt{evaluation/results/summary/}. \\
-    \texttt{make validate PHASE=<N>} & Compares the simulation with the measurements. Writes \texttt{evaluation/results/summary/validation\_phase<N>.csv} and the figures \texttt{evaluation/results/figures/validation\_phase<N>\_c<c>.png}. \\
-    \texttt{make analyze PHASE=<N>} & Writes the tables of runs and cells, the effects of stage 1 or the ANOVA of stage 2 in \texttt{evaluation/results/summary/}, and the figures in \texttt{evaluation/results/figures/}. \\
-    \texttt{make pipeline PHASE=<N>} & Runs \texttt{measure}, \texttt{warmup}, \texttt{simulate}, \texttt{validate} and \texttt{analyze}. \\
+    \texttt{make warmup PHASE=<N>} & Moving average of the replications: \texttt{warmup\_phase<N>.csv} and \texttt{warmup\_phase<N>.png}. \\
+    \texttt{make compute-first PHASE=<N>} & Evidence for the queue order of \texttt{asyncio} and \texttt{loom}: \texttt{compute\_first\_phase<N>.csv}. \\
+    \texttt{make simulate PHASE=<N>} & Calibrates the model and simulates every measured run. Writes \texttt{evaluation/results/raw/sim/phase<N>/} and the files \texttt{calibration\_phase<N>.csv}, \texttt{sim\_runs\_phase<N>.csv} and \texttt{sim\_runs\_phase<N>\_diagnostic.csv}. \\
+    \texttt{make validate PHASE=<N>} & Compares the simulation with the measurements. Writes \texttt{validation\_phase<N>.csv} and the figures \texttt{validation\_phase<N>\_c<c>.png}. Needs \texttt{make simulate} first. \\
+    \texttt{make analyze PHASE=<N>} & Writes the tables of runs and cells, the effects of stage 1 or the ANOVA of stage 2, the paired comparison of the mechanisms, and the figures of the metrics. \\
+    \texttt{make pipeline PHASE=<N>} & Runs \texttt{measure}, \texttt{warmup}, \texttt{compute-first}, \texttt{simulate}, \texttt{validate} and \texttt{analyze}. \\
+    \texttt{make samples} & Runs the three sample programs of \texttt{bkitevsim} (\cref{sec:man-bkitevsim}). \\
     \texttt{make report} & Builds \texttt{report/main.pdf} with \texttt{latexmk}. \\
+    \texttt{make clean} & Removes the Python caches. \\
+    \texttt{make clean-report}, \texttt{make clean-report-all} & Remove the \LaTeX{} auxiliary files; the second also removes \texttt{main.pdf}. \\
+    \texttt{make clean-all} & \texttt{clean} and \texttt{clean-report-all}. The data in \texttt{evaluation/results/} are never removed. \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-Stage 1 (screening) runs \texttt{asyncio} and \texttt{loom} at $c = 1$ and $c = 4$, at 20 and 80 percent of the limit $c / s_{\mathrm{cpu}}$, with 3 repetitions each. Stage 2 (full design with ANOVA) runs every mechanism at every usable $c$ and every $\lambda$ level of \cref{tab:lambda}. \texttt{uv run python -m evaluation.experiments.run\_measurements -{}-phase 2 -{}-dry-run} prints the list of runs without measuring.
+The tables go to \nolinkurl{evaluation/results/summary/} and the figures to \nolinkurl{evaluation/results/figures/}. Four make variables change the behaviour:
 
-One measured run or one simulated run can be started alone:
-
-{\small
 \begin{itemize}
-  \item \texttt{uv run python -m real\_system.measure\_one\_run -{}-mechanism loom -{}-num-cores 4 -{}-rate 160 -{}-rep 1}
-  \item \texttt{uv run python -m simulation.build\_model -{}-mechanism loom -{}-num-cores 4 -{}-rate 160 -{}-rep 1}
+  \item \texttt{PHASE}: the stage, 1 or 2; 2 when it is not given. Stage 1 (screening) runs \texttt{asyncio} and \texttt{loom} at $c = 1$ and $c = 4$, at 20 and 80 percent of the limit $c / s_{\mathrm{cpu}}$, with 3 repetitions: 24 runs. Stage 2 runs every mechanism at every usable $c$ and every $\lambda$ of \cref{tab:lambda}: 144 runs on a 6-core machine.
+  \item \texttt{IS\_FIXED}: \texttt{1} runs the fixes of \texttt{bkitevsim} in the sample programs; unset runs the original code. The model always turns the fixes on itself.
+  \item \texttt{PYTHON}: the interpreter command, \texttt{uv run python} by default. For example \texttt{make test PYTHON=python} uses another Python 3.11 or later that has the dependencies.
+  \item \texttt{GIT\_BASH}: the path of \texttt{bash.exe}, when Git for Windows is installed in an unusual place.
 \end{itemize}
-}
 
-The mechanism is one of \texttt{asyncio}, \texttt{threads}, \texttt{threads\_gil} and \texttt{loom}. \texttt{-{}-rep} is also the seed.
+\subsection{Measuring the real servers}\label{sec:man-measure}
 
+\subsubsection{Preparing the machine}
+
+Measurements are only comparable when nothing else uses the CPU. Before a campaign:
+
+\begin{itemize}
+  \item plug in the charger and close every other program;
+  \item pause Windows Update, OneDrive and notifications, and turn off Wi-Fi;
+  \item if possible, lock the CPU frequency and exclude the repository from Microsoft Defender, as \texttt{noise-on.ps1} does (\cref{sec:man-lownoise});
+  \item do not use the machine while it measures.
+\end{itemize}
+
+\subsubsection{Running a stage}
+
+\begin{lstlisting}[numbers=none]
+uv run python -m evaluation.experiments.run_measurements --phase 2 --dry-run
+make measure PHASE=1      # 24 runs, about 15 min
+make measure PHASE=2      # 144 runs, about 1.5 h
+\end{lstlisting}
+
+\texttt{-{}-dry-run} prints the number of runs, how many are already done, the estimated time and the list of runs, without measuring. The runs are made in a random order fixed by the seed 2026, so that a slow drift of the machine does not line up with one factor. Each run lasts 30~s, plus the start of the server and a pause of 5~s.
+
+For each run the script starts the server, pins it to its cores, sends the schedule and prints one line:
+
+\begin{lstlisting}[numbers=none]
+[12/144] loom_c4_lam160_rep1    sent  4784  errors 0  38 s
+\end{lstlisting}
+
+The measurement can be stopped at any time with Ctrl+C. A run that already has both its CSV and its JSON file is skipped, so running the same command again continues where it stopped. A run with \texttt{errors} above 0 (\texttt{ERR}, \texttt{TIMEOUT} or \texttt{ERR\_CLOCK}) is not valid: the script prints a warning, and the run must be measured again by deleting its CSV and JSON files and running the command again. \texttt{REFUSED} and \texttt{REJ} are outcomes of an overloaded server, not errors.
+
+\subsubsection{Measuring everything again with less noise}\label{sec:man-lownoise}
+
+\texttt{evaluation/\allowbreak measurement/\allowbreak run-all.ps1} measures both stages again and redoes all the analysis, in about 2 hours. It must run in PowerShell started as administrator:
+
+\begin{lstlisting}[numbers=none]
+pwsh -NoProfile -ExecutionPolicy Bypass -File evaluation\measurement\run-all.ps1 -DryRun
+pwsh -NoProfile -ExecutionPolicy Bypass -File evaluation\measurement\run-all.ps1
+pwsh -NoProfile -ExecutionPolicy Bypass -File evaluation\measurement\run-all.ps1 -Shutdown
+\end{lstlisting}
+
+\texttt{-DryRun} only prints the plan. \texttt{-Shutdown} turns the machine off 2 minutes after the end (cancel with \texttt{shutdown /a}). The script does these steps:
+
+\begin{enumerate}
+  \item Runs the unit tests and the verification, and stops if one fails.
+  \item Copies \texttt{evaluation/results} to \texttt{temp/old/results-before-remeasure-<time>}, checks the copy with SHA-1 hashes, and moves the old measurements of both stages away so that every run is measured again.
+  \item Calls \texttt{noise-on.ps1}, measures stage 1 and stage 2, and always calls \texttt{noise-off.ps1} at the end, also after an error or Ctrl+C.
+  \item For each stage, runs the warm-up check, the compute-first check, the simulation, the validation and the analysis.
+  \item Builds the report. A \LaTeX{} error is reported but does not stop the script.
+\end{enumerate}
+
+\texttt{noise-on.ps1} saves the current settings to \texttt{temp/noise/saved-state.json} and the power plan to \texttt{temp/noise/power-plan-backup.pow}, adds the repository to the exclusions of Microsoft Defender (if it is not there already), and locks the CPU at 99\% while plugged in (\texttt{PROCTHROTTLEMAX} $=$ \texttt{PROCTHROTTLEMIN} $= 99$), which turns Turbo Boost off on Intel processors. \texttt{noise-off.ps1} puts the saved values back, checks them, and renames the saved state to \texttt{restored-<time>.json}. Windows Update, Wi-Fi, OneDrive and notifications must still be paused and resumed by hand. The log is written to \texttt{temp/noise/run-all-<time>.log}. If the script is interrupted, run the same command again: while \texttt{temp/noise/remeasure-in-progress.json} exists, nothing is copied or moved again, and the measurement continues.
+
+\subsection{Running one measurement or one simulation}\label{sec:man-single}
+
+One measured run:
+\begin{lstlisting}[numbers=none]
+uv run python -m real_system.measure_one_run --mechanism loom --num-cores 4 --rate 160 --rep 1
+\end{lstlisting}
+
+One simulated run:
+\begin{lstlisting}[numbers=none]
+uv run python -m simulation.build_model --mechanism loom --num-cores 4 --rate 160 --rep 1 --out loom.csv
+\end{lstlisting}
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Options of \texttt{measure\_one\_run} and \texttt{build\_model}}\label{tab:man-single}
+  \begin{tabularx}{\textwidth}{@{}P{0.22\textwidth}P{0.16\textwidth}L@{}}
+    \toprule
+    Option & Default & Meaning \\
+    \midrule
+    \texttt{-{}-mechanism} & required & \texttt{asyncio}, \texttt{threads}, \texttt{threads\_gil} or \texttt{loom}. \\
+    \texttt{-{}-num-cores} & required & $c$, the number of physical cores given to the server. \\
+    \texttt{-{}-rate} & required & $\lambda$ in requests per second. \\
+    \texttt{-{}-rep} & 1 & Repetition number, also the seed. The same seed gives the same request stream to every mechanism. \\
+    \texttt{-{}-duration-s} & 30 & How long requests are sent. \\
+    \texttt{-{}-warmup-s} & 5 & \texttt{measure\_one\_run} only: requests sent before this are not analysed. \\
+    \texttt{-{}-phase} & \texttt{adhoc} & \texttt{measure\_one\_run} only: the subfolder of \texttt{raw/real/} for the output, so a test run does not mix with the data of a stage. \\
+    \texttt{-{}-out} & none & \texttt{build\_model} only: a CSV file for the rows of the run, in the format of the measured runs. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\texttt{measure\_one\_run} prints the content of the JSON file at the end. \texttt{build\_model} prints the number of requests, the mean response time after the warm-up, the time-weighted number in the server, the wall-clock time of the run and the counts at the socket. It uses the default model settings of \texttt{config.py}, without calibration (\texttt{cpu\_scale} $= 1$, \texttt{read\_ms} $= 0$, no network delay, listen queue of 280), so its numbers differ slightly from those of \texttt{make simulate}, which calibrates on the measurements.
+
+\subsection{Starting a server by hand}\label{sec:man-server}
+
+A server can be started alone, for example to check that it works. Each server prints a line starting with \texttt{READY} when it accepts requests. In PowerShell:
+
+\begin{lstlisting}[numbers=none]
+uv run python -m real_system.servers.asyncio_server --port 9100
+& (uv python find 3.14t) -m real_system.servers.thread_server --port 9100 --num-threads 16
+uv run python -m real_system.servers.thread_server --port 9100 --num-threads 16
+java --enable-native-access=ALL-UNNAMED -Djdk.virtualThreadScheduler.parallelism=4 -Djdk.virtualThreadScheduler.maxPoolSize=4 real_system\servers\LoomServer.java --port 9100
+\end{lstlisting}
+
+The lines start, in order, \texttt{asyncio}, \texttt{threads} (free-threaded), \texttt{threads\_gil} and \texttt{loom} with 4 carriers. The second line calls the free-threaded interpreter directly, since \texttt{uv run -{}-python 3.14t} would rebuild the project environment with it. In the last line, \texttt{java} stands for the \texttt{java.exe} of JDK 25, for example the one in \texttt{temp\textbackslash jdk}. All servers accept \texttt{-{}-port} (default 9100), \texttt{-{}-io-wait-ms} (100) and \texttt{-{}-max-in-system} (200); the thread server also accepts \texttt{-{}-num-threads} (16). In a second terminal, one request of 20~ms of CPU:
+
+\begin{lstlisting}[numbers=none]
+uv run python -c "import socket; s = socket.create_connection(('127.0.0.1', 9100)); s.sendall(b'1 20000\n'); print(s.recv(200))"
+\end{lstlisting}
+
+About 120~ms later it prints a reply such as \texttt{b'1 OK 0 100000 100200 120300 120310\textbackslash n'}: the request id, the status, then the start and the nominal end of the I/O wait, the start and end of the CPU work and the reply, in microseconds from the read. Stop the server with Ctrl+C. A server started this way is not pinned to cores; \texttt{measure\_one\_run} does that.
+
+\subsection{Options of the experiment scripts}\label{sec:man-scripts}
+
+Every script runs as \texttt{uv run python -m evaluation.experiments.<name>} and prints its help with \texttt{-h}.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Experiment scripts in \texttt{evaluation/experiments/}}\label{tab:man-scripts}
+  \begin{tabularx}{\textwidth}{@{}P{0.24\textwidth}P{0.3\textwidth}L@{}}
+    \toprule
+    Script & Options & Output \\
+    \midrule
+    \texttt{verify\_simulator} & \texttt{-{}-duration-s} (300), \texttt{-{}-reps} (5) & \texttt{verification.csv}; one PASS or FAIL line per check. \\
+    \texttt{run\_measurements} & \texttt{-{}-phase} 1 or 2, \texttt{-{}-dry-run} & \texttt{raw/real/phase<N>/*.csv} and \texttt{*.json}. \\
+    \texttt{check\_warmup} & \texttt{-{}-phase}, \texttt{-{}-bin-s} (1), \texttt{-{}-k} (2) & \texttt{warmup\_phase<N>.csv}, \texttt{warmup\_phase<N>.png}. \\
+    \texttt{check\_compute\_first} & \texttt{-{}-phase} & \texttt{compute\_first\_phase<N>.csv}. \\
+    \texttt{run\_simulations} & \texttt{-{}-phase} & \texttt{calibration\_phase<N>.csv}, \texttt{sim\_runs\_phase<N>.csv}, \texttt{sim\_runs\_phase<N>\_diagnostic.csv}, \texttt{raw/sim/phase<N>/*.csv}. \\
+    \texttt{validate\_model} & \texttt{-{}-phase} & \texttt{validation\_phase<N>.csv}, \texttt{validation\_phase<N>\_c<c>.png}. \\
+    \texttt{analyze\_results} & \texttt{-{}-phase} & \texttt{real\_runs\_phase<N>.csv}, \texttt{real\_cells\_phase<N>.csv}, \texttt{phase1\_effects.csv} or \texttt{phase2\_anova.csv}, \texttt{mechanism\_pairs\_phase<N>.csv}, four figures \texttt{phase<N>\_*.png}. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\texttt{run\_simulations} uses all logical CPUs but one, one simulated run per process. \texttt{validate\_model} needs the output of \texttt{run\_simulations}, and all scripts except \texttt{verify\_simulator} need measured runs of the stage.
+
+\subsection{Output files}\label{sec:man-output}
+
+\subsubsection{Per-request rows}
+
+Each measured run writes \texttt{raw/\allowbreak real/\allowbreak phase<N>/\allowbreak <mechanism>\_c<c>\_lam<$\lambda$>\_rep<r>.csv}, and each simulated run a file with the same name and the same columns in \texttt{raw/sim/phase<N>/}. One row is one request (\cref{tab:man-csv}).
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Columns of a per-request CSV file; times in ms from the start of the run, on the client's clock}\label{tab:man-csv}
+  \begin{tabularx}{\textwidth}{@{}P{0.25\textwidth}L@{}}
+    \toprule
+    Column & Meaning \\
+    \midrule
+    \texttt{mechanism}, \texttt{c}, \texttt{lambda}, \texttt{rep} & The cell and the repetition. \\
+    \texttt{req\_id} & Number of the request in the schedule. \\
+    \texttt{status} & \texttt{OK}, \texttt{REJ}, \texttt{REFUSED}, \texttt{TIMEOUT}, \texttt{ERR} or \texttt{ERR\_CLOCK} (\cref{tab:outcomes}). \\
+    \texttt{cpu\_ms\_req} & CPU time asked for by the request. \\
+    \texttt{t\_send} & When the client started to connect. \\
+    \texttt{t\_recv\_server} & When the server had read the request. \\
+    \texttt{t\_io\_start}, \texttt{t\_io\_done} & Start and nominal end ($t_{\mathrm{io\_start}} + d_{\mathrm{io}}$) of the I/O wait. \\
+    \texttt{t\_cpu\_start}, \texttt{t\_cpu\_end} & Start and end of the CPU work. \\
+    \texttt{t\_reply} & When the server wrote the reply. \\
+    \texttt{t\_recv\_client} & When the reply line arrived at the client. \\
+    \texttt{net\_overhead} & $(t_{\mathrm{recv\_client}} - t_{\mathrm{send}}) - (t_{\mathrm{reply}} - t_{\mathrm{recv\_server}})$: network, accept and the wait before the read. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The server times are rebuilt by the client from the offsets in the reply: the way back gets a fixed delay of at most 0.35~ms, and the way in the rest of the overhead. The server times are empty for a request that is not \texttt{OK}.
+
+The JSON file next to a measured CSV holds the settings of the run, the \texttt{READY} line of the server (with the speed of its CPU loop), the logical CPUs of the server and of the client, \texttt{server\_cpu\_s\_after\_warmup} (the CPU seconds of the server process between the end of the warm-up and the last request sent), the number of requests sent, the 50th and 99th percentiles of how late the requests were sent, the number refused and \texttt{num\_connection\_errors}.
+
+\subsubsection{Summary tables and figures}
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Files in \texttt{evaluation/results/summary/}}\label{tab:man-summary}
+  \begin{tabularx}{\textwidth}{@{}P{0.32\textwidth}L@{}}
+    \toprule
+    File & One row per \\
+    \midrule
+    \texttt{verification.csv} & Verification check: formula and simulated value, CI, relative error, conservation, gap of Little's law, or the largest gap against the independent implementation, and \texttt{passed}. \\
+    \texttt{real\_runs\_phase<N>.csv} & Measured run: every metric of \cref{tab:metrics}, the request counts by status, the 99th percentile of $R$, the process CPU per request, the network overhead, $N$ by Little's law and the send delay. \\
+    \texttt{real\_cells\_phase<N>.csv} & Cell: mean and 95\% CI half-width (columns ending in \texttt{\_ci}) of the metrics over the repetitions. \\
+    \texttt{calibration\_phase<N>.csv} & Pair of mechanism and $c$: the calibrated parameters (\cref{tab:vv-calibration}). \\
+    \texttt{sim\_runs\_phase<N>.csv} & Simulated run (prediction), with the same metrics as \texttt{real\_runs} and the conservation flag. \\
+    \texttt{sim\_runs\_phase<N>\_diagnostic.csv} & Diagnostic simulated run, with the CPU speed of its measured run. \\
+    \texttt{validation\_phase<N>.csv} & Cell: measured and simulated $R$, relative error, paired difference and its CI, diagnostic error, throughput, fraction not done, the waiting times, and the flags \texttt{calibration\_point}, \texttt{overloaded} and \texttt{accepted}. \\
+    \texttt{warmup\_phase<N>.csv} & Cell and bin of 1~s: mean $R$ over the repetitions and its moving average. \\
+    \texttt{compute\_first\_phase<N>.csv} & Cell of \texttt{asyncio} or \texttt{loom}: delayed reads and the share with no compute waiting. \\
+    \texttt{phase1\_effects.csv} & Term of the $2^3$ design: effect, CI, significance, share of variation. \\
+    \texttt{phase2\_anova.csv} & $c$ and term: sum of squares, degrees of freedom, share of variation, $F$ and $p$-value. \\
+    \texttt{mechanism\_pairs\_phase<N>.csv} & Cell, pair of mechanisms and metric: paired difference, CI and significance. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The figures in \nolinkurl{evaluation/results/figures/} are \texttt{phase<N>\_R\_mean.png}, \texttt{phase<N>\_R\_p95.png}, \texttt{phase<N>\_throughput.png} and \texttt{phase<N>\_not\_done.png} (one panel per $c$, against $\rho$), \texttt{validation\_phase<N>\_c<c>.png} and \texttt{warmup\_phase<N>.png}.
+
+\subsection{Changing the parameters}\label{sec:man-config}
+
+Every parameter is in \texttt{evaluation/experiments/config.py} (\cref{tab:man-config}). A changed value applies to the next measurement and simulation. Keep the old results elsewhere first, because the scripts overwrite files with the same names, and \texttt{run\_measurements} skips runs whose files already exist.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Parameters in \texttt{config.py}}\label{tab:man-config}
+  \begin{tabularx}{\textwidth}{@{}P{0.3\textwidth}cL@{}}
+    \toprule
+    Name & Value & Meaning \\
+    \midrule
+    \texttt{IO\_WAIT\_MS} & 100 & $d_{\mathrm{io}}$ \\
+    \texttt{CPU\_MEAN\_MS} & 20 & $s_{\mathrm{cpu}}$, mean of the exponential CPU demand \\
+    \texttt{MAX\_IN\_SYSTEM} & 200 & $K$ \\
+    \texttt{NUM\_THREADS} & 16 & $T$, pool of the kernel thread servers \\
+    \texttt{DURATION\_S}, \texttt{WARMUP\_S}, \texttt{PAUSE\_S} & 30, 5, 5 & Length of a run, warm-up removed, pause between runs, in seconds \\
+    \texttt{REQUEST\_TIMEOUT\_S} & 30 & Client timeout of one request \\
+    \texttt{REPS} & 1, 2, 3 & Repetitions, also the seeds \\
+    \texttt{MECHANISMS} & four & Mechanisms of stage 2 \\
+    \texttt{CORE\_LEVELS} & 1, 2, 4, 6 & Levels of $c$; a level runs only with $c + 2$ physical cores \\
+    \texttt{RHO\_LEVELS} & 0.2, 0.5, 0.8, 0.9 & Levels of $\rho$; $\lambda = \rho c / s_{\mathrm{cpu}}$ \\
+    \texttt{COMPUTE\_FIRST} & per mechanism & Queue order on the CPU in the model \\
+    \texttt{CPU\_SHARING} & per mechanism & Processor sharing in the model \\
+    \texttt{BACKLOG} & 280 & Listen queue of the model for ad hoc runs; \texttt{make simulate} estimates it \\
+    \texttt{GIL\_SWITCH\_INTERVAL\_MS}, \texttt{GIL\_RELEASES\_PER\_READ} & 5, 2 & The GIL wait before a read, $2 \times 5$~ms \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The levels of stage 1 are set in \texttt{run\_measurements.py} (\texttt{PHASE1\_MECHANISMS}, \texttt{PHASE1\_CORES}, \texttt{PHASE1\_RHOS}), as is the seed of the run order (\texttt{ORDER\_SEED} $= 2026$). The thresholds of validation, $\pm 10\%$ and 1\%, are \texttt{ACCEPTED\_REL\_ERROR} in \texttt{validate\_model.py} and \texttt{OVERLOADED\_NOT\_DONE} in \texttt{check\_warmup.py}, with the same 1\% written in \texttt{validate\_model.py}.
+
+\subsection{The bkitevsim samples and fixes}\label{sec:man-bkitevsim}
+
+\begin{lstlisting}[numbers=none]
+make samples                          # the three sample programs, original code
+make scenario-coroutine IS_FIXED=1    # one sample with the group's fixes
+make run-apps EXAMPLE=apps.distributed_sequential_app
+\end{lstlisting}
+
+\texttt{IS\_FIXED=1} turns all twelve fixes of \cref{tab:fixes} on, including F12, which is decided when \texttt{bkitevsim} is imported. In Python code, \texttt{from bkitevsim import fixes; fixes.set\_fixed(True)} turns F1 to F11 on for the objects created afterwards. The tests in \texttt{tests/test\_bkitevsim\_fixes.py} show each bug with the fixes off and its correction with the fixes on.
+
+\subsection{Building this report}\label{sec:man-report}
+
+\texttt{make report} runs \texttt{latexmk} inside \texttt{report/}, which reads \texttt{report/.latexmkrc}: \texttt{main.pdf} goes to \texttt{report/} and the auxiliary files to \texttt{report/build/}. The figures are read directly from \nolinkurl{evaluation/results/figures/}, so a new \texttt{make analyze} or \texttt{make validate} changes them in the next build. \texttt{cd report; latexmk -pvc} rebuilds on every save.
+
+\subsection{Troubleshooting}\label{sec:man-trouble}
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Common problems}\label{tab:man-trouble}
+  \begin{tabularx}{\textwidth}{@{}P{0.3\textwidth}L@{}}
+    \toprule
+    Message or symptom & Cause and fix \\
+    \midrule
+    \texttt{Git Bash not found} from make & Install Git for Windows, run make from Git Bash, or pass \texttt{GIT\_BASH=<path to bash.exe>}. \\
+    \texttt{skipping c = 6: needs 8 physical cores} & Expected on a machine with fewer than $c + 2$ physical cores. \\
+    \texttt{c=4 needs 6 physical cores} from \texttt{measure\_one\_run} & The same check for one run; choose a smaller \texttt{-{}-num-cores}. \\
+    \texttt{uv python find 3.14t} fails, or the \texttt{threads} runs fail to start & Install the free-threaded Python: \texttt{uv python install 3.14t}. \\
+    \texttt{server exited before READY} or \texttt{did not print READY within 60 s} & The server failed to start; its output is in the message. For \texttt{loom}, check that JDK 25 (not an older JDK or a JRE) is in \texttt{temp/jdk/jdk-25*} or on the path. \\
+    \texttt{WARNING: connection errors, this run is not valid} & Another program disturbed the run. Delete its CSV and JSON files and run \texttt{make measure} again. \\
+    Many \texttt{REFUSED} or \texttt{REJ} & An overloaded cell, an outcome of the system, not an error. \\
+    \texttt{NotImplementedError: process CPU time is only implemented for Windows} & Measuring needs Windows. Simulation and analysis run anywhere. \\
+    \texttt{no measurements in ...} & Measure the stage first, or check \texttt{PHASE}. \\
+    \texttt{FileNotFoundError: ... sim\_runs\_phase<N>.csv} from \texttt{make validate} & Run \texttt{make simulate PHASE=<N>} first. \\
+    \texttt{SOME CHECKS FAILED} from \texttt{make verify} & A change broke the model; \texttt{verification.csv} shows which check. \\
+    \texttt{saved-state.json already exists} from \texttt{noise-on.ps1} & The settings are still changed from an earlier run; run \texttt{noise-off.ps1} first. \\
+    \texttt{noise-off} reports \texttt{Not fully restored} & Run \texttt{noise-off.ps1} again; the saved state is kept until the check passes. \\
+    The report builds without bibliography or with files next to the sources & Start \texttt{latexmk} inside \texttt{report/} (as \texttt{make report} does), not with \texttt{latexmk -cd} from elsewhere. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
